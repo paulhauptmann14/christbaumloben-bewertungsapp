@@ -1,5 +1,5 @@
 # Secret scan for the pre-commit hook (.githooks/pre-commit) and manual runs: `gitleaks git .`
-title = "wine-tasting"
+title = "christbaumloben"
 
 [extend]
 useDefault = true
@@ -16,6 +16,13 @@ keywords = ["postgres"]
   [[rules.allowlists]]
   regexTarget = "match"
   regexes = ['''@(?:localhost|127\.0\.0\.1|db)[:/]''']
+
+# Supabase secret keys (the new format; the default rules only know the legacy JWT keys)
+[[rules]]
+id = "supabase-secret-key"
+description = "Supabase secret API key (bypasses Row Level Security)"
+regex = '''sb_secret_[A-Za-z0-9_\-]{20,}'''
+keywords = ["sb_secret_"]
 
 [[allowlists]]
 description = "Made-up signing key used only in tests (exactly this value, so real keys in tests are still caught)"

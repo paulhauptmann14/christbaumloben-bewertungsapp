@@ -81,7 +81,7 @@ export default function DatenschutzPage() {
       <h2>Hosting und Server-Protokolle</h2>
       <p>
         Die App läuft bei Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. Die Server, die deine
-        Anfragen verarbeiten, stehen in Dublin (EU). Beim Aufruf verarbeitet Vercel technisch nötige Daten wie
+        Anfragen verarbeiten, stehen in Frankfurt (EU). Beim Aufruf verarbeitet Vercel technisch nötige Daten wie
         IP-Adresse, Zeitpunkt, aufgerufene Adresse und Browser, um die Seite auszuliefern und vor Missbrauch zu schützen
         (Art. 6 Abs. 1 lit. f DSGVO). Vercel ist nach dem EU-US Data Privacy Framework zertifiziert, damit ist eine
         Übermittlung in die USA durch einen Angemessenheitsbeschluss abgesichert (Art. 45 DSGVO). Mehr dazu:{' '}
