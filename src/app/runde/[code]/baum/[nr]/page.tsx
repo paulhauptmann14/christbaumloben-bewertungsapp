@@ -1,0 +1,124 @@
+import type { Metadata } from 'next'
+import { notFound, redirect } from 'next/navigation'
+import { saveRatingAction } from '../../actions'
+import { AdminLink } from '@/components/admin-link'
+import { GlassRing } from '@/components/glass-ring'
+import { RatingForm } from '@/components/rating-form'
+import { backLink, marginNote } from '@/components/styles'
+import { RoundSplit } from '@/components/round-split'
+import { GuardedLink, UnsavedGuardProvider } from '@/components/unsaved-guard'
+import { TreeList, TreeRingStrip } from '@/components/tree-list'
+import { TreeSwipe } from '@/components/tree-swipe'
+import { db } from '@/db/client'
+import { getCurrentParticipant } from '@/lib/auth/participant-session'
+import { requireRound } from '@/lib/data'
+import { parsePosition } from '@/lib/search-params'
+import { treeTitle } from '@/lib/runde/display'
+import { countDone } from '@/lib/runde/progress'
+import { canRate } from '@/lib/runde/rules'
+import { cn } from '@/lib/utils'
+import { listCriteria } from '@/server/criteria'
+import { getTreeListItems } from '@/server/participant-view'
+import { getRating } from '@/server/ratings'
+import { getTreeByPosition } from '@/server/trees'
+
+// The number in the tab title
+export async function generateMetadata({ params }: { params: Promise<{ nr: string }> }): Promise<Metadata> {
+  const { nr } = await params
+  return /^\d{1,3}$/.test(nr) ? { title: `Baum #${Number(nr)}` } : {}
+}
+
+type Props = { params: Promise<{ code: string; nr: string }>; searchParams: Promise<{ saved?: string; from?: string }> }
+
+export default async function TreePage({ params, searchParams }: Props) {
+  const { code, nr } = await params
+  const { saved, from } = await searchParams
+  const position = parsePosition(nr)
+  if (position === undefined) notFound()
+  const round = await requireRound(code, `/baum/${position}`)
+
+  // Tree and criteria only need the round: load them alongside the session check, not after it
+  const [participant, tree, criteria] = await Promise.all([
+    getCurrentParticipant(round),
+    getTreeByPosition(db, round.id, position),
+    listCriteria(db, round.id),
+  ])
+  if (!participant) redirect(`/runde/${round.code}`)
+  // ?ended=1 lets the results page explain why the guest landed there
+  if (round.status === 'finished') redirect(`/runde/${round.code}/ergebnis?ended=1`)
+  if (!canRate(round.status)) redirect(`/runde/${round.code}`)
+  if (!tree) notFound()
+
+  const [items, existing] = await Promise.all([
+    getTreeListItems(db, round, participant.id),
+    getRating(db, participant.id, tree.id),
+  ])
+  const { title, facts, description } = treeTitle(tree)
+  const savedPosition = parsePosition(saved)
+  // Where we came from (saved or swiped) decides the direction the tree arrives from
+  const cameFrom = Number(saved ?? from)
+  const arrival = cameFrom === position - 1 ? 'arrive-next' : cameFrom === position + 1 ? 'arrive-prev' : undefined
+  const treeHref = (n: number) => `/runde/${round.code}/baum/${n}?from=${position}`
+  const doneCount = countDone(items)
+
+  return (
+    // One unsaved-stars state for the swipe, the ring strip, the list and "Alle Bäume"; fresh per tree
+    <UnsavedGuardProvider key={position}>
+      <RoundSplit aside={<TreeList items={items} currentPosition={position} savedPosition={savedPosition} />}>
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
+          <GuardedLink href={`/runde/${round.code}`} className={cn(backLink, 'lg:hidden')}>
+            ‹ Alle Bäume
+          </GuardedLink>
+          <div className="ml-auto flex items-center gap-4">
+            <AdminLink code={round.code} />
+            <span>
+              <span className="font-mono">
+                {doneCount} / {items.length}
+              </span>{' '}
+              bewertet
+            </span>
+          </div>
+        </div>
+        <TreeRingStrip items={items} currentPosition={position} savedPosition={savedPosition} />
+
+        {savedPosition && (
+          <p role="status" className={cn(marginNote, 'mt-4')}>
+            Baum #{savedPosition} gespeichert.
+          </p>
+        )}
+
+        {/* Remounted per tree so the arrival plays again after every save or swipe */}
+        <TreeSwipe
+          key={position}
+          className={arrival}
+          prevHref={position > 1 ? treeHref(position - 1) : undefined}
+          nextHref={position < items.length ? treeHref(position + 1) : undefined}
+        >
+          <header className="mt-6 flex items-center gap-4">
+            <GlassRing seed={position} size={96} className="-ml-2">
+              <span className="font-display text-4xl font-medium">{position}</span>
+            </GlassRing>
+            <div className="min-w-0">
+              <h1 className="font-display text-3xl leading-[1.1] font-medium tracking-tight md:text-4xl">
+                {/* The number is drawn in the ring only */}
+                <span className="sr-only">Baum #{position}: </span>
+                {title}
+              </h1>
+              {facts && <p className="mt-1 text-sm text-muted-foreground">{facts}</p>}
+              {description && <p className="mt-1 text-sm text-pretty break-words text-muted-foreground">{description}</p>}
+            </div>
+          </header>
+
+          <RatingForm
+            key={tree.id}
+            action={saveRatingAction.bind(null, round.code, tree.id, tree.position)}
+            criteria={criteria.map(({ id, name, scaleMin, scaleMax }) => ({ id, name, scaleMin, scaleMax }))}
+            initialValues={existing?.values ?? {}}
+            initialPraise={existing?.praise ?? ''}
+            isLast={position === items.length}
+          />
+        </TreeSwipe>
+      </RoundSplit>
+    </UnsavedGuardProvider>
+  )
+}

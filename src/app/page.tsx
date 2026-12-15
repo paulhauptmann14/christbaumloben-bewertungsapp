@@ -4,7 +4,7 @@ import { CornerStain } from '@/components/corner-stain'
 import { GlassRing } from '@/components/glass-ring'
 import { JoinByCodeForm } from '@/components/join-by-code-form'
 import { textLink, textLinkFocus } from '@/components/styles'
-import { TastingDeletedNote } from '@/components/tasting-deleted-note'
+import { RoundDeletedNote } from '@/components/round-deleted-note'
 import { SITE_FRAME_CLASSES } from '@/lib/site-frame'
 import { cn } from '@/lib/utils'
 
@@ -17,10 +17,10 @@ const hostLink = cn(
 
 /** How an evening works – wide screens only, that's usually where the host sits. */
 const STEPS = [
-  'Weine und Kriterien eintragen',
+  'Bäume und Kriterien eintragen',
   'Gäste scannen den QR-Code oder tippen den Code',
   'Alle bewerten mit Sternen, die Ergebnisse laufen live mit',
-  'Am Ende auflösen – mit Podest und Notizen',
+  'Am Ende auflösen – mit Podest und Lob',
 ]
 
 function Arrow() {
@@ -52,16 +52,16 @@ export default function HomePage() {
         {/* The logo (glass mark) lives in the site header – same spot on every page */}
         <div className="lg:mt-34 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
           <section aria-labelledby="join-heading" className="relative mt-30 lg:mt-0">
-            {/* After deleting a tasting – client-only, so the page itself stays static */}
+            {/* After deleting a round – client-only, so the page itself stays static */}
             <Suspense fallback={null}>
-              <TastingDeletedNote className="mb-8" />
+              <RoundDeletedNote className="mb-8" />
             </Suspense>
             <p className="text-sm text-muted-foreground">Eingeladen?</p>
             <h1
               id="join-heading"
               className="mt-1 font-display text-4xl leading-[1.08] font-medium tracking-tight md:text-5xl lg:max-w-[14ch] lg:text-6xl lg:leading-[1.02]"
             >
-              Gib den Code vom Gastgeber ein.
+              Gib den Code vom Organisator ein.
             </h1>
             <JoinByCodeForm className="mt-6 lg:mt-10 lg:max-w-md" layout="row" />
           </section>
@@ -75,11 +75,11 @@ export default function HomePage() {
             </h2>
             <div className="mt-1 flex flex-wrap gap-x-8 lg:mt-3 lg:flex-col lg:border-t lg:border-border">
               <Link href="/new" className={hostLink}>
-                Tasting erstellen
+                Lob-Runde erstellen
                 <Arrow />
               </Link>
               <Link href="/manage" className={hostLink}>
-                Tasting verwalten
+                Runde verwalten
                 <Arrow />
               </Link>
             </div>

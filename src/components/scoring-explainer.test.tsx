@@ -1,23 +1,23 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { PRESETS } from '@/lib/tasting/presets'
+import { PRESETS } from '@/lib/runde/presets'
 import { ScoringExplainer } from './scoring-explainer'
 
-it('explains the Parker floor and the lowest possible score on the 100-point scale', () => {
-  render(<ScoringExplainer scale="hundred" criteria={PRESETS.hundred.criteria} />)
-  expect(screen.getByText(/Robert Parker/)).toHaveTextContent('niedrigste mögliche Note ist deshalb 60')
-  expect(screen.getByText('Sockel für jeden Wein')).toBeInTheDocument()
+it('says every criterion counts the same in the classic preset', () => {
+  render(<ScoringExplainer scale="five" criteria={PRESETS.classic.criteria} />)
+  expect(screen.getAllByText('zählt gleich')).toHaveLength(5)
+  expect(screen.getByText(/Jedes Kriterium zählt gleich viel/)).toBeInTheDocument()
 })
 
-it('does not mention a floor on scales that start at zero', () => {
-  render(<ScoringExplainer scale="twenty" criteria={PRESETS.twenty.criteria} />)
-  expect(screen.queryByText(/Robert Parker/)).not.toBeInTheDocument()
-  expect(screen.queryByText('Sockel für jeden Wein')).not.toBeInTheDocument()
+it('shows percentages when the weights differ', () => {
+  render(<ScoringExplainer scale="five" criteria={[{ name: 'Schmuck', weight: 3 }, { name: 'Spitze', weight: 1 }]} />)
+  expect(screen.getByText('75 %')).toBeInTheDocument()
+  expect(screen.getByText('25 %')).toBeInTheDocument()
+  expect(screen.getByText(/gewichtete Durchschnitt/)).toBeInTheDocument()
 })
 
-it('uses the singular for one point', () => {
-  render(<ScoringExplainer scale="twenty" criteria={[{ name: 'Preis-Leistung', weight: 1 }, { name: 'Farbe', weight: 19 }]} />)
-  expect(screen.getByText('1 Punkt')).toBeInTheDocument()
-  expect(screen.queryByText(/1 Punkte/)).toBeNull()
+it('only explains the stars for a single criterion', () => {
+  render(<ScoringExplainer scale="five" criteria={PRESETS.simple.criteria} />)
+  expect(screen.getByText(/Die Note sind deine Sterne/)).toBeInTheDocument()
 })

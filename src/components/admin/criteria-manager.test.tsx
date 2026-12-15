@@ -2,10 +2,10 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { addCriterionAction, renameCriterionAction } from '@/app/tasting/[code]/admin/actions'
+import { addCriterionAction, renameCriterionAction } from '@/app/runde/[code]/admin/actions'
 import { CriteriaManager } from './criteria-manager'
 
-vi.mock('@/app/tasting/[code]/admin/actions', () => ({
+vi.mock('@/app/runde/[code]/admin/actions', () => ({
   addCriterionAction: vi.fn(),
   deleteCriterionAction: vi.fn(),
   moveCriterionAction: vi.fn(),

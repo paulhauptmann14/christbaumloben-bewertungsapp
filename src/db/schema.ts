@@ -10,26 +10,28 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 // Relative imports: drizzle-kit loads this file without the '@/' alias
-import { SCALE_KEYS } from '../lib/tasting/presets'
-import { STATUS_KEYS } from '../lib/tasting/rules'
+import { SCALE_KEYS } from '../lib/runde/presets'
+import { TREE_SPECIES } from '../lib/runde/species'
+import { STATUS_KEYS } from '../lib/runde/rules'
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true })
 
-export const tastingStatus = pgEnum('tasting_status', STATUS_KEYS)
+export const roundStatus = pgEnum('round_status', STATUS_KEYS)
 export const ratingScale = pgEnum('rating_scale', SCALE_KEYS)
+export const treeSpecies = pgEnum('tree_species', TREE_SPECIES)
 
 // Postgres creates no index for a foreign key: every FK column leads an index (checked in schema.test.ts),
 // otherwise each lookup by parent and each cascading delete scans the whole child table.
 
-export const tastings = pgTable(
-  'tasting',
+export const rounds = pgTable(
+  'round',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     code: text('code').notNull().unique(),
     name: text('name').notNull(),
     /** Optional note from the host, shown under the name wherever it appears (not in the share image) */
     description: text('description'),
-    status: tastingStatus('status').notNull().default('setup'),
+    status: roundStatus('status').notNull().default('setup'),
     scale: ratingScale('scale').notNull().default('five'),
     adminPinHash: text('admin_pin_hash').notNull(),
     pinFailedAttempts: integer('pin_failed_attempts').notNull().default(0),
@@ -39,38 +41,43 @@ export const tastings = pgTable(
     createdAt: timestamptz('created_at').notNull().defaultNow(),
   },
   // purgeExpired deletes by age
-  (t) => [index('tasting_created_at_idx').on(t.createdAt)],
+  (t) => [index('round_created_at_idx').on(t.createdAt)],
 ).enableRLS()
 
-export const wines = pgTable(
-  'wine',
+export const trees = pgTable(
+  'tree',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    tastingId: uuid('tasting_id')
+    roundId: uuid('round_id')
       .notNull()
-      .references(() => tastings.id, { onDelete: 'cascade' }),
+      .references(() => rounds.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
     name: text('name').notNull(),
-    /** Optional free-text note about the wine */
+    species: treeSpecies('species'),
+    /** 30–600 cm, checked by the input schema */
+    heightCm: smallint('height_cm'),
+    /** Optional free text about the tree, e.g. "Nur Strohsterne" */
     description: text('description'),
+    /** Path in the photo bucket (photos come with a later task) */
+    photoPath: text('photo_path'),
   },
-  (t) => [unique('wine_tasting_position_uq').on(t.tastingId, t.position)],
+  (t) => [unique('tree_round_position_uq').on(t.roundId, t.position)],
 ).enableRLS()
 
 export const participants = pgTable(
   'participant',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    tastingId: uuid('tasting_id')
+    roundId: uuid('round_id')
       .notNull()
-      .references(() => tastings.id, { onDelete: 'cascade' }),
+      .references(() => rounds.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     /** Part of the rejoin link's signature; raising it ("Link sperren") invalidates older links */
     rejoinVersion: integer('rejoin_version').notNull().default(0),
   },
   // Guest lists are shown in joining order
-  (t) => [index('participant_tasting_id_idx').on(t.tastingId, t.createdAt)],
+  (t) => [index('participant_round_id_idx').on(t.roundId, t.createdAt)],
 ).enableRLS()
 
 export const sessions = pgTable(
@@ -95,9 +102,9 @@ export const ratingCriteria = pgTable(
   'rating_criteria',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    tastingId: uuid('tasting_id')
+    roundId: uuid('round_id')
       .notNull()
-      .references(() => tastings.id, { onDelete: 'cascade' }),
+      .references(() => rounds.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
     scaleMin: integer('scale_min').notNull().default(1),
     scaleMax: integer('scale_max').notNull().default(5),
@@ -105,7 +112,7 @@ export const ratingCriteria = pgTable(
     position: integer('position').notNull(),
   },
   // Not unique: criteria are renumbered one by one (see renumber in src/server/criteria.ts)
-  (t) => [index('rating_criteria_tasting_id_idx').on(t.tastingId, t.position)],
+  (t) => [index('rating_criteria_round_id_idx').on(t.roundId, t.position)],
 ).enableRLS()
 
 export const ratings = pgTable(
@@ -115,17 +122,17 @@ export const ratings = pgTable(
     participantId: uuid('participant_id')
       .notNull()
       .references(() => participants.id, { onDelete: 'cascade' }),
-    wineId: uuid('wine_id')
+    treeId: uuid('tree_id')
       .notNull()
-      .references(() => wines.id, { onDelete: 'cascade' }),
-    notes: text('notes'),
+      .references(() => trees.id, { onDelete: 'cascade' }),
+    praise: text('praise'),
     createdAt: timestamptz('created_at').notNull().defaultNow(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [
-    unique('rating_participant_wine_uq').on(t.participantId, t.wineId),
-    // Results and notes join a tasting's wines to their ratings
-    index('rating_wine_id_idx').on(t.wineId),
+    unique('rating_participant_tree_uq').on(t.participantId, t.treeId),
+    // Results and praise join a round's trees to their ratings
+    index('rating_tree_id_idx').on(t.treeId),
   ],
 ).enableRLS()
 

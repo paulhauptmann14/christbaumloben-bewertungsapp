@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import { goToTastingAction } from '@/app/actions'
+import { goToRoundAction } from '@/app/actions'
 import { describedBy, FieldError } from '@/components/field-error'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,7 +18,7 @@ export function JoinByCodeForm({
   /** row: from lg, field and button side by side (home page on laptop) */
   layout?: 'stack' | 'row'
 }) {
-  const [state, action, pending] = useActionState(goToTastingAction, undefined)
+  const [state, action, pending] = useActionState(goToRoundAction, undefined)
   const error = state?.fieldErrors?.code
   return (
     <form
@@ -28,7 +28,7 @@ export function JoinByCodeForm({
     >
       <div>
         <Label htmlFor="join-code" className="sr-only">
-          Code vom Gastgeber
+          Code vom Organisator
         </Label>
         <Input
           id="join-code"

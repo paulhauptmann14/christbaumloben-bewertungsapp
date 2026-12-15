@@ -1,33 +1,35 @@
 import type { Db } from '@/db/types'
-import { wineTitle } from '@/lib/tasting/display'
-import type { RingState } from '@/lib/tasting/progress'
+import { treeTitle } from '@/lib/runde/display'
+import type { RingState } from '@/lib/runde/progress'
 import { getParticipantProgress } from './ratings'
-import type { Tasting } from './tastings'
-import { listWines } from './wines'
+import type { Round } from './rounds'
+import { listTrees } from './trees'
 
-export type WineListItem = {
+export type TreeListItem = {
   position: number
   title: string
+  /** "Nordmanntanne · 2,20 m" */
+  facts: string | null
   description: string | null
   state: RingState
   href: string
 }
 
-export async function getWineListItems(
+export async function getTreeListItems(
   db: Db,
-  tasting: Pick<Tasting, 'id' | 'code'>,
+  round: Pick<Round, 'id' | 'code'>,
   participantId: string,
-): Promise<WineListItem[]> {
-  const [wineRows, progress] = await Promise.all([
-    listWines(db, tasting.id),
-    getParticipantProgress(db, tasting.id, participantId),
+): Promise<TreeListItem[]> {
+  const [treeRows, progress] = await Promise.all([
+    listTrees(db, round.id),
+    getParticipantProgress(db, round.id, participantId),
   ])
-  return wineRows.map((wine) => {
+  return treeRows.map((tree) => {
     return {
-      position: wine.position,
-      ...wineTitle(wine),
-      state: progress.get(wine.id) ?? 'open',
-      href: `/tasting/${tasting.code}/wine/${wine.position}`,
+      position: tree.position,
+      ...treeTitle(tree),
+      state: progress.get(tree.id) ?? 'open',
+      href: `/runde/${round.code}/baum/${tree.position}`,
     }
   })
 }

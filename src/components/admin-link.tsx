@@ -9,14 +9,14 @@ import { cn } from '@/lib/utils'
 export function AdminLink({ code, className }: { code: string; className?: string }) {
   return (
     <Link
-      href={`/tasting/${code}/admin`}
+      href={`/runde/${code}/admin`}
       className={cn(
         'inline-flex h-12 items-center gap-1.5 text-sm text-muted-foreground outline-none transition-opacity duration-100 hover:text-foreground active:opacity-50 focus-visible:text-foreground focus-visible:underline',
         className,
       )}
     >
       <Settings2 className="size-4" aria-hidden />
-      Für Gastgeber
+      Für Organisator
     </Link>
   )
 }

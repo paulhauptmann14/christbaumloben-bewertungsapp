@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { addWines, createTasting, joinAs, rateAll, startTasting } from './helpers'
+import { addTrees, createRound, joinAs, rateAll, startRound } from './helpers'
 
 /** Opens the host's "Rückkehr-Link" panel for a guest and returns the link as a path (port-independent). */
 async function readRejoinLink(host: Page, name: string): Promise<string> {
@@ -15,17 +15,17 @@ test('Rückkehr-Link: Gast kommt auf neuem Gerät zurück, Sperren macht den alt
   page,
   newGuest,
 }) => {
-  const code = await createTasting(page, 'E2E Rückkehr')
-  await addWines(page, ['Riesling', 'Silvaner'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Rückkehr')
+  await addTrees(page, ['Riesling', 'Silvaner'])
+  await startRound(page)
 
-  // Anna joins on her phone and rates wine #1
+  // Anna joins on her phone and rates tree #1
   const anna = await newGuest()
   await joinAs(anna, code, 'Anna')
-  await anna.goto(`/tasting/${code}/wine/1`)
+  await anna.goto(`/runde/${code}/baum/1`)
   await rateAll(anna, 4)
   await anna.getByRole('button', { name: 'Speichern & weiter' }).click()
-  await expect(anna.getByRole('status').filter({ hasText: 'Wein #1 gespeichert.' })).toBeVisible()
+  await expect(anna.getByRole('status').filter({ hasText: 'Baum #1 gespeichert.' })).toBeVisible()
 
   // The host reads Anna's personal link
   await page.getByRole('link', { name: 'Teilnehmer', exact: true }).click()
@@ -36,17 +36,17 @@ test('Rückkehr-Link: Gast kommt auf neuem Gerät zurück, Sperren macht den alt
   await newPhone.goto(link)
   await expect(newPhone.getByText('Willkommen zurück')).toBeVisible()
   await expect(newPhone.getByText(/Du machst als\s*Anna\s*weiter/)).toBeVisible()
-  await newPhone.goto(`/tasting/${code}`)
+  await newPhone.goto(`/runde/${code}`)
   await expect(newPhone.getByLabel('Wie heißt du?')).toBeVisible()
 
   // The button signs in – straight into Anna's list with her rating
   await newPhone.goto(link)
   await newPhone.getByRole('button', { name: 'Als Anna weitermachen' }).click()
   await expect(newPhone.getByText('1 von 2 bewertet')).toBeVisible()
-  await expect(newPhone).toHaveURL(new RegExp(`/tasting/${code}$`))
+  await expect(newPhone).toHaveURL(new RegExp(`/runde/${code}$`))
 
   // Anna's first phone stays signed in
-  await anna.goto(`/tasting/${code}`)
+  await anna.goto(`/runde/${code}`)
   await expect(anna.getByText('1 von 2 bewertet')).toBeVisible()
 
   // Locking: the old link stops working, the panel shows a new one

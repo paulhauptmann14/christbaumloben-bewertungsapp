@@ -2,7 +2,7 @@
 export const errorId = (fieldId: string) => `${fieldId}-error`
 
 /**
- * aria-describedby for a field: its error text (while there is one) first, then hints or scan notes.
+ * aria-describedby for a field: its error text (while there is one) first, then hints or scan praise.
  * Undefined when nothing applies, so the attribute is left out.
  */
 export function describedBy(

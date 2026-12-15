@@ -1,36 +1,36 @@
 import { expect, test } from './fixtures'
-import { addWines, createTasting, joinAs, rateAll, startTasting } from './helpers'
+import { addTrees, createRound, joinAs, rateAll, startRound } from './helpers'
 
 test('Gäste sehen nach dem Speichern, dass es geklappt hat, und was danach kommt', async ({ page, newGuest }) => {
-  const code = await createTasting(page, 'E2E Gespeichert')
-  await addWines(page, ['Riesling', 'Silvaner'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Gespeichert')
+  await addTrees(page, ['Riesling', 'Silvaner'])
+  await startRound(page)
 
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
-  await guest.goto(`/tasting/${code}/wine/1`)
+  await guest.goto(`/runde/${code}/baum/1`)
   await expect(guest.getByText('0 / 2 bewertet')).toBeVisible()
 
   await rateAll(guest, 4)
   await guest.getByRole('button', { name: 'Speichern & weiter' }).click()
   await expect(guest.getByRole('heading', { name: 'Silvaner' })).toBeVisible()
-  await expect(guest.getByRole('status').filter({ hasText: 'Wein #1 gespeichert.' })).toBeVisible()
+  await expect(guest.getByRole('status').filter({ hasText: 'Baum #1 gespeichert.' })).toBeVisible()
   await expect(guest.getByText('1 / 2 bewertet')).toBeVisible()
 
   await rateAll(guest, 5)
   await guest.getByRole('button', { name: 'Speichern & fertig' }).click()
-  await expect(guest.getByRole('status').filter({ hasText: 'Wein #2 gespeichert.' })).toBeVisible()
-  await expect(guest.getByText('Alles bewertet. Das Ergebnis steht fest, wenn der Gastgeber beendet.')).toBeVisible()
+  await expect(guest.getByRole('status').filter({ hasText: 'Baum #2 gespeichert.' })).toBeVisible()
+  await expect(guest.getByText('Alles bewertet. Das Ergebnis steht fest, wenn der Organisator beendet.')).toBeVisible()
 })
 
 test('Fehlende Sterne werden benannt, markiert und angesteuert', async ({ page, newGuest }) => {
-  const code = await createTasting(page, 'E2E Fehlt')
-  await addWines(page, ['Riesling'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Fehlt')
+  await addTrees(page, ['Riesling'])
+  await startRound(page)
 
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
-  await guest.goto(`/tasting/${code}/wine/1`)
+  await guest.goto(`/runde/${code}/baum/1`)
 
   // Only the first row gets stars – the others are missing
   const groups = guest.getByRole('radiogroup')
@@ -44,43 +44,43 @@ test('Fehlende Sterne werden benannt, markiert und angesteuert', async ({ page, 
 })
 
 test('Ungespeicherte Sterne: erst der Hinweis, beim zweiten Tippen geht es weiter', async ({ page, newGuest }) => {
-  const code = await createTasting(page, 'E2E Ringleiste')
-  await addWines(page, ['Riesling', 'Silvaner'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Ringleiste')
+  await addTrees(page, ['Riesling', 'Silvaner'])
+  await startRound(page)
 
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
-  await guest.goto(`/tasting/${code}/wine/1`)
+  await guest.goto(`/runde/${code}/baum/1`)
   await guest.getByRole('radio', { name: '4 von 5 Sternen' }).first().click()
 
-  // Ring strip on phones, wine list beside the page on laptops: either way a link to wine #2
+  // Ring strip on phones, tree list beside the page on laptops: either way a link to tree #2
   const toSecond = guest.getByRole('link', { name: /Silvaner/ })
   await toSecond.click()
   await expect(guest.getByText('Speichere erst – sonst gehen deine Sterne verloren.')).toBeVisible()
   await expect(guest.getByRole('heading', { name: 'Riesling' })).toBeVisible()
-  expect(guest.url()).toMatch(new RegExp(`/tasting/${code}/wine/1`))
+  expect(guest.url()).toMatch(new RegExp(`/runde/${code}/baum/1`))
 
   await toSecond.click()
-  await guest.waitForURL(new RegExp(`/tasting/${code}/wine/2`))
+  await guest.waitForURL(new RegExp(`/runde/${code}/baum/2`))
   await expect(guest.getByRole('heading', { name: 'Silvaner' })).toBeVisible()
 })
 
 test('Gast, der mitten im Bewerten vom Ende überrascht wird, bekommt eine Erklärung', async ({ page, newGuest }) => {
-  const code = await createTasting(page, 'E2E Ende')
-  await addWines(page, ['Riesling'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Ende')
+  await addTrees(page, ['Riesling'])
+  await startRound(page)
 
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
-  await guest.goto(`/tasting/${code}/wine/1`)
+  await guest.goto(`/runde/${code}/baum/1`)
   await rateAll(guest, 4)
 
-  // The host ends the tasting while the guest is still on the wine page
-  await page.getByRole('button', { name: /Tasting beenden/ }).click()
+  // The host ends the round while the guest is still on the tree page
+  await page.getByRole('button', { name: /Runde beenden/ }).click()
   await page.getByRole('button', { name: /^Beenden/ }).click()
   await expect(page.getByText('Beendet', { exact: true }).first()).toBeVisible()
 
   await guest.getByRole('button', { name: 'Speichern & fertig' }).click()
-  await guest.waitForURL(/\/results\?ended=1/)
-  await expect(guest.getByText('Das Tasting ist beendet – hier ist das Ergebnis.')).toBeVisible()
+  await guest.waitForURL(/\/ergebnis\?ended=1/)
+  await expect(guest.getByText('Die Runde ist beendet – hier ist das Ergebnis.')).toBeVisible()
 })

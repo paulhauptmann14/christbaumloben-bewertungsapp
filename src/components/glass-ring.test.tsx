@@ -37,11 +37,11 @@ it('draws open and incomplete rings as one dotted outline', () => {
 it('is an image with a label, else hidden from screen readers', () => {
   const { container } = render(
     <>
-      <GlassRing seed={1} label="Wein #1: bewertet" />
+      <GlassRing seed={1} label="Baum #1: bewertet" />
       <GlassRing seed={2} />
     </>,
   )
-  expect(screen.getByRole('img', { name: 'Wein #1: bewertet' })).toBeTruthy()
+  expect(screen.getByRole('img', { name: 'Baum #1: bewertet' })).toBeTruthy()
   expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1)
 })
 
@@ -49,7 +49,7 @@ it('shares one drawing per shape between many small rings', () => {
   const { container } = render(
     <>
       <GlassRingDefs idPrefix="t" count={2} />
-      <GlassRingUse idPrefix="t" seed={2} state="done" size={28} label="Wein #2: bewertet">
+      <GlassRingUse idPrefix="t" seed={2} state="done" size={28} label="Baum #2: bewertet">
         2
       </GlassRingUse>
     </>,
@@ -61,7 +61,7 @@ it('shares one drawing per shape between many small rings', () => {
   expect(ds(done)).toEqual([ringPath(2, 38), ringPath(9, 37), ringPath(5, 40.5), ringPath(5, 40.5)])
   expect(ds(container.querySelector(`symbol#${ringShapeId('t', 1, 'open')}`)!)).toEqual([ringPath(1, 40)])
 
-  const ring = screen.getByRole('img', { name: 'Wein #2: bewertet' })
+  const ring = screen.getByRole('img', { name: 'Baum #2: bewertet' })
   expect(ring.style.width).toBe('28px')
   expect(ring.querySelector('use')!.getAttribute('href')).toBe(`#${done.id}`)
   expect(ring.textContent).toBe('2')

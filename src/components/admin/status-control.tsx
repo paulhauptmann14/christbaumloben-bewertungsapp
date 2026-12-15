@@ -2,13 +2,13 @@
 
 import { useActionState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
-import { setStatusAction } from '@/app/tasting/[code]/admin/actions'
+import { setStatusAction } from '@/app/runde/[code]/admin/actions'
 import { Button, buttonVariants } from '@/components/ui/button'
-import { unfinishedGuestsText } from '@/lib/tasting/host-hints'
-import { STATUS_LABELS, statusHint, type TastingStatus } from '@/lib/tasting/rules'
+import { unfinishedGuestsText } from '@/lib/runde/host-hints'
+import { STATUS_LABELS, statusHint, type RoundStatus } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 
-// The confirm dialog (Radix AlertDialog) is only needed while the tasting runs. Loaded on demand,
+// The confirm dialog (Radix AlertDialog) is only needed while the round runs. Loaded on demand,
 // so the guest page – which shows this control to the host during setup – doesn't ship it.
 // Still rendered on the server, so the buttons are there right away.
 const ConfirmSubmit = dynamic(() => import('@/components/admin/confirm-submit').then((m) => m.ConfirmSubmit))
@@ -21,7 +21,7 @@ function StatusButton({
   pending,
 }: {
   action: (fd: FormData) => void
-  to: TastingStatus
+  to: RoundStatus
   label: string
   variant?: 'default' | 'secondary' | 'ghost'
   pending: boolean
@@ -42,12 +42,12 @@ export function StatusControl({
   openGuests = 0,
 }: {
   code: string
-  status: TastingStatus
-  /** Guests who haven't rated every wine yet – named in the finish dialog */
+  status: RoundStatus
+  /** Guests who haven't rated every tree yet – named in the finish dialog */
   openGuests?: number
 }) {
   const [state, action, pending] = useActionState(setStatusAction.bind(null, code), undefined)
-  // Only hosts see this control: fetch the dialog in the background, so starting the tasting
+  // Only hosts see this control: fetch the dialog in the background, so starting the round
   // doesn't wait for it
   useEffect(() => {
     void import('@/components/admin/confirm-submit')
@@ -55,7 +55,7 @@ export function StatusControl({
   const finishDescription = [
     unfinishedGuestsText(openGuests),
     'Bewertungen werden gesperrt.',
-    'Du kannst das Tasting danach wieder öffnen.',
+    'Du kannst die Runde danach wieder öffnen.',
   ]
     .filter(Boolean)
     .join(' ')
@@ -67,15 +67,15 @@ export function StatusControl({
       <p className="mt-1 font-display text-2xl">{STATUS_LABELS[status]}</p>
       <p className="mt-1 text-sm text-muted-foreground">{statusHint(status)}</p>
       <div className="mt-4 grid gap-2 sm:flex sm:flex-wrap">
-        {status === 'setup' && <StatusButton action={action} to="active" label="Tasting starten" pending={pending} />}
+        {status === 'setup' && <StatusButton action={action} to="active" label="Runde starten" pending={pending} />}
         {status === 'active' && (
           <>
             <ConfirmSubmit
               action={action}
               hiddenFields={{ to: 'finished' }}
-              trigger="Tasting beenden"
+              trigger="Runde beenden"
               triggerClassName={cn(buttonVariants({ size: 'lg' }), 'h-12')}
-              title="Tasting beenden?"
+              title="Runde beenden?"
               description={finishDescription}
               confirmLabel="Beenden"
               disabled={pending}

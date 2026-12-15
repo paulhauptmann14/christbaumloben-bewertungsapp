@@ -4,7 +4,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ShareResultsImage } from './share-results-image'
 
-const IMAGE_URL = '/tasting/8GXBW5/results/image'
+const IMAGE_URL = '/runde/8GXBW5/ergebnis/image'
 
 function imageResponse(disposition: string | null = 'inline; filename="weinabend-bei-paul-ergebnis.png"') {
   const headers = new Headers({ 'content-type': 'image/png' })
@@ -36,7 +36,7 @@ afterEach(() => {
 const ERROR_TEXT = 'Das Bild ging nicht. Versuch es noch einmal.'
 
 function renderShare(name = 'Ergebnis als Bild teilen', imageCount = 1) {
-  render(<ShareResultsImage code="8GXBW5" title="Weinabend bei Paul" imageCount={imageCount} />)
+  render(<ShareResultsImage code="8GXBW5" title="Christbaumloben bei Paul" imageCount={imageCount} />)
   return screen.getByRole('button', { name })
 }
 
@@ -53,7 +53,7 @@ it('shares the image as a PNG file when the device can share files', async () =>
   expect(fetchMock).toHaveBeenCalledWith(IMAGE_URL, expect.anything())
   expect(share).toHaveBeenCalledTimes(1)
   const data = share.mock.calls[0][0]
-  expect(data.title).toBe('Weinabend bei Paul')
+  expect(data.title).toBe('Christbaumloben bei Paul')
   const file = data.files![0]
   expect(file).toBeInstanceOf(File)
   expect(file.name).toBe('weinabend-bei-paul-ergebnis.png')
@@ -136,7 +136,7 @@ it('downloads the image when the share sheet refuses', async () => {
 it('offers a download when sharing files is not supported', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => imageResponse(null)))
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-    expect(this.download).toBe('wine-tasting-ergebnis.png')
+    expect(this.download).toBe('christbaumloben-ergebnis.png')
     expect(this.href).toBe('blob:mock')
   })
 
@@ -232,7 +232,7 @@ it('shares all images in one go', async () => {
 
   expect(share).toHaveBeenCalledTimes(1)
   const data = share.mock.calls[0][0]
-  expect(data.title).toBe('Weinabend bei Paul')
+  expect(data.title).toBe('Christbaumloben bei Paul')
   expect(data.files!.map((file) => file.name)).toEqual(['weinabend-ergebnis-1.png', 'weinabend-ergebnis-2.png', 'weinabend-ergebnis-3.png'])
   expect(fetchMock).toHaveBeenCalledWith(IMAGE_URL, expect.anything())
   expect(fetchMock).toHaveBeenCalledWith(`${IMAGE_URL}?bild=2`, expect.anything())

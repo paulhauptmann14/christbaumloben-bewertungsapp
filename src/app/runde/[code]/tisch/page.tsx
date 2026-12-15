@@ -1,0 +1,46 @@
+import type { Metadata } from 'next'
+import { AutoRefresh } from '@/components/auto-refresh'
+import { TableView } from '@/components/table-view'
+import { db } from '@/db/client'
+import { getJoinUrl } from '@/lib/base-url'
+import { requireRound } from '@/lib/data'
+import { joinQrSvg } from '@/lib/qr'
+import { countParticipants } from '@/server/participants'
+import { loadResults } from '@/server/results-data'
+
+export const metadata: Metadata = { title: 'Tisch-Ansicht' }
+
+/** Table view: anyone with the code, no joining – so it shows only counts, never guest names. */
+export default async function TablePage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params
+  const round = await requireRound(code, '/tisch')
+
+  const joinUrl = await getJoinUrl(round.code)
+  const [qrSvg, guests, results] = await Promise.all([
+    joinQrSvg(joinUrl),
+    countParticipants(db, round.id),
+    loadResults(db, round.id),
+  ])
+
+  return (
+    <>
+      {/* Follows the evening: start, progress and the reveal appear without reloading */}
+      <AutoRefresh />
+      <TableView
+        name={round.name}
+        description={round.description}
+        code={round.code}
+        status={round.status}
+        joinUrl={joinUrl}
+        qrSvg={qrSvg}
+        guests={guests}
+        // Only position, title and count leave the server while round – no scores
+        trees={[...results.trees]
+          .sort((a, b) => a.position - b.position)
+          .map((w) => ({ id: w.treeId, position: w.position, title: w.name, ratingCount: w.ratingCount }))}
+        podium={round.status === 'finished' ? results.trees : null}
+        scale={round.scale}
+      />
+    </>
+  )
+}

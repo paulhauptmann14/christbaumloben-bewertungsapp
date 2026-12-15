@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import type { Review } from '@/lib/tasting/review'
-import type { Scale } from '@/lib/tasting/presets'
+import type { Review } from '@/lib/runde/review'
+import type { Scale } from '@/lib/runde/presets'
 import { ResultsReview } from './results-review'
 
 const full: Review = {
@@ -62,9 +62,9 @@ it('words a consensus range', () => {
   expect(screen.getByText('Merlot – alle zwischen 3,0 und 4,0')).toBeInTheDocument()
 })
 
-it('uses the tasting scale', () => {
-  show(full, 'hundred')
-  expect(within(screen.getByRole('table')).getByText('100')).toBeInTheDocument()
+it('uses the round scale', () => {
+  show(full, 'five')
+  expect(within(screen.getByRole('table')).getByText('5,0')).toBeInTheDocument()
   expect(screen.getByText('Dein Favorit: Riesling – bei allen Platz 2.')).toBeInTheDocument()
 })
 

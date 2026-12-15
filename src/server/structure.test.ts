@@ -1,7 +1,7 @@
 import { beforeEach, expect, it } from 'vitest'
 import { createTestDb } from '@/test/db'
-import { forceStatus, seedTasting } from '@/test/factories'
-import { locksTastingRow } from '@/test/locks'
+import { forceStatus, seedRound } from '@/test/factories'
+import { locksRoundRow } from '@/test/locks'
 import type { Db } from '@/db/types'
 import { StructureLockedError, assertStructureEditable } from './structure'
 
@@ -10,15 +10,15 @@ beforeEach(async () => {
   db = await createTestDb()
 })
 
-it('locks the tasting row, so a concurrent status change is waited for instead of overtaken', async () => {
+it('locks the round row, so a concurrent status change is waited for instead of overtaken', async () => {
   // PGlite has one connection and can't interleave transactions – the race itself is checked against
-  // real Postgres; here we make sure the check holds the row lock that setTastingStatus has to wait for.
-  const t = await seedTasting(db)
-  expect(await locksTastingRow(db, t.id, (tx) => assertStructureEditable(tx, t.id))).toBe(true)
+  // real Postgres; here we make sure the check holds the row lock that setRoundStatus has to wait for.
+  const t = await seedRound(db)
+  expect(await locksRoundRow(db, t.id, (tx) => assertStructureEditable(tx, t.id))).toBe(true)
 })
 
-it('refuses unless the tasting is in setup', async () => {
-  const t = await seedTasting(db)
+it('refuses unless the round is in setup', async () => {
+  const t = await seedRound(db)
   await expect(assertStructureEditable(db, t.id)).resolves.toBeUndefined()
   for (const status of ['active', 'finished'] as const) {
     await forceStatus(db, t.id, status)

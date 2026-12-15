@@ -21,7 +21,7 @@ export function SiteHeader({ theme }: { theme: Theme | undefined }) {
         <Link
           href="/"
           aria-current={pathname === '/' ? 'page' : undefined}
-          aria-label="Wine Tasting – zur Startseite"
+          aria-label="Christbaumloben – zur Startseite"
           className="flex size-12 items-center rounded-md px-2 text-wine outline-none transition-opacity duration-100 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring active:opacity-50"
         >
           <GlassMark className="size-8" />

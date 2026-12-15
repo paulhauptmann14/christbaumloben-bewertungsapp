@@ -11,5 +11,5 @@ async function getBaseUrl(): Promise<string> {
 
 /** Public link guests join with – always built from the canonical code. */
 export async function getJoinUrl(code: string): Promise<string> {
-  return `${await getBaseUrl()}/tasting/${code}`
+  return `${await getBaseUrl()}/runde/${code}`
 }

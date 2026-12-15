@@ -1,0 +1,178 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { revalidatePath } from 'next/cache'
+import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
+import { requireRound } from '@/lib/data'
+import { rejoinRound } from '@/server/participants'
+import { listCriteria } from '@/server/criteria'
+import { saveGuestRating } from '@/server/ratings'
+import { getTreeById } from '@/server/trees'
+import { rejoinAction, saveRatingAction } from './actions'
+
+// Like the real ones, redirect() and notFound() end the action
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((url: string) => {
+    throw new Error(`redirect:${url}`)
+  }),
+  notFound: vi.fn(() => {
+    throw new Error('notFound')
+  }),
+}))
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+vi.mock('@/db/client', () => ({ db: {} }))
+vi.mock('@/lib/data', () => ({ requireRound: vi.fn() }))
+vi.mock('@/lib/auth/participant-session', () => ({ getCurrentParticipant: vi.fn(), setParticipantCookie: vi.fn() }))
+vi.mock('@/server/criteria', () => ({ listCriteria: vi.fn(async () => [{ id: 'c1', name: 'Geschmack', scaleMin: 1, scaleMax: 5 }]) }))
+vi.mock('@/lib/env', () => ({ getSessionSecret: () => 'secret' }))
+vi.mock('@/server/participants', () => ({ joinRound: vi.fn(), rejoinRound: vi.fn() }))
+vi.mock('@/server/ratings', () => ({ saveGuestRating: vi.fn() }))
+vi.mock('@/server/trees', () => ({ getTreeById: vi.fn() }))
+
+const TREE_ID = '11111111-1111-4111-8111-111111111111'
+const round = (status: string) => ({ id: 't1', code: '8GXBW5', status })
+const form = () => {
+  const fd = new FormData()
+  fd.set('c_c1', '4')
+  return fd
+}
+// shownPosition = the number the guest saw when the page was rendered
+const save = (treeId = TREE_ID, shownPosition: unknown = 1) =>
+  saveRatingAction('8GXBW5', treeId, shownPosition, undefined, form())
+
+const PAUSED = {
+  message: 'Der Organisator hat kurz angehalten. Deine Sterne stehen noch hier – speicher gleich nochmal.',
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(requireRound).mockResolvedValue(round('active') as never)
+  vi.mocked(getCurrentParticipant).mockResolvedValue({ id: 'p1', name: 'Anna' })
+  vi.mocked(saveGuestRating).mockResolvedValue({ ok: true, position: 1, total: 2 })
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 1 } as never)
+})
+
+it('saves and moves on to the next tree', async () => {
+  await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5/baum/2?saved=1')
+  expect(saveGuestRating).toHaveBeenCalledWith({}, {
+    roundId: 't1',
+    participantId: 'p1',
+    treeId: TREE_ID,
+    shownPosition: 1,
+    values: { c1: 4 },
+    praise: null,
+  })
+})
+
+it('moves on from the number the tree has when saved', async () => {
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 2 } as never)
+  vi.mocked(saveGuestRating).mockResolvedValue({ ok: true, position: 2, total: 2 })
+  await expect(save(TREE_ID, 2)).rejects.toThrow('redirect:/runde/8GXBW5?saved=2')
+})
+
+it('sends visitors without a seat back to joining', async () => {
+  vi.mocked(getCurrentParticipant).mockResolvedValue(null)
+  await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5')
+  // Also while paused: the seat is checked first, even though the lookups run side by side
+  vi.mocked(requireRound).mockResolvedValue(round('setup') as never)
+  await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5')
+  expect(saveGuestRating).not.toHaveBeenCalled()
+})
+
+it('keeps the guest calm when the host paused the round, and sends them to the results once it ended', async () => {
+  vi.mocked(requireRound).mockResolvedValue(round('setup') as never)
+  expect(await save()).toEqual(PAUSED)
+  vi.mocked(requireRound).mockResolvedValue(round('finished') as never)
+  // ?ended=1 lets the results page explain the jump
+  await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5/ergebnis?ended=1')
+  expect(saveGuestRating).not.toHaveBeenCalled()
+  // Nothing to load for a refused save
+  expect(getTreeById).not.toHaveBeenCalled()
+  expect(listCriteria).not.toHaveBeenCalled()
+})
+
+it('names the criteria without stars', async () => {
+  const fd = new FormData()
+  fd.set('c_c1', '')
+  const result = await saveRatingAction('8GXBW5', TREE_ID, 1, undefined, fd)
+  expect(result?.message).toBe('Bei Geschmack fehlen noch Sterne.')
+  expect(result?.fieldErrors).toHaveProperty('c_c1')
+  expect(saveGuestRating).not.toHaveBeenCalled()
+})
+
+it('gives the same answers when the status changed only while saving', async () => {
+  // The lookup still said 'active' – the transaction in saveGuestRating has the last word
+  vi.mocked(saveGuestRating).mockResolvedValueOnce({ ok: false, reason: 'paused' })
+  expect(await save()).toEqual(PAUSED)
+  vi.mocked(saveGuestRating).mockResolvedValueOnce({ ok: false, reason: 'finished' })
+  await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5/ergebnis?ended=1')
+  expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('refuses when the tree got another number since the page was opened (moved)', async () => {
+  // The guest looks at "Baum #2" – meanwhile that tree moved to #4, so the glass in front of them is another tree
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 4 } as never)
+  const result = await save(TREE_ID, 2)
+  expect(result).toMatchObject({ reload: true })
+  expect(result?.message).toMatch(/Reihenfolge.*geändert.*Baum #2/)
+  expect(saveGuestRating).not.toHaveBeenCalled()
+  // Moved only while saving: the transaction says so with the same answer
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 2 } as never)
+  vi.mocked(saveGuestRating).mockResolvedValue({ ok: false, reason: 'moved' })
+  expect(await save(TREE_ID, 2)).toMatchObject({ reload: true })
+  expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('reports a moved or deleted tree before missing stars, so the guest does not fix stars in vain', async () => {
+  const fd = new FormData()
+  fd.set('c_c1', '')
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 3 } as never)
+  expect(await saveRatingAction('8GXBW5', TREE_ID, 1, undefined, fd)).toMatchObject({ reload: true })
+  vi.mocked(getTreeById).mockResolvedValue(null)
+  expect(await saveRatingAction('8GXBW5', TREE_ID, 1, undefined, fd)).toEqual({ message: 'Diesen Baum gibt es nicht mehr.' })
+})
+
+it('treats a tampered position like a changed order', async () => {
+  for (const bad of ['2', 0, 1.5, null]) {
+    expect(await save(TREE_ID, bad)).toMatchObject({ reload: true })
+  }
+  expect(saveGuestRating).not.toHaveBeenCalled()
+})
+
+it('refuses trees of other rounds and malformed ids', async () => {
+  vi.mocked(getTreeById).mockResolvedValue(null)
+  expect(await save()).toEqual({ message: 'Diesen Baum gibt es nicht mehr.' })
+  expect(await save('not-a-uuid')).toEqual({ message: 'Diesen Baum gibt es nicht mehr.' })
+  // Deleted only while saving
+  vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 1 } as never)
+  vi.mocked(saveGuestRating).mockResolvedValue({ ok: false, reason: 'tree_gone' })
+  expect(await save()).toEqual({ message: 'Diesen Baum gibt es nicht mehr.' })
+  expect(saveGuestRating).toHaveBeenCalledTimes(1)
+})
+
+const LINK = `${TREE_ID}.abcdefghijklmnopqrstuv`
+const rejoin = (link: unknown = LINK) => rejoinAction('8gxbw5', link)
+const EXPIRES = new Date('2026-12-01T00:00:00Z')
+
+it('signs this device in as the guest of the rejoin link', async () => {
+  vi.mocked(rejoinRound).mockResolvedValue({ participant: { id: 'p1', name: 'Anna' }, token: 'tok', expiresAt: EXPIRES })
+  await expect(rejoin()).rejects.toThrow('redirect:/runde/8GXBW5')
+  expect(rejoinRound).toHaveBeenCalledWith({}, 't1', LINK, 'secret')
+  expect(setParticipantCookie).toHaveBeenCalledWith('8GXBW5', 'tok', EXPIRES)
+  expect(revalidatePath).toHaveBeenCalledWith('/runde/8GXBW5', 'layout')
+})
+
+it('refuses locked, foreign or tampered rejoin links without signing in', async () => {
+  vi.mocked(rejoinRound).mockResolvedValue(null)
+  const message = { message: 'Dieser Link gilt nicht mehr. Frag den Organisator nach einem neuen.' }
+  expect(await rejoin()).toEqual(message)
+  // Bound arguments come from the client: anything but a short string never reaches the service
+  for (const bad of [null, 42, { id: 'p1' }, 'x'.repeat(101)]) expect(await rejoin(bad)).toEqual(message)
+  expect(rejoinRound).toHaveBeenCalledTimes(1)
+  expect(setParticipantCookie).not.toHaveBeenCalled()
+})
+
+it('sends rejoining guests of a finished round to the results', async () => {
+  vi.mocked(requireRound).mockResolvedValue(round('finished') as never)
+  await expect(rejoin()).rejects.toThrow('redirect:/runde/8GXBW5/ergebnis')
+  expect(rejoinRound).not.toHaveBeenCalled()
+  expect(setParticipantCookie).not.toHaveBeenCalled()
+})

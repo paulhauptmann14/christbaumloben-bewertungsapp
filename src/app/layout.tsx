@@ -8,13 +8,13 @@ import { VercelAnalytics } from '@/components/vercel-analytics'
 import { THEME_COLORS, THEME_COOKIE, parseTheme } from '@/lib/theme'
 import './globals.css'
 
-// Serif with optical sizes for titles and wine names – only used where ui-serif (New York) is missing
+// Serif with optical sizes for titles and tree names – only used where ui-serif (New York) is missing
 const newsreader = Newsreader({ subsets: ['latin'], axes: ['opsz'], style: ['normal'], variable: '--font-newsreader' })
 
 export const metadata: Metadata = {
-  // Pages in child segments only name themselves: "Datenschutz" becomes "Datenschutz · Wine Tasting"
-  title: { template: '%s · Wine Tasting', default: 'Wine Tasting' },
-  description: 'Weine gemeinsam verkosten, bewerten und auflösen.',
+  // Pages in child segments only name themselves: "Datenschutz" becomes "Datenschutz · Christbaumloben"
+  title: { template: '%s · Christbaumloben', default: 'Christbaumloben' },
+  description: 'Christbäume gemeinsam loben, bewerten und küren.',
 }
 
 // Safari tints its bars with theme-color: follow the in-app choice, not only the system setting

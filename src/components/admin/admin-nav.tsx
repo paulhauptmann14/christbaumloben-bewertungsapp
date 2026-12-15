@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 const TABS = [
   { path: '', label: 'Teilen' },
   { path: '/general', label: 'Allgemein' },
-  { path: '/wines', label: 'Weine' },
+  { path: '/trees', label: 'Bäume' },
   { path: '/criteria', label: 'Bewertung' },
   { path: '/participants', label: 'Teilnehmer' },
   { path: '/results', label: 'Ergebnisse' },
@@ -14,7 +14,7 @@ const TABS = [
 
 export function AdminNav({ code }: { code: string }) {
   const pathname = usePathname()
-  const base = `/tasting/${code}/admin`
+  const base = `/runde/${code}/admin`
   // Phone: the tabs wrap into two rows instead of scrolling sideways – no tab is cut off
   return (
     <nav

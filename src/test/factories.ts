@@ -1,33 +1,35 @@
 import { eq } from 'drizzle-orm'
 import type { Db } from '@/db/types'
-import { tastings } from '@/db/schema'
-import type { PresetKey } from '@/lib/tasting/presets'
-import type { TastingStatus } from '@/lib/tasting/rules'
-import type { WineFields } from '@/server/wines'
-import { createTasting, type Tasting } from '@/server/tastings'
+import { rounds } from '@/db/schema'
+import type { PresetKey } from '@/lib/runde/presets'
+import type { RoundStatus } from '@/lib/runde/rules'
+import type { TreeFields } from '@/server/trees'
+import { createRound, type Round } from '@/server/rounds'
 
-export async function seedTasting(
+export async function seedRound(
   db: Db,
-  opts: { preset?: PresetKey; status?: TastingStatus } = {},
-): Promise<Tasting> {
-  const tasting = await createTasting(db, {
-    name: 'Testabend',
-    preset: opts.preset ?? 'five',
+  opts: { preset?: PresetKey; status?: RoundStatus } = {},
+): Promise<Round> {
+  const round = await createRound(db, {
+    name: 'Testrunde',
+    preset: opts.preset ?? 'classic',
     pin: '1234',
   })
-  if (!opts.status || opts.status === tasting.status) return tasting
-  return forceStatus(db, tasting.id, opts.status)
+  if (!opts.status || opts.status === round.status) return round
+  return forceStatus(db, round.id, opts.status)
 }
 
-/** Sets the status directly, skipping the transition rules of setTastingStatus. */
-export async function forceStatus(db: Db, tastingId: string, status: TastingStatus): Promise<Tasting> {
-  const [updated] = await db.update(tastings).set({ status }).where(eq(tastings.id, tastingId)).returning()
+/** Sets the status directly, skipping the transition rules of setRoundStatus. */
+export async function forceStatus(db: Db, roundId: string, status: RoundStatus): Promise<Round> {
+  const [updated] = await db.update(rounds).set({ status }).where(eq(rounds.id, roundId)).returning()
   return updated
 }
 
-/** A wine with only a name – the description stays empty unless given. */
-export const wineInput = (name: string, overrides: Partial<WineFields> = {}): WineFields => ({
+/** A tree with only a name – the description stays empty unless given. */
+export const treeInput = (name: string, overrides: Partial<TreeFields> = {}): TreeFields => ({
   name,
+  species: null,
+  heightCm: null,
   description: null,
   ...overrides,
 })

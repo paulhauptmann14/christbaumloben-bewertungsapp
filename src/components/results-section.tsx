@@ -1,31 +1,31 @@
 import { ResultsView } from '@/components/results-view'
 import { db } from '@/db/client'
-import { computeReview } from '@/lib/tasting/review'
-import { canSeeNotes, canSeeResults } from '@/lib/tasting/rules'
-import { listWineNotes, loadResultsWithInput } from '@/server/results-data'
-import type { Tasting } from '@/server/tastings'
+import { computeReview } from '@/lib/runde/review'
+import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
+import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
+import type { Round } from '@/server/rounds'
 
 /**
  * `reviewFor`: undefined = no review (admin area), null = group part only (not a guest),
- * participant ID = personal review. Only computed once the tasting is finished.
+ * participant ID = personal review. Only computed once the round is finished.
  */
 export async function ResultsSection({
-  tasting,
+  round,
   isAdmin,
   reviewFor,
 }: {
-  tasting: Tasting
+  round: Round
   isAdmin: boolean
   reviewFor?: string | null
 }) {
-  if (!canSeeResults(tasting.status, isAdmin)) {
-    return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald das Tasting läuft.</p>
+  if (!canSeeResults(round.status, isAdmin)) {
+    return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald die Runde läuft.</p>
   }
-  const [{ input, results }, notes] = await Promise.all([
-    loadResultsWithInput(db, tasting.id),
-    // Notes aren't loaded at all before the end
-    canSeeNotes(tasting.status) ? listWineNotes(db, tasting.id) : undefined,
+  const [{ input, results }, praise] = await Promise.all([
+    loadResultsWithInput(db, round.id),
+    // Praise aren't loaded at all before the end
+    canSeePraise(round.status) ? listTreePraise(db, round.id) : undefined,
   ])
-  const review = tasting.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
-  return <ResultsView results={results} status={tasting.status} scale={tasting.scale} notes={notes} review={review} />
+  const review = round.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
+  return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} />
 }

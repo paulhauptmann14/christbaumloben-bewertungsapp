@@ -1,9 +1,9 @@
 import { db } from '@/db/client'
 import { isAuthorizedCron } from '@/lib/auth/cron'
-import { purgeExpired } from '@/server/tastings'
+import { purgeExpired } from '@/server/rounds'
 
 /**
- * Daily cleanup (vercel.json → crons): deletes tastings past the retention period and expired sessions.
+ * Daily cleanup (vercel.json → crons): deletes rounds past the retention period and expired sessions.
  * Vercel sends `Authorization: Bearer <CRON_SECRET>`; without a configured secret the route stays closed.
  */
 export async function GET(request: Request) {
@@ -12,6 +12,6 @@ export async function GET(request: Request) {
   }
   const deleted = await purgeExpired(db)
   // Counts only – no codes or names in the logs
-  console.info(`purge: ${deleted.tastings} tastings, ${deleted.sessions} sessions deleted`)
+  console.info(`purge: ${deleted.rounds} rounds, ${deleted.sessions} sessions deleted`)
   return Response.json({ deleted })
 }

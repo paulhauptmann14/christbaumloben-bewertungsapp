@@ -10,5 +10,5 @@ test('cleanup route runs only with the cron secret', async ({ request }, testInf
 
   const ok = await request.get('/api/cron/purge', { headers: { authorization: `Bearer ${E2E_CRON_SECRET}` } })
   expect(ok.status()).toBe(200)
-  expect(await ok.json()).toEqual({ deleted: { tastings: expect.any(Number), sessions: expect.any(Number) } })
+  expect(await ok.json()).toEqual({ deleted: { rounds: expect.any(Number), sessions: expect.any(Number) } })
 })

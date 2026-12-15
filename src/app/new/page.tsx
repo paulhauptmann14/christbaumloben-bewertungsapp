@@ -1,21 +1,21 @@
 import type { Metadata } from 'next'
-import { CreateTastingForm } from '@/components/create-tasting-form'
+import { CreateRoundForm } from '@/components/create-round-form'
 import { FormPage } from '@/components/form-page'
 
-export const metadata: Metadata = { title: 'Tasting erstellen' }
+export const metadata: Metadata = { title: 'Lob-Runde erstellen' }
 
-export default function NewTastingPage() {
+export default function NewRoundPage() {
   return (
     <FormPage
-      title="Neues Tasting"
+      title="Neue Lob-Runde"
       intro={
         <p>
-          Gib dem Abend einen Namen und such dir ein Bewertungssystem aus. Weine trägst du danach in der Verwaltung
+          Gib der Runde einen Namen und such dir ein Bewertungssystem aus. Bäume trägst du danach in der Verwaltung
           ein.
         </p>
       }
     >
-      <CreateTastingForm />
+      <CreateRoundForm />
     </FormPage>
   )
 }

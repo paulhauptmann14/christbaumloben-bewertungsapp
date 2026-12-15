@@ -31,7 +31,7 @@ it('scrolls the first invalid field into view and focuses it – the fixed botto
 })
 
 it('falls back to the alert message when no field is invalid', () => {
-  const { getByRole } = render(<Form state={{ message: 'Der Gastgeber hat die Reihenfolge geändert.' }} />)
+  const { getByRole } = render(<Form state={{ message: 'Der Organisator hat die Reihenfolge geändert.' }} />)
   expect(scrollIntoView).toHaveBeenCalledTimes(1)
   expect(scrollIntoView.mock.contexts[0]).toBe(getByRole('alert'))
 })

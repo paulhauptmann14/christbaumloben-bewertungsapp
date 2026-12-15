@@ -23,9 +23,9 @@ const inert: Guard = { warn: () => {}, markDirty: () => {}, isDirty: () => false
 const GuardContext = createContext<Guard>(inert)
 
 /**
- * One "unsaved stars" state for everything that leaves the wine page: the swipe, the ring strip,
- * the wine list and "‹ Alle Weine". The first attempt shows the hint, the second one goes through.
- * Mount it with key={wine position}, so every wine starts clean.
+ * One "unsaved stars" state for everything that leaves the tree page: the swipe, the ring strip,
+ * the tree list and "‹ Alle Bäume". The first attempt shows the hint, the second one goes through.
+ * Mount it with key={tree position}, so every tree starts clean.
  */
 export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
   const dirty = useRef(false)

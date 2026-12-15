@@ -12,7 +12,7 @@ function pages(dir: string): string[] {
   })
 }
 
-// The home page keeps the layout's default title "Wine Tasting"
+// The home page keeps the layout's default title "Christbaumloben"
 const WITHOUT_OWN_TITLE = new Set(['page.tsx'])
 
 describe('page titles', () => {

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 type RejoinLinkProps = {
   /** Guest's display name */
   name: string
-  tastingName: string
+  roundName: string
   url: string
   /** Bound server action that locks this guest's current link */
   lockAction: (formData: FormData) => void | Promise<void>
@@ -25,7 +25,7 @@ const subscribeNever = () => () => {}
  * "Rückkehr-Link" toggle, then `children`, then the panel – as flex items: the parent row must be
  * `flex flex-wrap`, the panel takes a line of its own below everything else (`basis-full`).
  */
-export function RejoinLink({ name, tastingName, url, lockAction, children }: RejoinLinkProps) {
+export function RejoinLink({ name, roundName, url, lockAction, children }: RejoinLinkProps) {
   const panelId = useId()
   const [open, setOpen] = useState(false)
   const share = useSyncExternalStore(subscribeNever, canShare, () => false)
@@ -44,7 +44,7 @@ export function RejoinLink({ name, tastingName, url, lockAction, children }: Rej
 
   const shareLink = async () => {
     try {
-      await navigator.share({ title: 'Wine Tasting', text: `Dein Link zurück zu „${tastingName}“`, url })
+      await navigator.share({ title: 'Christbaumloben', text: `Dein Link zurück zu „${roundName}“`, url })
     } catch {
       // AbortError = share sheet closed, no error; on any other failure "Link kopieren" is right next to it
     }
@@ -66,7 +66,7 @@ export function RejoinLink({ name, tastingName, url, lockAction, children }: Rej
       <div id={panelId} hidden={!open} className="basis-full space-y-3 pt-1 pb-3">
         <p className={marginNote}>
           Schick {name} diesen Link. Damit macht {name} auf jedem Gerät mit den eigenen Bewertungen weiter – bis zum
-          Ende des Tastings.
+          Ende der Runde.
         </p>
         <p className="text-sm break-all select-all">{url}</p>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

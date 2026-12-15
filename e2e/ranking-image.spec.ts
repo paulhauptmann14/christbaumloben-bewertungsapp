@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { addWines, createTasting, joinAs, rateAll, startTasting } from './helpers'
+import { addTrees, createRound, joinAs, rateAll, startRound } from './helpers'
 
 // Phones share the image, browsers without file sharing download it
 const SHARE_OR_DOWNLOAD = /^(Ergebnis als Bild(er)? teilen|Bild(er)? herunterladen)$/
@@ -15,30 +15,30 @@ async function expectFooterReachable(page: Page) {
 }
 
 test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page, newGuest }, testInfo) => {
-  const code = await createTasting(page, 'E2E Bildabend')
-  const imageUrl = `/tasting/${code}/results/image`
-  await addWines(page, ['Riesling'])
-  await startTasting(page)
+  const code = await createRound(page, 'E2E Bildabend')
+  const imageUrl = `/runde/${code}/ergebnis/image`
+  await addTrees(page, ['Riesling'])
+  await startRound(page)
 
-  // One guest rates the wine
+  // One guest rates the tree
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
   await expect(guest.getByText('0 von 1 bewertet')).toBeVisible()
-  await guest.goto(`/tasting/${code}/wine/1`)
+  await guest.goto(`/runde/${code}/baum/1`)
   await rateAll(guest, 4)
   await guest.getByRole('button', { name: 'Speichern & fertig' }).click()
   await expect(guest.getByText('1 von 1 bewertet')).toBeVisible()
 
-  // While the tasting runs there is neither an image nor a share button – not even for the host
+  // While the round runs there is neither an image nor a share button – not even for the host
   expect((await page.request.get(imageUrl)).status()).toBe(404)
   expect((await guest.request.get(imageUrl)).status()).toBe(404)
-  await guest.goto(`/tasting/${code}/results`)
+  await guest.goto(`/runde/${code}/ergebnis`)
   await expect(guest.getByText('Riesling').first()).toBeVisible()
   await expect(guest.getByRole('button', { name: SHARE_OR_DOWNLOAD })).toHaveCount(0)
 
   // Host finishes
-  await page.goto(`/tasting/${code}/admin`)
-  await page.getByRole('button', { name: 'Tasting beenden', exact: true }).click()
+  await page.goto(`/runde/${code}/admin`)
+  await page.getByRole('button', { name: 'Runde beenden', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Beenden', exact: true }).click()
   await expect(page.getByText('Beendet', { exact: true }).first()).toBeVisible()
 
@@ -68,26 +68,26 @@ test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page
   // Without file sharing (typical laptop browser) the button says so and downloads the image
   if (testInfo.project.name === 'laptop') {
     await page.addInitScript(() => Object.defineProperty(Navigator.prototype, 'canShare', { value: undefined }))
-    await page.goto(`/tasting/${code}/results`)
+    await page.goto(`/runde/${code}/ergebnis`)
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Bild herunterladen' }).click()
     expect((await download).suggestedFilename()).toBe('e2e-bildabend-ergebnis.png')
   }
 })
 
-test('Viele Weine: alle stehen auf mehreren Bildern', async ({ page }, testInfo) => {
-  const code = await createTasting(page, 'E2E Bilderabend')
-  const imageUrl = `/tasting/${code}/results/image`
-  // 25 wines need three images – the most links the bar ever had to make room for
-  await addWines(page, Array.from({ length: 25 }, (_, i) => `Wein ${i + 1}`))
-  await startTasting(page)
-  await page.getByRole('button', { name: 'Tasting beenden', exact: true }).click()
+test('Viele Bäume: alle stehen auf mehreren Bildern', async ({ page }, testInfo) => {
+  const code = await createRound(page, 'E2E Bilderabend')
+  const imageUrl = `/runde/${code}/ergebnis/image`
+  // 25 trees need three images – the most links the bar ever had to make room for
+  await addTrees(page, Array.from({ length: 25 }, (_, i) => `Baum ${i + 1}`))
+  await startRound(page)
+  await page.getByRole('button', { name: 'Runde beenden', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Beenden', exact: true }).click()
   await expect(page.getByText('Beendet', { exact: true }).first()).toBeVisible()
 
   // The narrowest common phone
   if (testInfo.project.name === 'mobile') await page.setViewportSize({ width: 375, height: 812 })
-  await page.goto(`/tasting/${code}/results`)
+  await page.goto(`/runde/${code}/ergebnis`)
   await expect(page.getByText('Einzeln öffnen:')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Bild 1' })).toHaveAttribute('href', imageUrl)
   await expect(page.getByRole('link', { name: 'Bild 2' })).toHaveAttribute('href', `${imageUrl}?bild=2`)

@@ -6,7 +6,7 @@ import {
   deleteCriterionAction,
   moveCriterionAction,
   renameCriterionAction,
-} from '@/app/tasting/[code]/admin/actions'
+} from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
 import { describedBy, FieldError } from '@/components/field-error'
 import { marginNote } from '@/components/styles'
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
-import { STRUCTURE_LOCK_HINT } from '@/lib/tasting/rules'
+import { STRUCTURE_LOCK_HINT } from '@/lib/runde/rules'
 
 type CriterionData = { id: string; name: string; position: number }
 

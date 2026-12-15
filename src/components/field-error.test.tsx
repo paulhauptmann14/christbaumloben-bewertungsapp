@@ -2,18 +2,18 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { goToTastingAction } from '@/app/actions'
+import { goToRoundAction } from '@/app/actions'
 import { manageLoginAction } from '@/app/manage/actions'
-import { deleteTastingAction } from '@/app/tasting/[code]/admin/actions'
-import { DeleteTasting } from '@/components/admin/delete-tasting'
+import { deleteRoundAction } from '@/app/runde/[code]/admin/actions'
+import { DeleteRound } from '@/components/admin/delete-round'
 import { describedBy, FieldError } from './field-error'
 import { JoinByCodeForm } from './join-by-code-form'
 import { JoinForm } from './join-form'
 import { ManageLoginForm } from './manage-login-form'
 
-vi.mock('@/app/actions', () => ({ goToTastingAction: vi.fn() }))
+vi.mock('@/app/actions', () => ({ goToRoundAction: vi.fn() }))
 vi.mock('@/app/manage/actions', () => ({ manageLoginAction: vi.fn() }))
-vi.mock('@/app/tasting/[code]/admin/actions', () => ({ deleteTastingAction: vi.fn() }))
+vi.mock('@/app/runde/[code]/admin/actions', () => ({ deleteRoundAction: vi.fn() }))
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -47,13 +47,13 @@ it('links the name error when joining', async () => {
 })
 
 it('links the code error on the start page', async () => {
-  vi.mocked(goToTastingAction).mockResolvedValue({ fieldErrors: { code: ['Diesen Code gibt es nicht.'] } })
+  vi.mocked(goToRoundAction).mockResolvedValue({ fieldErrors: { code: ['Diesen Code gibt es nicht.'] } })
   const user = userEvent.setup()
   render(<JoinByCodeForm />)
-  await user.type(screen.getByRole('textbox', { name: 'Code vom Gastgeber' }), 'ABCDEF')
+  await user.type(screen.getByRole('textbox', { name: 'Code vom Organisator' }), 'ABCDEF')
   await user.keyboard('{Enter}')
   await screen.findByText('Diesen Code gibt es nicht.')
-  expect(screen.getByRole('textbox', { name: 'Code vom Gastgeber' })).toHaveAccessibleDescription(
+  expect(screen.getByRole('textbox', { name: 'Code vom Organisator' })).toHaveAccessibleDescription(
     'Diesen Code gibt es nicht.',
   )
 })
@@ -71,10 +71,10 @@ it('links code and PIN errors when logging in to manage, keeping the PIN hint', 
   expect(pin).toHaveAccessibleDescription(expect.stringMatching(/^Bitte gib deine PIN ein\. PIN vergessen\?/))
 })
 
-it('links the confirmation error when deleting a tasting', async () => {
-  vi.mocked(deleteTastingAction).mockResolvedValue({ fieldErrors: { confirm: ['Der Code passt nicht.'] } })
+it('links the confirmation error when deleting a round', async () => {
+  vi.mocked(deleteRoundAction).mockResolvedValue({ fieldErrors: { confirm: ['Der Code passt nicht.'] } })
   const user = userEvent.setup()
-  render(<DeleteTasting code="ABC123" />)
+  render(<DeleteRound code="ABC123" />)
   const field = screen.getByRole('textbox', { name: /Zur Bestätigung/ })
   await user.type(field, 'ABC123')
   await user.click(screen.getByRole('button', { name: 'Endgültig löschen' }))

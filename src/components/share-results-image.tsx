@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 import { Download, Share } from 'lucide-react'
 import { textLink, textLinkFocus } from '@/components/styles'
 import { Button } from '@/components/ui/button'
-import { rankingImageUrl } from '@/lib/tasting/ranking-card'
+import { rankingImageUrl } from '@/lib/runde/ranking-card'
 import { cn } from '@/lib/utils'
 
-const FALLBACK_NAME = 'wine-tasting-ergebnis.png'
+const FALLBACK_NAME = 'christbaumloben-ergebnis.png'
 const ERROR_TEXT = 'Das Bild ging nicht. Versuch es noch einmal.'
 
 const imageLink = cn(textLink, textLinkFocus, 'shrink-0 justify-center lg:justify-start lg:px-4')
@@ -85,7 +85,7 @@ export function ShareResultsImage({ code, title, imageCount }: { code: string; t
   useEffect(() => {
     if (!canShareFiles()) return
     prepare()
-    // Wines can still be edited after the end – check for a fresh image whenever the page comes back
+    // Trees can still be edited after the end – check for a fresh image whenever the page comes back
     // (cheap: an unchanged ranking is answered with 304 from the browser's copy)
     const onVisible = () => {
       if (document.visibilityState === 'visible') prepare()

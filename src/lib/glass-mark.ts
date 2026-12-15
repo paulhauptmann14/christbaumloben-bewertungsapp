@@ -1,7 +1,7 @@
 import { ovalRing } from './ring-path'
 
 /**
- * The logo: a stemmed glass with pale wine, standing in its own glass-ring stain.
+ * The logo: a stemmed glass with pale tree, standing in its own glass-ring stain.
  * One geometry for the header (<GlassMark>), the favicon, the home screen icons and the share image.
  */
 
@@ -26,9 +26,9 @@ const REGULAR: Geometry = { glass: 5.5, rim: 5.5, lip: 9, ring: { rx: 42, ry: 14
 // Favicon (≤ 32 px): thicker lines, a flatter ring and no foot – at 16 px foot and ring blur into one
 const BOLD: Geometry = { glass: 8.5, rim: 7.5, lip: 11, ring: { rx: 41, ry: 12, cy: 82 }, foot: false }
 
-// Tulip bowl, slightly uneven like a hand-drawn line (open top), and the wine inside it
+// Tulip bowl, slightly uneven like a hand-drawn line (open top), and the tree inside it
 const BOWL = 'M27.5 9C23 27 23.5 48 49.5 55.5C77 48 77.5 26 72 8.5'
-const WINE = 'M25.6 31.5C33 30.5 66 30 75 32C74.5 45 68 51 49.5 55.5C31 51 25 44 25.6 31.5Z'
+const TREE = 'M25.6 31.5C33 30.5 66 30 75 32C74.5 45 68 51 49.5 55.5C31 51 25 44 25.6 31.5Z'
 const STEM_TOP = 'M49.5 56'
 const FOOT = 'M39.5 81.5C45 79.8 55 79.6 61 81.2'
 
@@ -46,7 +46,7 @@ export function glassMarkParts({ bold = false }: { bold?: boolean } = {}): Glass
     { kind: 'fill', d: ovalRing(RING_SEED - 3, { rx: rx - 2, ry: ry - 1.5, cx: RING_CX, cy }).d, opacity: 0.12 },
     { kind: 'stroke', d: rim.d, width: g.rim, dasharray: dash(0.84, 0.16), dashoffset: dash(0.15) },
     { kind: 'stroke', d: rim.d, width: g.lip, dasharray: dash(0.2, 0.8), dashoffset: dash(-0.27) },
-    { kind: 'fill', d: WINE, opacity: 0.22 },
+    { kind: 'fill', d: TREE, opacity: 0.22 },
     { kind: 'stroke', d: [BOWL, stem, g.foot ? FOOT : ''].join(' ').trim(), width: g.glass },
   ]
 }

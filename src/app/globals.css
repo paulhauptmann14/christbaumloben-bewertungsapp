@@ -39,7 +39,7 @@
 
   /* System font for everything you operate (SF Pro, Roboto, Segoe) – optical sizes and Dynamic Type for free */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-  /* Serif for titles, wine names and scores: New York on Apple devices, Newsreader elsewhere */
+  /* Serif for titles, tree names and scores: New York on Apple devices, Newsreader elsewhere */
   --font-display: ui-serif, var(--font-newsreader), Georgia, serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
 
@@ -193,7 +193,7 @@
 }
 .star-pop { animation: star-pop 260ms var(--ease-pop); transform-origin: center; }
 
-/* Next wine arrives from the right, where its ring sits in the strip – the previous one from the left */
+/* Next tree arrives from the right, where its ring sits in the strip – the previous one from the left */
 @keyframes arrive-from-right {
   from { opacity: 0; transform: translateX(1.5rem); }
   to { opacity: 1; transform: none; }
@@ -220,9 +220,9 @@
   animation: arrive-from-left 350ms var(--ease-fluid) backwards;
 }
 
-/* Swipe between wines: <WineSwipe> sets the variables, the content follows the finger */
-.wine-swipe > header,
-.wine-swipe form > :not(.material-bar) {
+/* Swipe between trees: <TreeSwipe> sets the variables, the content follows the finger */
+.tree-swipe > header,
+.tree-swipe form > :not(.material-bar) {
   translate: var(--swipe-x, 0px) 0;
   opacity: var(--swipe-o, 1);
 }

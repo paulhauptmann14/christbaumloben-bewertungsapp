@@ -11,7 +11,7 @@ beforeEach(() => {
 })
 
 it('signs in only on the button, and shows why it failed', async () => {
-  const action = vi.fn(async () => ({ message: 'Dieser Link gilt nicht mehr. Frag den Gastgeber nach einem neuen.' }))
+  const action = vi.fn(async () => ({ message: 'Dieser Link gilt nicht mehr. Frag den Organisator nach einem neuen.' }))
   render(<RejoinForm action={action} name="Anna" />)
   expect(action).not.toHaveBeenCalled()
 

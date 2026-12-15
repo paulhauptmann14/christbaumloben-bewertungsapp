@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ResultImageLinks } from './result-image-links'
 
-const IMAGE_URL = '/tasting/8GXBW5/results/image'
+const IMAGE_URL = '/runde/8GXBW5/ergebnis/image'
 
 it('links each image after a short lead-in', () => {
   render(<ResultImageLinks code="8GXBW5" imageCount={3} />)

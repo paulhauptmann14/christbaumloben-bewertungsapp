@@ -1,13 +1,13 @@
 'use client'
 
 import { useActionState, type ReactNode, useEffect, useRef, useState } from 'react'
-import { applyPresetAction } from '@/app/tasting/[code]/admin/actions'
+import { applyPresetAction } from '@/app/runde/[code]/admin/actions'
 import { ConfirmSubmit } from '@/components/admin/confirm-submit'
 import { PresetPicker } from '@/components/preset-picker'
 import { marginNote, textLink, textLinkFocus } from '@/components/styles'
-import { RATING_SYSTEM_LOCKED_HINT } from '@/lib/tasting/rules'
+import { RATING_SYSTEM_LOCKED_HINT } from '@/lib/runde/rules'
 import { buttonVariants } from '@/components/ui/button'
-import { detectPreset, PRESETS, ratingSystemLabel, type PresetKey, type Scale } from '@/lib/tasting/presets'
+import { detectPreset, PRESETS, ratingSystemLabel, type PresetKey, type Scale } from '@/lib/runde/presets'
 import { cn } from '@/lib/utils'
 
 type CriterionShape = { name: string; weight: number }
@@ -75,7 +75,7 @@ function ChangeForm({
 }
 
 /**
- * "Bewertungssystem: <name>" on the criteria page. While the tasting is in setup and nobody has rated,
+ * "Bewertungssystem: <name>" on the criteria page. While the round is in setup and nobody has rated,
  * a text link opens the picker to switch the system (the server enforces both conditions again).
  */
 export function RatingSystem({

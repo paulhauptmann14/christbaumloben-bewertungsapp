@@ -1,6 +1,6 @@
-import type { Review, SpreadWine } from '@/lib/tasting/review'
-import type { Scale } from '@/lib/tasting/presets'
-import { formatScaled } from '@/lib/tasting/results'
+import type { Review, SpreadTree } from '@/lib/runde/review'
+import type { Scale } from '@/lib/runde/presets'
+import { formatScaled } from '@/lib/runde/results'
 
 function favoriteText({ name, groupRank }: NonNullable<Review['personal']>['favorite']): string {
   if (groupRank === null) return `Dein Favorit: ${name}.`
@@ -21,8 +21,8 @@ function SpreadRow({ label, text }: { label: string; text: string }) {
 export function ResultsReview({ review, scale }: { review: Review; scale: Scale }) {
   const { personal, controversial, consensus } = review
   const fmt = (score: number) => formatScaled(score, scale)
-  const controversialText = (w: SpreadWine) => `${w.name} – Noten von ${fmt(w.min)} bis ${fmt(w.max)}`
-  const consensusText = (w: SpreadWine) => {
+  const controversialText = (w: SpreadTree) => `${w.name} – Noten von ${fmt(w.min)} bis ${fmt(w.max)}`
+  const consensusText = (w: SpreadTree) => {
     // Compare what is shown: different raw values can round to the same text
     const [lo, hi] = [fmt(w.min), fmt(w.max)]
     return lo === hi ? `${w.name} – alle ${lo}` : `${w.name} – alle zwischen ${lo} und ${hi}`

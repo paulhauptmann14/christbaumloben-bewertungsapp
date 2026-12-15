@@ -1,9 +1,9 @@
 'use client'
 
 import { useActionState } from 'react'
-import { updateSettingsAction } from '@/app/tasting/[code]/admin/actions'
+import { updateSettingsAction } from '@/app/runde/[code]/admin/actions'
 import { RequiredLegend } from '@/components/required-mark'
-import { TastingDetailsFields } from '@/components/tasting-details-fields'
+import { RoundDetailsFields } from '@/components/round-details-fields'
 import { Button } from '@/components/ui/button'
 
 export function SettingsForm({
@@ -21,7 +21,7 @@ export function SettingsForm({
     <div className="grid gap-8">
       <form action={action} noValidate className="grid gap-5">
         <RequiredLegend className="-mb-1 text-sm text-muted-foreground" />
-        <TastingDetailsFields
+        <RoundDetailsFields
           idPrefix="settings-"
           defaultName={state?.values?.name ?? name}
           defaultDescription={state?.values?.description ?? description ?? ''}

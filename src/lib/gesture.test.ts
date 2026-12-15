@@ -39,7 +39,7 @@ describe('springStep', () => {
 
 describe('decideSwipe', () => {
   const base = { width: 375, hasPrev: true, hasNext: true }
-  it('goes to the next wine when dragged or flicked far enough left', () => {
+  it('goes to the next tree when dragged or flicked far enough left', () => {
     expect(decideSwipe({ ...base, offset: -220, velocity: 0 })).toBe('next')
     expect(decideSwipe({ ...base, offset: -60, velocity: -900 })).toBe('next')
   })
@@ -50,7 +50,7 @@ describe('decideSwipe', () => {
     expect(decideSwipe({ ...base, offset: -60, velocity: 0 })).toBeNull()
     expect(decideSwipe({ ...base, offset: -220, velocity: 900 })).toBeNull()
   })
-  it('stays at the first and last wine', () => {
+  it('stays at the first and last tree', () => {
     expect(decideSwipe({ ...base, hasNext: false, offset: -300, velocity: -900 })).toBeNull()
     expect(decideSwipe({ ...base, hasPrev: false, offset: 300, velocity: 900 })).toBeNull()
   })

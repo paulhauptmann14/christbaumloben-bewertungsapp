@@ -3,9 +3,9 @@ import { APP_ICON_COLORS } from '@/lib/app-icon'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Wine Tasting',
-    short_name: 'Tasting',
-    description: 'Weine gemeinsam verkosten, bewerten und auflösen.',
+    name: 'Christbaumloben',
+    short_name: 'Christbaumloben',
+    description: 'Christbäume gemeinsam loben, bewerten und küren.',
     lang: 'de',
     start_url: '/',
     display: 'standalone',

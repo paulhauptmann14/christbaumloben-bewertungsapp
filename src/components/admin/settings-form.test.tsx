@@ -2,15 +2,15 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { updateSettingsAction } from '@/app/tasting/[code]/admin/actions'
+import { updateSettingsAction } from '@/app/runde/[code]/admin/actions'
 import { SettingsForm } from './settings-form'
 
-vi.mock('@/app/tasting/[code]/admin/actions', () => ({
+vi.mock('@/app/runde/[code]/admin/actions', () => ({
   updateSettingsAction: vi.fn(),
 }))
 
 const setup = () =>
-  render(<SettingsForm code="ABC123" name="Weinabend" description={null} />)
+  render(<SettingsForm code="ABC123" name="Christbaumloben" description={null} />)
 
 beforeEach(() => vi.clearAllMocks())
 
@@ -53,7 +53,7 @@ it('links the error texts to name and description, keeping the hint', async () =
   setup()
   await user.click(screen.getByRole('button', { name: 'Speichern' }))
   await screen.findByText('Bitte gib einen Namen ein.')
-  expect(screen.getByRole('textbox', { name: 'Name der Verkostung' })).toHaveAccessibleDescription(
+  expect(screen.getByRole('textbox', { name: 'Name der Runde' })).toHaveAccessibleDescription(
     'Bitte gib einen Namen ein.',
   )
   expect(screen.getByRole('textbox', { name: 'Beschreibung' })).toHaveAccessibleDescription(

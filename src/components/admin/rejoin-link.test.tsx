@@ -4,8 +4,8 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { RejoinLink } from './rejoin-link'
 
-const URL_1 = 'http://localhost:3000/tasting/8GXBW5/rejoin/abc.def'
-const URL_2 = 'http://localhost:3000/tasting/8GXBW5/rejoin/abc.ghi'
+const URL_1 = 'http://localhost:3000/runde/8GXBW5/rejoin/abc.def'
+const URL_2 = 'http://localhost:3000/runde/8GXBW5/rejoin/abc.ghi'
 
 function stubShare(share?: (data: ShareData) => Promise<void>) {
   Object.defineProperty(navigator, 'share', { value: share, configurable: true })
@@ -18,9 +18,9 @@ afterEach(() => {
 
 function renderLink(url = URL_1) {
   const lockAction = vi.fn(async () => {})
-  const view = render(<RejoinLink name="Anna" tastingName="Weinabend bei Paul" url={url} lockAction={lockAction} />)
+  const view = render(<RejoinLink name="Anna" roundName="Christbaumloben bei Paul" url={url} lockAction={lockAction} />)
   const rerender = (next: string) =>
-    view.rerender(<RejoinLink name="Anna" tastingName="Weinabend bei Paul" url={next} lockAction={lockAction} />)
+    view.rerender(<RejoinLink name="Anna" roundName="Christbaumloben bei Paul" url={next} lockAction={lockAction} />)
   return { lockAction, rerender }
 }
 
@@ -72,7 +72,7 @@ it('shares the link when the device can share', async () => {
 
   await user.click(toggle())
   await user.click(screen.getByRole('button', { name: 'Teilen' }))
-  expect(share).toHaveBeenCalledWith({ title: 'Wine Tasting', text: 'Dein Link zurück zu „Weinabend bei Paul“', url: URL_1 })
+  expect(share).toHaveBeenCalledWith({ title: 'Christbaumloben', text: 'Dein Link zurück zu „Christbaumloben bei Paul“', url: URL_1 })
 })
 
 it('treats a closed share sheet as no error', async () => {

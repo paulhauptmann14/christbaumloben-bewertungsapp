@@ -4,7 +4,7 @@ import { Check, Copy } from 'lucide-react'
 import { useCopy } from '@/components/use-copy'
 import { cn } from '@/lib/utils'
 
-/** Small copy icon right after the tasting code; turns into a check mark for a moment. */
+/** Small copy icon right after the round code; turns into a check mark for a moment. */
 export function CopyCodeButton({ code, size = 'sm', className }: { code: string; size?: 'sm' | 'lg'; className?: string }) {
   const [copied, copy] = useCopy()
   const label = copied ? 'Code kopiert' : 'Code kopieren'

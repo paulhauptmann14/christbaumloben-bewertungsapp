@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { db } from '@/db/client'
 import { getParticipantBySessionToken } from '@/server/participants'
 
-const cookieName = (code: string) => `wt_p_${code}`
+const cookieName = (code: string) => `cb_p_${code}`
 
 export async function setParticipantCookie(code: string, token: string, expiresAt: Date): Promise<void> {
   const store = await cookies()
@@ -16,10 +16,10 @@ export async function setParticipantCookie(code: string, token: string, expiresA
   })
 }
 
-export async function getCurrentParticipant(tasting: { id: string; code: string }) {
-  const token = (await cookies()).get(cookieName(tasting.code))?.value
+export async function getCurrentParticipant(round: { id: string; code: string }) {
+  const token = (await cookies()).get(cookieName(round.code))?.value
   if (!token) return null
-  return getParticipantBySessionToken(db, tasting.id, token)
+  return getParticipantBySessionToken(db, round.id, token)
 }
 
 export async function clearParticipantCookie(code: string): Promise<void> {

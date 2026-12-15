@@ -1,6 +1,6 @@
 /**
  * Width and gutter of the page frame – the single source for the page containers
- * (PageShell, FormPage, TastingSplit, LegalPage, home → page; admin layout → admin; TableView → table)
+ * (PageShell, FormPage, RoundSplit, LegalPage, home → page; admin layout → admin; TableView → table)
  * and for the site header and footer, so logo, content and footer links share one left edge.
  */
 export type SiteFrame = 'page' | 'results' | 'reading' | 'admin' | 'table'
@@ -18,9 +18,9 @@ export const SITE_FRAME_CLASSES: Record<SiteFrame, string> = {
 
 export function siteFrame(pathname: string): SiteFrame {
   if (pathname === '/impressum' || pathname === '/datenschutz') return 'reading'
-  const section = pathname.match(/^\/tasting\/[^/]+\/([^/]+)/)?.[1]
+  const section = pathname.match(/^\/runde\/[^/]+\/([^/]+)/)?.[1]
   if (section === 'admin') return 'admin'
-  if (section === 'table') return 'table'
-  if (section === 'results') return 'results'
+  if (section === 'tisch') return 'table'
+  if (section === 'ergebnis') return 'results'
   return 'page'
 }

@@ -23,7 +23,7 @@ const tenth = (value: number) => String(Math.round(value * 10) / 10)
 const compactPath = (points: [number, number][]) => `M${points.map(([x, y]) => `${tenth(x)} ${tenth(y)}`).join(' ')}Z`
 
 /**
- * Slightly irregular closed circle – the stain of a wine glass.
+ * Slightly irregular closed circle – the stain of a tree glass.
  * Deterministic per `seed` so server and client draw the same ring.
  */
 export function ringPath(seed: number, r: number, center = 50, steps = 48): string {

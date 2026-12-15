@@ -4,7 +4,7 @@ import { iconButtonClass } from '@/components/ui/button'
 
 type Submit = (formData: FormData) => void | Promise<void>
 
-/** Move up/down, edit and delete for one row of the host's lists (wines, criteria). Client-side only. */
+/** Move up/down, edit and delete for one row of the host's lists (trees, criteria). Client-side only. */
 export function RowActions({
   label,
   moveUp,
@@ -16,7 +16,7 @@ export function RowActions({
   onToggleEdit,
   remove,
 }: {
-  /** Names the row in the button labels, e.g. "Wein #2" */
+  /** Names the row in the button labels, e.g. "Baum #2" */
   label: string
   moveUp: Submit
   moveDown: Submit

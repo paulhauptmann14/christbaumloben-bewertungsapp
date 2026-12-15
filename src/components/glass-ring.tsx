@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { ringPath } from '@/lib/ring-path'
-import type { RingState } from '@/lib/tasting/progress'
+import type { RingState } from '@/lib/runde/progress'
 
 type Animation = 'draw' | 'soak'
 
@@ -41,8 +41,8 @@ function RingArt({ seed, state, animation, rimId }: { seed: number; state: RingS
   const rim = ringPath(seed + 3, 40.5)
   const rimClass = cn('stroke-wine/85 [stroke-dasharray:0.82_1] [stroke-width:4.5]', animation === 'draw' && 'ring-draw')
   return (
-    // Stain of a wine glass: pale fill, fine closed inner rim,
-    // bold rim with a gap and a darker "lip" – rotated differently per wine
+    // Stain of a tree glass: pale fill, fine closed inner rim,
+    // bold rim with a gap and a darker "lip" – rotated differently per tree
     <g transform={`rotate(${(seed * 47) % 360} 50 50)`}>
       <path d={ringPath(seed, 38)} className="ring-fill fill-wine/[0.07]" />
       <path d={ringPath(seed + 7, 37)} fill="none" className="stroke-wine/30 [stroke-width:1]" />
@@ -52,7 +52,7 @@ function RingArt({ seed, state, animation, rimId }: { seed: number; state: RingS
           <g className={rimClass}>
             <path id={rimId} d={rim} pathLength={1} fill="none" strokeLinecap="round" />
           </g>
-          {/* Same outline, with one part thicker: the wine pools on one side */}
+          {/* Same outline, with one part thicker: the tree pools on one side */}
           <use href={`#${rimId}`} className={RIM_POOL_CLASS} />
         </>
       ) : (

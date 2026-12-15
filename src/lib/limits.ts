@@ -3,13 +3,16 @@
  * the forms repeat them as `maxLength` so the browser stops typing at the same point.
  */
 export const LIMITS = {
-  tastingName: 60,
-  tastingDescription: 300,
+  roundName: 60,
+  roundDescription: 300,
   guestName: 40,
-  wineName: 80,
-  wineDescription: 200,
+  treeName: 60,
+  treeDescription: 200,
+  /** Tree height in cm */
+  treeHeightMin: 30,
+  treeHeightMax: 600,
   criterionName: 40,
-  ratingNotes: 1000,
+  ratingPraise: 280,
   pin: 12,
   /** Rejoin link token as bound from the client (UUID + '.' + 22 characters, with headroom) */
   rejoinLink: 100,

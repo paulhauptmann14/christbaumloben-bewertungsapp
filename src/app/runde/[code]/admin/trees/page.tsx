@@ -1,0 +1,26 @@
+import type { Metadata } from 'next'
+import { TreeManager } from '@/components/admin/tree-manager'
+import { db } from '@/db/client'
+import { getAdminRound } from '@/lib/data'
+import { canEditStructure } from '@/lib/runde/rules'
+import { listTrees } from '@/server/trees'
+
+export const metadata: Metadata = { title: 'Bäume · Verwaltung' }
+
+export default async function TreesPage({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params
+  const round = await getAdminRound(code)
+  const trees = await listTrees(db, round.id)
+  return (
+    <TreeManager
+      code={round.code}
+      locked={!canEditStructure(round.status)}
+      trees={trees.map(({ id, position, name, description }) => ({
+        id,
+        position,
+        name,
+        description,
+      }))}
+    />
+  )
+}

@@ -1,17 +1,17 @@
 import { GlassRing } from '@/components/glass-ring'
 import { JoinQr } from '@/components/join-qr'
-import { SCALES, type Scale } from '@/lib/tasting/presets'
-import { formatScaled, type WineResult } from '@/lib/tasting/results'
-import type { TastingStatus } from '@/lib/tasting/rules'
-import type { RingState } from '@/lib/tasting/progress'
+import { SCALES, type Scale } from '@/lib/runde/presets'
+import { formatScaled, type TreeResult } from '@/lib/runde/results'
+import type { RoundStatus } from '@/lib/runde/rules'
+import type { RingState } from '@/lib/runde/progress'
 import { SITE_FRAME_CLASSES } from '@/lib/site-frame'
 import { cn } from '@/lib/utils'
-import { TastingDescription } from '@/components/tasting-description'
+import { RoundDescription } from '@/components/round-description'
 
-type TableWine = { id: string; position: number; title: string; ratingCount: number }
+type TableTree = { id: string; position: number; title: string; ratingCount: number }
 
 /**
- * Big-screen view for the table (iPad, TV): join QR before the start, progress while tasting,
+ * Big-screen view for the table (iPad, TV): join QR before the start, progress while round,
  * podium at the end. Public with the code alone – so it never shows guest names or live scores.
  */
 export function TableView({
@@ -22,19 +22,19 @@ export function TableView({
   joinUrl,
   qrSvg,
   guests,
-  wines,
+  trees,
   podium,
   scale,
 }: {
   name: string
   description: string | null
   code: string
-  status: TastingStatus
+  status: RoundStatus
   joinUrl: string
   qrSvg: string
   guests: number
-  wines: TableWine[]
-  podium: WineResult[] | null
+  trees: TableTree[]
+  podium: TreeResult[] | null
   scale: Scale
 }) {
   return (
@@ -44,14 +44,14 @@ export function TableView({
           <h1 className="font-display text-4xl leading-[1.05] font-medium tracking-tight md:text-5xl lg:text-7xl">
             {name}
           </h1>
-          <TastingDescription text={description} className="mt-3 lg:text-xl" />
+          <RoundDescription text={description} className="mt-3 lg:text-xl" />
         </div>
         <p className="text-muted-foreground lg:text-lg">{guests === 1 ? '1 Gast dabei' : `${guests} Gäste dabei`}</p>
       </header>
 
       {status === 'setup' && <Waiting code={code} joinUrl={joinUrl} qrSvg={qrSvg} />}
-      {status === 'active' && <Progress code={code} joinUrl={joinUrl} qrSvg={qrSvg} guests={guests} wines={wines} />}
-      {status === 'finished' && podium && <Podium wines={podium} scale={scale} />}
+      {status === 'active' && <Progress code={code} joinUrl={joinUrl} qrSvg={qrSvg} guests={guests} trees={trees} />}
+      {status === 'finished' && podium && <Podium trees={podium} scale={scale} />}
     </main>
   )
 }
@@ -89,15 +89,15 @@ function Progress({
   joinUrl,
   qrSvg,
   guests,
-  wines,
+  trees,
 }: {
   code: string
   joinUrl: string
   qrSvg: string
   guests: number
-  wines: TableWine[]
+  trees: TableTree[]
 }) {
-  const rated = wines.map((w) => ({ ...w, rated: Math.min(w.ratingCount, guests) }))
+  const rated = trees.map((w) => ({ ...w, rated: Math.min(w.ratingCount, guests) }))
   const done = rated.reduce((sum, w) => sum + w.rated, 0)
   return (
     <section className="mt-10 lg:mt-14">
@@ -105,7 +105,7 @@ function Progress({
         <div>
           <h2 className="text-sm text-muted-foreground lg:text-base">So weit sind wir</h2>
           <p className="mt-1 font-display text-3xl lg:text-5xl">
-            {done} von {wines.length * guests} Bewertungen
+            {done} von {trees.length * guests} Bewertungen
           </p>
         </div>
         {/* Late arrivals can still join */}
@@ -135,8 +135,8 @@ function Progress({
   )
 }
 
-function Podium({ wines, scale }: { wines: WineResult[]; scale: Scale }) {
-  const ranked = wines.filter((w) => w.rank !== null)
+function Podium({ trees, scale }: { trees: TreeResult[]; scale: Scale }) {
+  const ranked = trees.filter((w) => w.rank !== null)
   if (ranked.length === 0) {
     return <p className="mt-16 font-display text-3xl text-muted-foreground">Keine Bewertungen abgegeben.</p>
   }
@@ -166,7 +166,7 @@ function Podium({ wines, scale }: { wines: WineResult[]; scale: Scale }) {
       {rest.length > 0 && (
         <ol className="mt-12 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:mt-16">
           {rest.map((w) => (
-            <li key={w.wineId} className="flex items-center gap-5 border-b border-border py-4">
+            <li key={w.treeId} className="flex items-center gap-5 border-b border-border py-4">
               <span className="w-16 shrink-0 font-medium text-wine lg:text-lg">Platz {w.rank}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-2xl lg:text-3xl">{w.name}</p>

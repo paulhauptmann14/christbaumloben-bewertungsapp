@@ -1,9 +1,10 @@
 import { z } from 'zod'
 import type { ActionState } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
-import { normalizeCode } from '@/lib/tasting/code'
-import { PRESET_KEYS } from '@/lib/tasting/presets'
-import { STATUS_KEYS } from '@/lib/tasting/rules'
+import { normalizeCode } from '@/lib/runde/code'
+import { PRESET_KEYS } from '@/lib/runde/presets'
+import { TREE_SPECIES } from '@/lib/runde/species'
+import { STATUS_KEYS } from '@/lib/runde/rules'
 
 export function formValue(fd: FormData, key: string): string {
   const value = fd.get(key)
@@ -15,29 +16,29 @@ export function invalid(error: z.ZodError, values?: Record<string, string>): Act
   return { fieldErrors: z.flattenError(error).fieldErrors, values }
 }
 
-const tastingName = z
+const roundName = z
   .string()
   .trim()
-  .min(1, 'Wie soll dein Tasting heißen?')
-  .max(LIMITS.tastingName, `Maximal ${LIMITS.tastingName} Zeichen.`)
+  .min(1, 'Wie soll deine Runde heißen?')
+  .max(LIMITS.roundName, `Maximal ${LIMITS.roundName} Zeichen.`)
 
-/** Free text under the tasting name. CRLF counts as one character, like a textarea's maxLength; blank lines squeezed. */
-const tastingDescription = z
+/** Free text under the round name. CRLF counts as one character, like a textarea's maxLength; blank lines squeezed. */
+const roundDescription = z
   .string()
   .transform((v) => v.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim())
-  .pipe(z.string().max(LIMITS.tastingDescription, `Maximal ${LIMITS.tastingDescription} Zeichen.`))
+  .pipe(z.string().max(LIMITS.roundDescription, `Maximal ${LIMITS.roundDescription} Zeichen.`))
   .transform((v) => (v === '' ? null : v))
 
-export const createTastingSchema = z.object({
-  name: tastingName,
-  description: tastingDescription,
+export const createRoundSchema = z.object({
+  name: roundName,
+  description: roundDescription,
   preset: z.enum(PRESET_KEYS, { error: 'Bitte wähle ein Bewertungssystem.' }),
   pin: z.string().regex(new RegExp(`^\\d{4,${LIMITS.pin}}$`), `Die PIN besteht aus 4 bis ${LIMITS.pin} Ziffern.`),
 })
 
 export const settingsSchema = z.object({
-  name: tastingName,
-  description: tastingDescription,
+  name: roundName,
+  description: roundDescription,
 })
 
 export const joinSchema = z.object({
@@ -63,15 +64,52 @@ const optionalText = (max: number) =>
     .max(max, `Maximal ${max} Zeichen.`)
     .transform((v) => (v === '' ? null : v))
 
-export const wineSchema = z.object({
+/** Optional select: '' (nothing chosen) → null, anything unknown is refused */
+const optionalSpecies = z
+  .string()
+  .optional()
+  .transform((v) => v ?? '')
+  .pipe(z.union([z.literal(''), z.enum(TREE_SPECIES)], { error: 'Bitte wähle eine Baumart aus der Liste.' }))
+  .transform((v) => (v === '' ? null : v))
+
+/** Optional whole number of centimetres from a text field: '' → null */
+const optionalHeight = z
+  .string()
+  .optional()
+  .transform((v) => (v ?? '').trim())
+  .pipe(
+    z
+      .string()
+      .regex(/^\d*$/, 'Bitte gib die Höhe in ganzen Zentimetern an, z. B. 220.')
+      .transform((v) => (v === '' ? null : Number(v)))
+      .pipe(
+        z
+          .number()
+          .int()
+          .min(LIMITS.treeHeightMin, `Die Höhe liegt zwischen ${LIMITS.treeHeightMin} und ${LIMITS.treeHeightMax} cm.`)
+          .max(LIMITS.treeHeightMax, `Die Höhe liegt zwischen ${LIMITS.treeHeightMin} und ${LIMITS.treeHeightMax} cm.`)
+          .nullable(),
+      ),
+  )
+
+export const treeInputSchema = z.object({
   name: z
     .string()
     .trim()
     .min(1, 'Bitte gib einen Namen ein.')
-    .max(LIMITS.wineName, `Maximal ${LIMITS.wineName} Zeichen.`),
-  description: optionalText(LIMITS.wineDescription),
+    .max(LIMITS.treeName, `Maximal ${LIMITS.treeName} Zeichen.`),
+  species: optionalSpecies,
+  heightCm: optionalHeight,
+  description: optionalText(LIMITS.treeDescription).optional().transform((v) => v ?? null),
 })
-export type WineInput = z.output<typeof wineSchema>
+export type TreeInput = z.output<typeof treeInputSchema>
+
+/** Praise under a rating: trimmed, empty → null */
+export const ratingPraiseSchema = z
+  .string()
+  .trim()
+  .max(LIMITS.ratingPraise, `Maximal ${LIMITS.ratingPraise} Zeichen.`)
+  .transform((v) => (v === '' ? null : v))
 
 export const criterionNameSchema = z.object({
   name: z
@@ -84,14 +122,14 @@ export const criterionNameSchema = z.object({
 /** Bound arguments of server actions come from the client – always validate. */
 export const idSchema = z.uuid()
 export const directionSchema = z.enum(['up', 'down'])
-/** A wine number as shown to the guest ("Wein #n") */
+/** A tree number as shown to the guest ("Baum #n") */
 export const positionSchema = z.number().int().min(1)
 export type Direction = z.infer<typeof directionSchema>
 export const statusSchema = z.enum(STATUS_KEYS)
 
 type RatingCriterionScale = { id: string; name?: string; scaleMin: number; scaleMax: number }
 type ParsedRating =
-  | { ok: true; values: Record<string, number>; notes: string | null }
+  | { ok: true; values: Record<string, number>; praise: string | null }
   | { ok: false; fieldErrors: Record<string, string[]>; message: string }
 
 /** "Geschmack" / "Geruch und Geschmack" / "Geruch, Farbe und Geschmack" */
@@ -105,7 +143,7 @@ function missingStarsMessage(names: string[]): string {
   return `Bei ${joinNames(names)} fehlen noch Sterne.`
 }
 
-/** Form fields: `c_<criterionId>` per criterion, `notes` optional. */
+/** Form fields: `c_<criterionId>` per criterion, `praise` optional. */
 export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]): ParsedRating {
   const values: Record<string, number> = {}
   const fieldErrors: Record<string, string[]> = {}
@@ -122,14 +160,14 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
     }
   }
 
-  const notes = formValue(fd, 'notes').trim()
-  if (notes.length > LIMITS.ratingNotes) fieldErrors.notes = [`Maximal ${LIMITS.ratingNotes} Zeichen.`]
+  const praise = formValue(fd, 'praise').trim()
+  if (praise.length > LIMITS.ratingPraise) fieldErrors.praise = [`Maximal ${LIMITS.ratingPraise} Zeichen.`]
 
   if (Object.keys(fieldErrors).length > 0) {
     const messages = []
     if (missing.length > 0) messages.push(missingStarsMessage(missing))
-    if (fieldErrors.notes) messages.push(`Die Notiz ist zu lang. Maximal ${LIMITS.ratingNotes} Zeichen.`)
+    if (fieldErrors.praise) messages.push(`Das Lob ist zu lang. Maximal ${LIMITS.ratingPraise} Zeichen.`)
     return { ok: false, fieldErrors, message: messages.join(' ') }
   }
-  return { ok: true, values, notes: notes === '' ? null : notes }
+  return { ok: true, values, praise: praise === '' ? null : praise }
 }

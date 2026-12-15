@@ -1,32 +1,32 @@
 import { GlassRing } from '@/components/glass-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
-import type { TastingStatus } from '@/lib/tasting/rules'
-import { SCALES, type Scale } from '@/lib/tasting/presets'
-import { formatScaled, formatScore, type Results, type WineResult } from '@/lib/tasting/results'
-import type { Review } from '@/lib/tasting/review'
+import type { RoundStatus } from '@/lib/runde/rules'
+import { SCALES, type Scale } from '@/lib/runde/presets'
+import { formatScaled, formatScore, type Results, type TreeResult } from '@/lib/runde/results'
+import type { Review } from '@/lib/runde/review'
 import { cn } from '@/lib/utils'
 
-/** "Platz 2", and "Platz 2 · gleichauf" when another wine shares the rank */
+/** "Platz 2", and "Platz 2 · gleichauf" when another tree shares the rank */
 function placeLabel(rank: number | null, tied: Set<number>): string {
   return `Platz ${rank}${rank !== null && tied.has(rank) ? ' · gleichauf' : ''}`
 }
 
-function WineIdentity({ wine, revealed, delayMs, size = 'md' }: { wine: WineResult; revealed: boolean; delayMs: number; size?: 'lg' | 'md' }) {
+function TreeIdentity({ tree, revealed, delayMs, size = 'md' }: { tree: TreeResult; revealed: boolean; delayMs: number; size?: 'lg' | 'md' }) {
   const nameClass = cn('font-display font-medium leading-tight tracking-tight', size === 'lg' ? 'text-2xl' : 'text-lg')
   return (
     <div className="min-w-0">
-      <p className="text-sm text-muted-foreground">{wine.label}</p>
+      <p className="text-sm text-muted-foreground">{tree.label}</p>
       <p
         key={revealed ? 'revealed' : 'open'}
         className={cn(nameClass, revealed && 'reveal-up')}
         style={{ animationDelay: `${delayMs}ms` }}
       >
-        {wine.name}
+        {tree.name}
       </p>
-      {wine.description && <p className="text-sm text-pretty break-words text-muted-foreground">{wine.description}</p>}
+      {tree.description && <p className="text-sm text-pretty break-words text-muted-foreground">{tree.description}</p>}
       <p className="mt-1 text-xs text-muted-foreground">
-        {wine.ratingCount} {wine.ratingCount === 1 ? 'Bewertung' : 'Bewertungen'}
+        {tree.ratingCount} {tree.ratingCount === 1 ? 'Bewertung' : 'Bewertungen'}
       </p>
     </div>
   )
@@ -34,23 +34,23 @@ function WineIdentity({ wine, revealed, delayMs, size = 'md' }: { wine: WineResu
 
 /** Score inside the glass ring; the ring itself is decorative, hence separate text for screen readers. */
 function ScoreRing({
-  wine,
+  tree,
   size,
   revealed,
   delayMs,
   scale,
 }: {
-  wine: WineResult
+  tree: TreeResult
   size: number
   revealed: boolean
   delayMs: number
   scale: Scale
 }) {
-  const score = formatScaled(wine.score, scale)
+  const score = formatScaled(tree.score, scale)
   const max = SCALES[scale].max
   return (
     <div className="relative shrink-0">
-      <GlassRing seed={wine.position} size={size} animation={revealed ? 'soak' : undefined} delayMs={delayMs}>
+      <GlassRing seed={tree.position} size={size} animation={revealed ? 'soak' : undefined} delayMs={delayMs}>
         <span className="flex flex-col items-center">
           <span className={cn('font-display font-medium', size > 120 ? 'text-5xl' : 'text-3xl')}>
             {score}
@@ -65,26 +65,26 @@ function ScoreRing({
   )
 }
 
-/** Guests' notes without names, per wine in the order of the evening. */
-function WineNotes({ wines, notes }: { wines: WineResult[]; notes: Record<string, string[]> }) {
-  const withNotes = wines.filter((w) => notes[w.wineId]?.length)
-  if (withNotes.length === 0) return null
+/** Guests' praise without names, per tree in the order of the evening. */
+function TreePraise({ trees, praise }: { trees: TreeResult[]; praise: Record<string, string[]> }) {
+  const withPraise = trees.filter((w) => praise[w.treeId]?.length)
+  if (withPraise.length === 0) return null
   return (
-    <section aria-labelledby="notes-heading">
-      <h2 id="notes-heading" className="font-display text-2xl font-medium">
-        Notizen
+    <section aria-labelledby="praise-heading">
+      <h2 id="praise-heading" className="font-display text-2xl font-medium">
+        Lob
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">Ohne Namen, wie geschrieben.</p>
       <ul className="mt-3 grid grid-cols-1 border-t border-border">
-        {withNotes.map((wine) => (
-          <li key={wine.wineId} className="flex gap-4 border-b border-border py-4">
-            <GlassRing seed={wine.position} size={44}>
-              <span className="font-display text-sm font-medium">{wine.position}</span>
+        {withPraise.map((tree) => (
+          <li key={tree.treeId} className="flex gap-4 border-b border-border py-4">
+            <GlassRing seed={tree.position} size={44}>
+              <span className="font-display text-sm font-medium">{tree.position}</span>
             </GlassRing>
             <div className="min-w-0 flex-1">
-              <p className="font-display text-lg font-medium leading-tight">{wine.name}</p>
+              <p className="font-display text-lg font-medium leading-tight">{tree.name}</p>
               <ul className="mt-2 grid grid-cols-1 gap-2">
-                {notes[wine.wineId].map((note, i) => (
+                {praise[tree.treeId].map((note, i) => (
                   <li key={i} className="whitespace-pre-line break-words text-pretty text-muted-foreground">
                     „{note}“
                   </li>
@@ -102,17 +102,17 @@ export function ResultsView({
   results,
   status,
   scale,
-  notes,
+  praise,
   review,
 }: {
   results: Results
-  status: TastingStatus
+  status: RoundStatus
   scale: Scale
-  notes?: Record<string, string[]>
+  praise?: Record<string, string[]>
   review?: Review | null
 }) {
   const revealed = status === 'finished'
-  const ranked = results.wines.filter((w) => w.rank !== null)
+  const ranked = results.trees.filter((w) => w.rank !== null)
 
   if (ranked.length === 0) {
     return (
@@ -123,37 +123,37 @@ export function ResultsView({
   }
 
   const [winner, ...runnersUp] = ranked.slice(0, 3)
-  const rest = results.wines.slice(1 + runnersUp.length)
-  // Ranks that more than one wine holds ("Platz 2 · gleichauf")
+  const rest = results.trees.slice(1 + runnersUp.length)
+  // Ranks that more than one tree holds ("Platz 2 · gleichauf")
   const tied = new Set<number>()
   const seen = new Set<number>()
   for (const w of ranked) {
     if (seen.has(w.rank!)) tied.add(w.rank!)
     seen.add(w.rank!)
   }
-  const byPosition = [...results.wines].sort((a, b) => a.position - b.position)
+  const byPosition = [...results.trees].sort((a, b) => a.position - b.position)
 
   return (
     <div className="mt-10 grid grid-cols-1 gap-12">
       <ol aria-label="Podest" className="grid grid-cols-1 gap-10">
         {/* First place large, with the name beside it – the others deliberately smaller */}
         <li className="flex items-center gap-5">
-          <ScoreRing wine={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
+          <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
           <div className="min-w-0">
             <p className="text-sm font-medium text-wine">{placeLabel(winner.rank, tied)}</p>
-            <WineIdentity wine={winner} revealed={revealed} delayMs={900} size="lg" />
+            <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
           </div>
         </li>
         {runnersUp.length > 0 && (
           <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
-            {runnersUp.map((wine, i) => (
-              <div key={wine.wineId}>
-                <p className="text-sm font-medium text-wine">{placeLabel(wine.rank, tied)}</p>
+            {runnersUp.map((tree, i) => (
+              <div key={tree.treeId}>
+                <p className="text-sm font-medium text-wine">{placeLabel(tree.rank, tied)}</p>
                 <div className="-ml-1 mt-1">
-                  <ScoreRing wine={wine} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
+                  <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
                 </div>
                 <div className="mt-2">
-                  <WineIdentity wine={wine} revealed={revealed} delayMs={650 - i * 250} />
+                  <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} />
                 </div>
               </div>
             ))}
@@ -163,27 +163,27 @@ export function ResultsView({
 
       {rest.length > 0 && (
         <ol aria-label="Weitere Plätze" className="grid grid-cols-1 border-t border-border">
-          {rest.map((wine, i) => (
-            <li key={wine.wineId} className="flex items-center gap-4 border-b border-border py-2">
-              {/* The place as "3." in the accent colour – not to be mistaken for the wine number in the ring */}
+          {rest.map((tree, i) => (
+            <li key={tree.treeId} className="flex items-center gap-4 border-b border-border py-2">
+              {/* The place as "3." in the accent colour – not to be mistaken for the tree number in the ring */}
               <span className="w-12 shrink-0 text-sm font-medium tabular-nums text-wine">
-                {wine.rank === null ? (
+                {tree.rank === null ? (
                   <span className="text-muted-foreground">–</span>
                 ) : (
                   <>
                     <span className="sr-only">Platz </span>
-                    {wine.rank}.
-                    {tied.has(wine.rank) && <span className="block text-[11px] leading-tight font-normal text-muted-foreground">gleichauf</span>}
+                    {tree.rank}.
+                    {tied.has(tree.rank) && <span className="block text-[11px] leading-tight font-normal text-muted-foreground">gleichauf</span>}
                   </>
                 )}
               </span>
-              <GlassRing seed={wine.position} state={wine.score === null ? 'open' : 'done'} size={44}>
-                <span className="font-display text-sm font-medium">{wine.position}</span>
+              <GlassRing seed={tree.position} state={tree.score === null ? 'open' : 'done'} size={44}>
+                <span className="font-display text-sm font-medium">{tree.position}</span>
               </GlassRing>
               <div className="min-w-0 flex-1">
-                <WineIdentity wine={wine} revealed={revealed} delayMs={1100 + i * 80} />
+                <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} />
               </div>
-              <span className="font-display text-xl font-medium">{formatScaled(wine.score, scale)}</span>
+              <span className="font-display text-xl font-medium">{formatScaled(tree.score, scale)}</span>
             </li>
           ))}
         </ol>
@@ -191,12 +191,12 @@ export function ResultsView({
 
       {review && <ResultsReview review={review} scale={scale} />}
 
-      {notes && <WineNotes wines={byPosition} notes={notes} />}
+      {praise && <TreePraise trees={byPosition} praise={praise} />}
 
       <div className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
         <table className="w-full min-w-max border-separate border-spacing-0 text-sm">
           <caption className="mb-3 text-left text-sm font-medium text-muted-foreground">
-            Sterne je Kriterium (Ø), Spalten = Weinnummer
+            Sterne je Kriterium (Ø), Spalten = Baumnummer
           </caption>
           <thead>
             <tr>
@@ -204,7 +204,7 @@ export function ResultsView({
                 Kriterium
               </th>
               {byPosition.map((w) => (
-                <th key={w.wineId} scope="col" className="px-3 py-2 text-right font-medium tabular-nums">
+                <th key={w.treeId} scope="col" className="px-3 py-2 text-right font-medium tabular-nums">
                   #{w.position}
                 </th>
               ))}
@@ -220,7 +220,7 @@ export function ResultsView({
                   {c.name}
                 </th>
                 {byPosition.map((w) => (
-                  <td key={w.wineId} className="border-t border-border px-3 py-2 text-right">
+                  <td key={w.treeId} className="border-t border-border px-3 py-2 text-right">
                     {formatScore(w.criterionAverages[c.id] ?? null)}
                   </td>
                 ))}
@@ -235,7 +235,7 @@ export function ResultsView({
               </th>
               {byPosition.map((w) => (
                 <td
-                  key={w.wineId}
+                  key={w.treeId}
                   className="border-t border-border px-3 py-2 text-right font-semibold text-wine"
                 >
                   {formatScaled(w.score, scale)}

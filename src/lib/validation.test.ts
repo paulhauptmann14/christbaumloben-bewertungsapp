@@ -3,11 +3,12 @@ import {
   adminLoginSchema,
   directionSchema,
   idSchema,
-  createTastingSchema,
+  createRoundSchema,
   joinSchema,
   settingsSchema,
   parseRatingForm,
-  wineSchema,
+  treeInputSchema,
+  ratingPraiseSchema,
 } from './validation'
 
 const fd = (entries: Record<string, string>) => {
@@ -16,21 +17,21 @@ const fd = (entries: Record<string, string>) => {
   return f
 }
 
-describe('createTastingSchema', () => {
-  const valid = { name: '  Weinabend 2026 ', description: '', preset: 'five', pin: '1234' }
+describe('createRoundSchema', () => {
+  const valid = { name: '  Christbaumloben 2026 ', description: '', preset: 'classic', pin: '1234' }
   it('accepts and trims valid input', () => {
-    expect(createTastingSchema.parse(valid)).toEqual({ ...valid, name: 'Weinabend 2026', description: null })
+    expect(createRoundSchema.parse(valid)).toEqual({ ...valid, name: 'Christbaumloben 2026', description: null })
   })
   it('keeps a description with its line breaks', () => {
-    const parsed = createTastingSchema.parse({ ...valid, description: '  Rieslinge von der Mosel.\r\nBitte Brot mitbringen. ' })
-    expect(parsed.description).toBe('Rieslinge von der Mosel.\nBitte Brot mitbringen.')
+    const parsed = createRoundSchema.parse({ ...valid, description: '  Glühwein gibt es auch.\r\nBitte Brot mitbringen. ' })
+    expect(parsed.description).toBe('Glühwein gibt es auch.\nBitte Brot mitbringen.')
   })
   it('rejects empty names, bad pins and unknown presets', () => {
-    expect(createTastingSchema.safeParse({ ...valid, name: '   ' }).success).toBe(false)
-    expect(createTastingSchema.safeParse({ ...valid, pin: '123' }).success).toBe(false)
-    expect(createTastingSchema.safeParse({ ...valid, pin: '12a4' }).success).toBe(false)
-    expect(createTastingSchema.safeParse({ ...valid, pin: '1234567890123' }).success).toBe(false)
-    expect(createTastingSchema.safeParse({ ...valid, preset: 'fancy' }).success).toBe(false)
+    expect(createRoundSchema.safeParse({ ...valid, name: '   ' }).success).toBe(false)
+    expect(createRoundSchema.safeParse({ ...valid, pin: '123' }).success).toBe(false)
+    expect(createRoundSchema.safeParse({ ...valid, pin: '12a4' }).success).toBe(false)
+    expect(createRoundSchema.safeParse({ ...valid, pin: '1234567890123' }).success).toBe(false)
+    expect(createRoundSchema.safeParse({ ...valid, preset: 'fancy' }).success).toBe(false)
   })
 })
 
@@ -62,26 +63,31 @@ describe('adminLoginSchema', () => {
   })
 })
 
-describe('wineSchema', () => {
-  const base = { name: 'Nordmanntanne', description: '' }
+describe('treeInputSchema name and description', () => {
+  const base = { name: 'Familie Huber', description: '' }
   const error = (raw: Record<string, string>, field: string) => {
-    const result = wineSchema.safeParse(raw)
+    const result = treeInputSchema.safeParse(raw)
     return result.success ? undefined : result.error.issues.find((i) => i.path[0] === field)?.message
   }
 
   it('maps an empty description to null', () => {
-    expect(wineSchema.parse({ ...base, description: ' ' })).toEqual({ name: 'Nordmanntanne', description: null })
+    expect(treeInputSchema.parse({ ...base, description: ' ' })).toMatchObject({ name: 'Familie Huber', description: null })
   })
-  it('requires a name and caps it at 80 characters', () => {
+  it('requires a name and caps it at 60 characters', () => {
     expect(error({ ...base, name: '  ' }, 'name')).toBe('Bitte gib einen Namen ein.')
-    expect(wineSchema.safeParse({ ...base, name: 'x'.repeat(80) }).success).toBe(true)
-    expect(error({ ...base, name: 'x'.repeat(81) }, 'name')).toBe('Maximal 80 Zeichen.')
+    expect(treeInputSchema.safeParse({ ...base, name: 'x'.repeat(60) }).success).toBe(true)
+    expect(error({ ...base, name: 'x'.repeat(61) }, 'name')).toBe('Maximal 60 Zeichen.')
   })
   it('trims the optional description, maps empty to null and caps it at 200 characters', () => {
-    expect(wineSchema.parse({ ...base, description: '  Dicht & gerade ' }).description).toBe('Dicht & gerade')
-    expect(wineSchema.parse({ ...base, description: '' }).description).toBeNull()
-    expect(wineSchema.safeParse({ ...base, description: 'x'.repeat(200) }).success).toBe(true)
+    expect(treeInputSchema.parse({ ...base, description: '  Nur Strohsterne ' }).description).toBe('Nur Strohsterne')
+    expect(treeInputSchema.parse({ ...base, description: '' }).description).toBeNull()
+    expect(treeInputSchema.safeParse({ ...base, description: 'x'.repeat(200) }).success).toBe(true)
     expect(error({ ...base, description: 'x'.repeat(201) }, 'description')).toBe('Maximal 200 Zeichen.')
+  })
+  it('explains height and species errors', () => {
+    expect(error({ ...base, heightCm: '20' }, 'heightCm')).toBe('Die Höhe liegt zwischen 30 und 600 cm.')
+    expect(error({ ...base, heightCm: 'hoch' }, 'heightCm')).toBe('Bitte gib die Höhe in ganzen Zentimetern an, z. B. 220.')
+    expect(error({ ...base, species: 'palme' }, 'species')).toBe('Bitte wähle eine Baumart aus der Liste.')
   })
 })
 
@@ -90,14 +96,14 @@ describe('parseRatingForm', () => {
     { id: 'a', scaleMin: 1, scaleMax: 5 },
     { id: 'b', scaleMin: 1, scaleMax: 5 },
   ]
-  it('returns values and trimmed notes', () => {
-    expect(parseRatingForm(fd({ c_a: '4', c_b: '5', notes: '  Apfel ' }), criteria)).toEqual({
-      ok: true, values: { a: 4, b: 5 }, notes: 'Apfel',
+  it('returns values and trimmed praise', () => {
+    expect(parseRatingForm(fd({ c_a: '4', c_b: '5', praise: '  Apfel ' }), criteria)).toEqual({
+      ok: true, values: { a: 4, b: 5 }, praise: 'Apfel',
     })
   })
-  it('maps empty notes to null', () => {
-    const r = parseRatingForm(fd({ c_a: '1', c_b: '2', notes: '' }), criteria)
-    expect(r.ok && r.notes).toBeNull()
+  it('maps empty praise to null', () => {
+    const r = parseRatingForm(fd({ c_a: '1', c_b: '2', praise: '' }), criteria)
+    expect(r.ok && r.praise).toBeNull()
   })
   it('flags missing and out-of-range values', () => {
     const r = parseRatingForm(fd({ c_a: '6' }), criteria)
@@ -124,9 +130,9 @@ describe('parseRatingForm', () => {
     if (!r.ok) expect(r.message).toBe('Bitte vergib für jedes Kriterium Sterne.')
     else throw new Error('expected failure')
   })
-  it('reports too long notes on their own', () => {
-    const r = parseRatingForm(fd({ c_a: '1', c_b: '2', notes: 'x'.repeat(1001) }), criteria)
-    if (!r.ok) expect(r.message).toBe('Die Notiz ist zu lang. Maximal 1000 Zeichen.')
+  it('reports too long praise on their own', () => {
+    const r = parseRatingForm(fd({ c_a: '1', c_b: '2', praise: 'x'.repeat(281) }), criteria)
+    if (!r.ok) expect(r.message).toBe('Das Lob ist zu lang. Maximal 280 Zeichen.')
     else throw new Error('expected failure')
   })
 })
@@ -140,5 +146,42 @@ describe('bound action arguments', () => {
   it('accepts only up or down as direction', () => {
     expect(directionSchema.safeParse('up').success).toBe(true)
     expect(directionSchema.safeParse('sideways').success).toBe(false)
+  })
+})
+
+describe('treeInputSchema', () => {
+  it('accepts a name with height and species from the form', () => {
+    const r = treeInputSchema.safeParse({ name: 'Familie Huber', heightCm: '220', species: 'fichte' })
+    expect(r.success).toBe(true)
+    if (r.success) expect(r.data).toEqual({ name: 'Familie Huber', species: 'fichte', heightCm: 220, description: null })
+  })
+  it('treats empty optional fields as null', () => {
+    expect(treeInputSchema.parse({ name: 'Omas Baum', heightCm: '', species: '', description: ' ' })).toEqual({
+      name: 'Omas Baum', species: null, heightCm: null, description: null,
+    })
+  })
+  it('limits the height to 30–600 cm', () => {
+    expect(treeInputSchema.safeParse({ name: 'x', heightCm: '20' }).success).toBe(false)
+    expect(treeInputSchema.safeParse({ name: 'x', heightCm: '30' }).success).toBe(true)
+    expect(treeInputSchema.safeParse({ name: 'x', heightCm: '600' }).success).toBe(true)
+    expect(treeInputSchema.safeParse({ name: 'x', heightCm: '601' }).success).toBe(false)
+    expect(treeInputSchema.safeParse({ name: 'x', heightCm: '2,2' }).success).toBe(false)
+  })
+  it('requires a name of 1–60 characters and a known species', () => {
+    expect(treeInputSchema.safeParse({ name: ' ' }).success).toBe(false)
+    expect(treeInputSchema.safeParse({ name: 'x'.repeat(60) }).success).toBe(true)
+    expect(treeInputSchema.safeParse({ name: 'x'.repeat(61) }).success).toBe(false)
+    expect(treeInputSchema.safeParse({ name: 'x', species: 'palme' }).success).toBe(false)
+  })
+})
+
+describe('ratingPraiseSchema', () => {
+  it('allows up to 280 characters', () => {
+    expect(ratingPraiseSchema.safeParse('a'.repeat(280)).success).toBe(true)
+    expect(ratingPraiseSchema.safeParse('a'.repeat(281)).success).toBe(false)
+  })
+  it('trims and maps empty to null', () => {
+    expect(ratingPraiseSchema.parse('  Schöne Spitze ')).toBe('Schöne Spitze')
+    expect(ratingPraiseSchema.parse(' ')).toBeNull()
   })
 })

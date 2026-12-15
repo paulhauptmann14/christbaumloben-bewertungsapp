@@ -22,7 +22,7 @@ export default function ImpressumPage() {
         E-Mail: <a href={`mailto:${OPERATOR.email}`}>{OPERATOR.email}</a>
       </p>
       <p className="text-muted-foreground">
-        Wine Tasting ist ein privates, nicht kommerzielles Projekt. Es gibt keine Werbung und keine kostenpflichtigen
+        Christbaumloben ist ein privates, nicht kommerzielles Projekt. Es gibt keine Werbung und keine kostenpflichtigen
         Angebote.
       </p>
     </LegalPage>

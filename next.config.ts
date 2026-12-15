@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
-          // The tasting code is in the URL – never send it to other sites
+          // The round code is in the URL – never send it to other sites
           { key: 'Referrer-Policy', value: 'same-origin' },
           // No embedding in frames on other sites (clickjacking on admin actions)
           { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
@@ -23,8 +23,8 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // Tastings are private – even if a link ends up somewhere public
-        source: '/(tasting|manage)/:path*',
+        // Rounds are private – even if a link ends up somewhere public
+        source: '/(runde|manage)/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
     ]

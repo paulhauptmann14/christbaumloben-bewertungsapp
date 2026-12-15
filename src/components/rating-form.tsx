@@ -18,11 +18,11 @@ type RatingFormProps = {
   action: FormAction
   criteria: Criterion[]
   initialValues: Record<string, number>
-  initialNotes: string
+  initialPraise: string
   isLast: boolean
 }
 
-export function RatingForm({ action, criteria, initialValues, initialNotes, isLast }: RatingFormProps) {
+export function RatingForm({ action, criteria, initialValues, initialPraise, isLast }: RatingFormProps) {
   const [state, formAction, pending] = useActionState(action, undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
@@ -35,7 +35,7 @@ export function RatingForm({ action, criteria, initialValues, initialNotes, isLa
       ?.focus({ preventScroll: true })
   }, [state])
   const [values, setValues] = useState<Record<string, number>>(initialValues)
-  const [notes, setNotes] = useState(initialNotes)
+  const [praise, setPraise] = useState(initialPraise)
 
   return (
     <form ref={formRef} action={formAction} noValidate className="mt-8 grid gap-8">
@@ -55,21 +55,21 @@ export function RatingForm({ action, criteria, initialValues, initialNotes, isLa
       </div>
 
       <div>
-        <Label htmlFor="notes" className="text-sm font-normal text-muted-foreground">
-          Was schmeckst du? (freiwillig)
+        <Label htmlFor="praise" className="text-sm font-normal text-muted-foreground">
+          Dein Lob (freiwillig)
         </Label>
         <Textarea
-          id="notes"
-          name="notes"
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          maxLength={LIMITS.ratingNotes}
+          id="praise"
+          name="praise"
+          value={praise}
+          onChange={(e) => setPraise(e.target.value)}
+          maxLength={LIMITS.ratingPraise}
           rows={3}
-          aria-describedby="notes-hint"
-          placeholder="Fruchtig, etwas Säure, grüner Apfel …"
+          aria-describedby="praise-hint"
+          placeholder="Was gefällt dir an dem Baum?"
           className="mt-2 bg-card text-base"
         />
-        <p id="notes-hint" className="mt-2 text-sm text-muted-foreground">
+        <p id="praise-hint" className="mt-2 text-sm text-muted-foreground">
           Wird am Ende ohne deinen Namen allen gezeigt.
         </p>
       </div>
@@ -77,7 +77,7 @@ export function RatingForm({ action, criteria, initialValues, initialNotes, isLa
       {state?.message && (
         <p role="alert" className="text-sm text-destructive">
           {state.message}
-          {/* Full reload: the wine at this number has changed, the form must start over */}
+          {/* Full reload: the tree at this number has changed, the form must start over */}
           {state.reload && (
             <a href="" className={cn(textLink, textLinkFocus, 'flex w-fit text-foreground')}>
               Seite neu laden

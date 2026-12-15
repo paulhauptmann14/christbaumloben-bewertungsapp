@@ -39,7 +39,7 @@ function ConfirmButton({ label, pendingLabel }: { label: string; pendingLabel: s
 }
 
 /**
- * Confirmation dialog before irreversible or disruptive actions (deleting, finishing, pausing the tasting).
+ * Confirmation dialog before irreversible or disruptive actions (deleting, finishing, pausing the round).
  * The dialog stays open, its confirm button disabled, until the action is done – for raw server actions
  * and useActionState dispatches alike: React ties `setOpen(false)` to the form action's transition.
  */

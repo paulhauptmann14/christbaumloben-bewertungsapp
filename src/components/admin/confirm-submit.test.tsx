@@ -6,9 +6,9 @@ import userEvent from '@testing-library/user-event'
 import { ConfirmSubmit } from './confirm-submit'
 
 const props = {
-  trigger: 'Wein löschen',
-  title: 'Wein #2 löschen?',
-  description: 'Alle Bewertungen dieses Weins gehen verloren.',
+  trigger: 'Baum löschen',
+  title: 'Baum #2 löschen?',
+  description: 'Alle Bewertungen dieses Baums gehen verloren.',
   confirmLabel: 'Löschen',
   hiddenFields: { id: 'w2' },
 }
@@ -23,7 +23,7 @@ it('cannot be confirmed twice while a slow server action runs', async () => {
   })
   const user = userEvent.setup()
   render(<ConfirmSubmit action={action} {...props} />)
-  await user.click(screen.getByRole('button', { name: 'Wein löschen' }))
+  await user.click(screen.getByRole('button', { name: 'Baum löschen' }))
   const dialog = screen.getByRole('alertdialog')
   await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
   expect(action).toHaveBeenCalledOnce()
@@ -54,7 +54,7 @@ it('also stays open and locked while a useActionState dispatch runs (like Status
   }
   const user = userEvent.setup()
   render(<Host />)
-  await user.click(screen.getByRole('button', { name: 'Wein löschen' }))
+  await user.click(screen.getByRole('button', { name: 'Baum löschen' }))
   const dialog = screen.getByRole('alertdialog')
   await user.click(within(dialog).getByRole('button', { name: 'Löschen' }))
   expect(within(dialog).getByRole('button', { name: 'Einen Moment …' })).toBeDisabled()
@@ -70,7 +70,7 @@ it('can name what is happening while it runs', async () => {
   const action = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)))
   const user = userEvent.setup()
   render(<ConfirmSubmit action={action} {...props} pendingLabel="Wird gelöscht …" />)
-  await user.click(screen.getByRole('button', { name: 'Wein löschen' }))
+  await user.click(screen.getByRole('button', { name: 'Baum löschen' }))
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Löschen' }))
   expect(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Wird gelöscht …' })).toBeDisabled()
   await act(async () => finish())

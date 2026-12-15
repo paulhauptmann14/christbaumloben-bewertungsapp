@@ -4,11 +4,11 @@ import { useId, useState } from 'react'
 import { Check } from 'lucide-react'
 import { describedBy, FieldError } from '@/components/field-error'
 import { ScoringExplainer } from '@/components/scoring-explainer'
-import { PRESET_KEYS, PRESETS, type PresetKey } from '@/lib/tasting/presets'
+import { PRESET_KEYS, PRESETS, type PresetKey } from '@/lib/runde/presets'
 
 /**
  * Rating system choice (radio list) with the "So wird gerechnet" preview of the selected one.
- * Used when creating a tasting and when the host switches the system later.
+ * Used when creating a round and when the host switches the system later.
  * Radios are named `name` so inside a form the choice is submitted; `onSelect` mirrors it for callers.
  * The selected card shows a check mark, not just a coloured border.
  */
@@ -25,7 +25,7 @@ export function PresetPicker({
 }: {
   legend?: string
   hint?: string
-  /** null = nothing selected yet (e.g. the tasting uses customized criteria) */
+  /** null = nothing selected yet (e.g. the round uses customized criteria) */
   defaultValue?: PresetKey | null
   onSelect?: (key: PresetKey) => void
   errors?: string[]

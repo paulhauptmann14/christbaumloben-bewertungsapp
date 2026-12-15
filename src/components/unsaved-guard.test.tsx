@@ -34,7 +34,7 @@ function setup() {
     <UnsavedGuardProvider>
       <Controls />
       <HintText />
-      <GuardedLink href="/wine/2">Ring 2</GuardedLink>
+      <GuardedLink href="/baum/2">Ring 2</GuardedLink>
     </UnsavedGuardProvider>,
   )
   return { seen, link: screen.getByRole('link', { name: 'Ring 2' }), star: screen.getByRole('button', { name: 'Stern' }) }

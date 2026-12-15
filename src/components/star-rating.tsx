@@ -1,7 +1,7 @@
 'use client'
 
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
-import { starLabel } from '@/lib/tasting/star-labels'
+import { starLabel } from '@/lib/runde/star-labels'
 import { cn } from '@/lib/utils'
 
 /** Shown in the stage line of a row that still needs stars after a failed save */
@@ -23,7 +23,7 @@ export function StarRating({ name, label, value, onChange, min = 1, max = 5, inv
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   // Restarts the pop on every tap, even on the same star
   const [pop, setPop] = useState<{ n: number; tick: number } | null>(null)
-  const stage = starLabel(value, min, max)
+  const stage = min === 1 && max === 5 ? starLabel(value) : null
   // A missing value is named right in the reserved line – red alone doesn't say what is wrong
   const hint = invalid && !stage ? MISSING : stage
   const steps = Array.from({ length: max - min + 1 }, (_, i) => min + i)
@@ -46,7 +46,7 @@ export function StarRating({ name, label, value, onChange, min = 1, max = 5, inv
   }
 
   return (
-    // One row of the tasting sheet: criterion left, stars right, fine rule below
+    // One row of the round sheet: criterion left, stars right, fine rule below
     <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border py-1">
       <span className="grid">
         <span id={labelId} className={cn('text-[15px]', invalid && 'text-destructive')}>

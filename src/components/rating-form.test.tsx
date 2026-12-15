@@ -25,12 +25,12 @@ const failing = vi.fn(
 )
 
 function renderForm(initialValues: Record<string, number> = {}) {
-  render(<RatingForm action={failing} criteria={criteria} initialValues={initialValues} initialNotes="" isLast={false} />)
+  render(<RatingForm action={failing} criteria={criteria} initialValues={initialValues} initialPraise="" isLast={false} />)
 }
 
-it('labels the notes as optional and says who sees them', () => {
+it('labels the praise as optional and says who sees them', () => {
   renderForm()
-  expect(screen.getByLabelText('Was schmeckst du? (freiwillig)')).toHaveAccessibleDescription(
+  expect(screen.getByLabelText('Dein Lob (freiwillig)')).toHaveAccessibleDescription(
     'Wird am Ende ohne deinen Namen allen gezeigt.',
   )
 })

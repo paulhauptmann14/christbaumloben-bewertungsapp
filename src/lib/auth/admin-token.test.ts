@@ -7,7 +7,7 @@ const now = new Date('2026-10-01T20:00:00Z')
 const later = new Date('2026-10-08T20:00:00Z')
 
 it('round-trips a valid token', () => {
-  expect(verifyAdminToken(signAdminToken(id, later, secret), secret, now)).toEqual({ tastingId: id })
+  expect(verifyAdminToken(signAdminToken(id, later, secret), secret, now)).toEqual({ roundId: id })
 })
 
 it('rejects tampered, foreign or expired tokens', () => {

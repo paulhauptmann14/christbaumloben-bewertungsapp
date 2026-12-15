@@ -1,5 +1,5 @@
 import { textLink, textLinkFocus } from '@/components/styles'
-import { rankingImageUrl } from '@/lib/tasting/ranking-card'
+import { rankingImageUrl } from '@/lib/runde/ranking-card'
 import { cn } from '@/lib/utils'
 
 /**

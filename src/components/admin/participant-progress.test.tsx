@@ -7,16 +7,16 @@ it('names every ring and points it at a shape drawn once per page', () => {
   const { container } = render(
     <>
       <ParticipantRingShapes count={3} />
-      <ParticipantRowRest name="Anna" wines={['done', 'open', 'incomplete']} removeAction={async () => {}} />
-      <ParticipantRowRest name="Ben" wines={['done', 'done', 'open']} removeAction={async () => {}} />
+      <ParticipantRowRest name="Anna" trees={['done', 'open', 'incomplete']} removeAction={async () => {}} />
+      <ParticipantRowRest name="Ben" trees={['done', 'done', 'open']} removeAction={async () => {}} />
     </>,
   )
   const anna = screen.getByRole('list', { name: 'Fortschritt von Anna' })
   const rings = within(anna).getAllByRole('img')
   expect(rings.map((r) => r.getAttribute('aria-label'))).toEqual([
-    'Wein #1: bewertet',
-    'Wein #2: offen',
-    'Wein #3: ergänzen',
+    'Baum #1: bewertet',
+    'Baum #2: offen',
+    'Baum #3: ergänzen',
   ])
   // Each ring is one <use> of a symbol – no ring drawing repeated per guest
   for (const ring of container.querySelectorAll('[role="img"]')) {
