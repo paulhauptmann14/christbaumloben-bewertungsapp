@@ -57,12 +57,12 @@ export default async function SharePage({ params }: { params: Promise<{ code: st
             </p>
             {treeCount === 0 ? (
               <p>
-                Als Nächstes:{' '}
+                Bäume kannst du vorher eintragen oder unterwegs, direkt aus der Baumliste.{' '}
                 <Link
                   href={`/runde/${round.code}/admin/trees`}
                   className={cn(textLink, textLinkFocus, 'text-foreground')}
                 >
-                  Trag deine Bäume ein
+                  Jetzt Bäume eintragen
                 </Link>
               </p>
             ) : (

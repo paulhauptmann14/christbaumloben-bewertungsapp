@@ -21,8 +21,9 @@ import {
   treeInputSchema,
 } from '@/lib/validation'
 import { PRESET_KEYS } from '@/lib/runde/presets'
+import { canAddTree, TREE_ROUND_FINISHED_HINT } from '@/lib/runde/rules'
 import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriterion } from '@/server/criteria'
-import { StructureLockedError } from '@/server/structure'
+import { RoundFinishedError, StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
 import { deleteRound, updateRoundDetails, setRoundStatus } from '@/server/rounds'
 import { clearPhoto, confirmPhoto, createPhotoUpload, removePhotosQuietly } from '@/server/photos'
@@ -72,10 +73,18 @@ export async function addTreeAction(code: string, _prev: ActionState, fd: FormDa
   const raw = treeRaw(fd)
   const parsed = treeInputSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  const tree = await addTree(getSupabase(), round.id, parsed.data)
+  // Cheap pre-check; the database refuses it for real (the round may end between page load and save)
+  if (!canAddTree(round.status)) return { message: TREE_ROUND_FINISHED_HINT }
+  let tree
+  try {
+    tree = await addTree(getSupabase(), round.id, parsed.data)
+  } catch (error) {
+    if (error instanceof RoundFinishedError) return { message: TREE_ROUND_FINISHED_HINT }
+    throw error
+  }
   refresh(round.code)
-  // The form uploads the chosen photo next, for this tree
-  return { ok: true, treeId: tree.id }
+  // The form uploads the chosen photo next, for this tree; the position tells the new-tree page where to go
+  return { ok: true, treeId: tree.id, position: tree.position }
 }
 
 export async function updateTreeAction(

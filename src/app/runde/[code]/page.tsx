@@ -22,8 +22,10 @@ import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { getRound, requireRound } from '@/lib/data'
 import { parsePosition } from '@/lib/search-params'
 import { countDone } from '@/lib/runde/progress'
+import { NO_TREES_HINT } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 import { getTreeListItems } from '@/server/participant-view'
+import { countTrees } from '@/server/trees'
 
 /** The round's name – also what link previews of the invitation show. */
 export async function generateMetadata({ params }: { params: Promise<{ code: string }> }): Promise<Metadata> {
@@ -35,6 +37,15 @@ type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ saved?
 
 // Main button, with a little less side padding on laptops than the standard size
 const mainAction = cn(buttonVariants({ size: 'main' }), 'lg:px-8')
+
+/** Host only (the page checks the session; hiding it elsewhere is just comfort – the page behind it checks again). */
+function AddTreeLink({ code, main = false, className }: { code: string; main?: boolean; className?: string }) {
+  return (
+    <Link href={`/runde/${code}/baum/neu`} className={cn(main ? mainAction : textLink, className)}>
+      Baum hinzufügen
+    </Link>
+  )
+}
 
 /** Large round name with a greeting above it – the start of every pre-round view. */
 function Intro({
@@ -89,7 +100,8 @@ export default async function RoundPage({ params, searchParams }: Props) {
         <Intro kicker={`Hallo ${participant.name}`} round={round}>
           <IntroNote>Du bist Organisator. Starte die Runde, sobald alle da sind.</IntroNote>
         </Intro>
-        <div className="mt-8">
+        <AddTreeLink code={round.code} className="mt-2" />
+        <div className="mt-6">
           <StatusControl code={round.code} status={round.status} />
         </div>
         <AdminLink code={round.code} className="mt-4" />
@@ -98,11 +110,13 @@ export default async function RoundPage({ params, searchParams }: Props) {
   }
 
   if (round.status === 'setup') {
+    const noTrees = (await countTrees(getSupabase(), round.id)) === 0
     return (
       <PageShell>
         <AutoRefresh />
         <Intro kicker={`Hallo ${participant.name}`} round={round}>
           <IntroNote>Du bist dabei. Sobald der Organisator startet, erscheinen hier die Bäume.</IntroNote>
+          {noTrees && <IntroNote className="mt-2">{NO_TREES_HINT}</IntroNote>}
         </Intro>
         <CodeRow code={round.code} />
       </PageShell>
@@ -114,6 +128,8 @@ export default async function RoundPage({ params, searchParams }: Props) {
   const doneCount = countDone(items)
   const next = items.find((i) => i.state !== 'done')
   const allRated = items.length > 0 && doneCount === items.length
+  // Without any tree the host's way forward is adding the first one
+  const addIsMain = admin && items.length === 0
 
   const intro = (
     <>
@@ -147,6 +163,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
   const actions = (
     <BottomBar>
       <div className="grid gap-2 lg:flex">
+        {addIsMain && <AddTreeLink code={round.code} main />}
         {next && (
           <Link href={next.href} className={mainAction}>
             {doneCount === 0 ? `Mit ${next.title} anfangen` : `Weiter mit ${next.title}`}
@@ -155,10 +172,11 @@ export default async function RoundPage({ params, searchParams }: Props) {
         {/* While trees are still open, the results are only a side path */}
         <Link
           href={`/runde/${round.code}/ergebnis`}
-          className={next ? cn(textLink, 'justify-center lg:justify-start lg:px-4') : mainAction}
+          className={next || addIsMain ? cn(textLink, 'justify-center lg:justify-start lg:px-4') : mainAction}
         >
           Ergebnisse ansehen
         </Link>
+        {admin && !addIsMain && <AddTreeLink code={round.code} className="justify-center lg:justify-start lg:px-4" />}
       </div>
     </BottomBar>
   )
@@ -168,7 +186,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
     return (
       <RoundSplit aside={list}>
         {intro}
-        <p className="mt-8 text-muted-foreground">Noch keine Bäume. Der Organisator fügt sie gleich hinzu.</p>
+        <p className="mt-8 text-muted-foreground">{NO_TREES_HINT}</p>
         {actions}
       </RoundSplit>
     )

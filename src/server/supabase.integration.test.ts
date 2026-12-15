@@ -60,8 +60,9 @@ describe.skipIf(!enabled)('server functions against Supabase', () => {
     expect(await verifyAdminPin(sb, round.code, '0000')).toEqual({ ok: false, reason: 'wrong_pin' })
     expect((await verifyAdminPin(sb, round.code, '4711')).ok).toBe(true)
 
-    // Two trees, then start (a round without trees can't start)
-    expect(await setRoundStatus(sb, round.id, 'active')).toEqual({ ok: false, reason: 'Füg zuerst mindestens einen Baum hinzu.' })
+    // A round without trees can start (trees are added while it runs); back to setup, then two trees
+    expect(await setRoundStatus(sb, round.id, 'active')).toEqual({ ok: true })
+    expect(await setRoundStatus(sb, round.id, 'setup')).toEqual({ ok: true })
     const first = await addTree(sb, round.id, { name: 'Nordmann Nord', species: 'nordmann', heightCm: 220, description: null })
     const second = await addTree(sb, round.id, { name: 'Fichte Süd', species: null, heightCm: null, description: 'Schief' })
     expect([first.position, second.position]).toEqual([1, 2])

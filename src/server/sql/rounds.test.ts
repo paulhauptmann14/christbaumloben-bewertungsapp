@@ -94,9 +94,18 @@ describe('reset_pin_attempts', () => {
 })
 
 describe('set_round_status', () => {
-  it('refuses to start without trees', async () => {
+  it('starts without trees (they can be added while the round runs)', async () => {
     const { id } = await makeRound(db)
-    expect(await setRoundStatus(id, 'active')).toEqual({ ok: false, reason: 'Füg zuerst mindestens einen Baum hinzu.' })
+    expect(await setRoundStatus(id, 'active')).toEqual({ ok: true })
+    expect(await scalar(db, `select status from round where id = $1`, [id])).toBe('active')
+  })
+
+  it('refuses to start without trees and without criteria', async () => {
+    const { id } = await makeRound(db, [])
+    expect(await setRoundStatus(id, 'active')).toEqual({
+      ok: false,
+      reason: 'Leg zuerst mindestens ein Bewertungskriterium an.',
+    })
   })
 
   it('refuses to start without criteria', async () => {

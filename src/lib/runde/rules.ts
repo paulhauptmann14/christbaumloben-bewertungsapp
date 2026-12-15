@@ -36,6 +36,12 @@ export const canSeeResults = (status: RoundStatus, isAdmin: boolean) => isAdmin 
 /** Praise only at the end – before that they would influence the other guests. */
 export const canSeePraise = (status: RoundStatus) => status === 'finished'
 
+/** New trees until the round ends (the database refuses them once it is finished). */
+export const canAddTree = (status: RoundStatus) => status !== 'finished'
+export const TREE_ROUND_FINISHED_HINT = 'Die Runde ist beendet. Neue Bäume gehen nicht mehr.'
+/** What guests (and the host) see while no tree is entered yet. */
+export const NO_TREES_HINT = "Noch kein Baum eingetragen – sobald ihr beim ersten Baum seid, geht's los."
+
 const ALLOWED: Record<RoundStatus, RoundStatus[]> = {
   setup: ['active'],
   active: ['setup', 'finished'],
@@ -45,12 +51,10 @@ const ALLOWED: Record<RoundStatus, RoundStatus[]> = {
 export function canTransition(
   from: RoundStatus,
   to: RoundStatus,
-  counts: { treeCount: number; criteriaCount: number },
+  // Trees are not required to start: the host can add them while the round runs
+  counts: { criteriaCount: number },
 ): { ok: true } | { ok: false; reason: string } {
   if (!ALLOWED[from].includes(to)) return { ok: false, reason: 'Dieser Statuswechsel ist nicht möglich.' }
-  if (to === 'active' && counts.treeCount === 0) {
-    return { ok: false, reason: 'Füg zuerst mindestens einen Baum hinzu.' }
-  }
   if (to === 'active' && counts.criteriaCount === 0) {
     return { ok: false, reason: 'Leg zuerst mindestens ein Bewertungskriterium an.' }
   }

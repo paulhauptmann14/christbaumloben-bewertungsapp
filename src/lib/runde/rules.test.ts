@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAddTree,
   canEditStructure,
   canJoin,
   canRate,
@@ -43,7 +44,7 @@ describe('canSeePraise', () => {
 })
 
 describe('canTransition', () => {
-  const ready = { treeCount: 2, criteriaCount: 4 }
+  const ready = { criteriaCount: 4 }
   it('allows the forward and backward steps', () => {
     expect(canTransition('setup', 'active', ready)).toEqual({ ok: true })
     expect(canTransition('active', 'finished', ready)).toEqual({ ok: true })
@@ -54,13 +55,20 @@ describe('canTransition', () => {
     expect(canTransition('setup', 'finished', ready).ok).toBe(false)
     expect(canTransition('finished', 'setup', ready).ok).toBe(false)
   })
-  it('requires trees and criteria to start', () => {
-    expect(canTransition('setup', 'active', { treeCount: 0, criteriaCount: 4 })).toEqual({
-      ok: false, reason: 'Füg zuerst mindestens einen Baum hinzu.',
-    })
-    expect(canTransition('setup', 'active', { treeCount: 1, criteriaCount: 0 })).toEqual({
+  it('starts without trees, but needs at least one criterion', () => {
+    expect(canTransition('setup', 'active', { criteriaCount: 4 })).toEqual({ ok: true })
+    expect(canTransition('setup', 'active', { criteriaCount: 0 })).toEqual({
       ok: false, reason: 'Leg zuerst mindestens ein Bewertungskriterium an.',
     })
+    expect(canTransition('setup', 'active', { criteriaCount: 0 }).ok).toBe(false)
+  })
+})
+
+describe('canAddTree', () => {
+  it('allows new trees before and during the round, not after it', () => {
+    expect(canAddTree('setup')).toBe(true)
+    expect(canAddTree('active')).toBe(true)
+    expect(canAddTree('finished')).toBe(false)
   })
 })
 

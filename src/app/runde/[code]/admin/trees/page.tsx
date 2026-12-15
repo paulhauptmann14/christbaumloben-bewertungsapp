@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { TreeManager } from '@/components/admin/tree-manager'
 import { getSupabase } from '@/db/supabase'
 import { getAdminRound } from '@/lib/data'
-import { canEditStructure } from '@/lib/runde/rules'
+import { canAddTree, canEditStructure } from '@/lib/runde/rules'
 import { signedPhotoUrls } from '@/server/photos'
 import { listTrees } from '@/server/trees'
 
@@ -17,6 +17,7 @@ export default async function TreesPage({ params }: { params: Promise<{ code: st
     <TreeManager
       code={round.code}
       locked={!canEditStructure(round.status)}
+      canAdd={canAddTree(round.status)}
       trees={trees.map(({ id, position, name, species, heightCm, description, photoPath }) => ({
         id,
         position,

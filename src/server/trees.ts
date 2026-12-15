@@ -48,7 +48,10 @@ export async function getTreeById(sb: Sb, roundId: string, treeId: string): Prom
   return row ? toTree(row) : null
 }
 
-/** Appended as the last number, in any status (add_tree serializes with the other tree changes of the round). */
+/**
+ * Appended as the last number, in setup and active (RoundFinishedError once finished). add_tree serializes with
+ * the other tree changes of the round.
+ */
 export async function addTree(sb: Sb, roundId: string, input: TreeFields): Promise<Tree> {
   return toTree(
     unwrapRequired(

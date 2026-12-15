@@ -23,7 +23,20 @@ describe('add_tree', () => {
     expect(row).toMatchObject({ name: 'B', species: 'nordmann', height_cm: 250, description: 'Nur Strohsterne', photo_path: 'p/q.jpg' })
   })
 
-  it('works in every status and rejects heights outside 30-600', async () => {
+  it('works while setup and active, and refuses new trees once finished', async () => {
+    const { id } = await makeRound(db)
+    expect((await addTree(db, id, 'A')).position).toBe(1)
+    await setStatus(db, id, 'active')
+    expect((await addTree(db, id, 'B')).position).toBe(2)
+    await setStatus(db, id, 'finished')
+    await expect(addTree(db, id, 'C')).rejects.toMatchObject({ message: 'round_finished', code: 'P0001' })
+    expect(await treePositions(db, id)).toHaveLength(2)
+    // Reopening makes it possible again
+    await setStatus(db, id, 'active')
+    expect((await addTree(db, id, 'C')).position).toBe(3)
+  })
+
+  it('rejects heights outside 30-600', async () => {
     const { id } = await makeRound(db)
     await setStatus(db, id, 'active')
     expect((await addTree(db, id, 'A')).position).toBe(1)

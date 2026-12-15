@@ -9,6 +9,8 @@ export type ActionState =
       reload?: boolean
       /** A just-added tree: the form uploads its photo next */
       treeId?: string
+      /** Its number ("Baum #n") */
+      position?: number
     }
   | undefined
 

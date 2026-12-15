@@ -9,6 +9,7 @@ Beim Christbaumloben ziehen Freunde und Nachbarn reihum von Haus zu Haus, loben 
 - **Lob-Runde erstellen** mit Name, optionaler Beschreibung und Organisator-PIN; Bewertungssystem zur Wahl: Einfach (nur Gesamteindruck), Klassisch (Wuchs & Form, Schmuck, Beleuchtung, Spitze, Gesamteindruck) oder Mit Schnaps (zusätzlich „Schnaps des Hauses“)
 - **Bäume** mit Name, optional Baumart, Höhe, Beschreibung und einem **Foto**; die Reihenfolge lässt sich auch während des Abends ändern
 - **Einladen** per QR-Code, Link oder 6-stelligem Code
+- **Bäume unterwegs eintragen:** Die Runde startet auch ohne Bäume; der Organisator trägt sie vorher oder während der Runde direkt aus der Baumliste ein (Gäste sehen sie ohne Neuladen), bis die Runde beendet ist
 - **Bewerten** mit 1–5 Sternen („Auch schön!“ bis „Traumbaum“) und optionalem Lob; auf dem Handy wischt man zwischen den Bäumen
 - **Ergebnis** nach dem Ende: Podest „Schönster Baum“ mit Foto, **Sonderpreise** je Kriterium (z. B. „Hellster Glanz“), das Lob der Gäste ohne Namen und ein **Rückblick** mit dem eigenen Favoriten
 - **Ergebnis als Bild** zum Teilen, z. B. in WhatsApp

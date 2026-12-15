@@ -1,11 +1,14 @@
-import { StructureLockedError } from './structure'
+import { RoundFinishedError, StructureLockedError } from './structure'
 
 /** What the SQL functions raise when the round is no longer in setup (see supabase/migrations). */
 const STRUCTURE_LOCKED = 'structure_locked'
+/** add_tree on a finished round */
+const ROUND_FINISHED = 'round_finished'
 
 /** Turns a Supabase/PostgREST error into the exception the callers expect. */
 export function raise(error: { message: string }): never {
   if (error.message === STRUCTURE_LOCKED) throw new StructureLockedError()
+  if (error.message === ROUND_FINISHED) throw new RoundFinishedError()
   throw new Error(error.message)
 }
 

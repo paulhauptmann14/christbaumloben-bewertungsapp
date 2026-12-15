@@ -184,3 +184,10 @@ describe('photo', () => {
     expect(screen.getByRole('button', { name: 'Foto behalten' })).toBeInTheDocument()
   })
 })
+
+it('hides the add form once the round is finished and says why', () => {
+  render(<TreeManager code="ABC123" trees={[{ id: 't1', position: 1, name: 'Nordmann', description: null, species: null, heightCm: null }]} locked canAdd={false} />)
+  expect(screen.queryByRole('button', { name: 'Baum hinzufügen' })).not.toBeInTheDocument()
+  expect(screen.queryByLabelText('Foto')).not.toBeInTheDocument()
+  expect(screen.getByText('Die Runde ist beendet. Neue Bäume gehen nicht mehr.')).toBeInTheDocument()
+})
