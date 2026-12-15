@@ -16,7 +16,7 @@ test('PIN ist beim Erstellen sichtbar, danach sagt „Teilen“, was als Nächst
   await expect(page.getByText(/Merk dir den Code .* und deine PIN/)).toBeVisible()
   await page.getByRole('link', { name: 'Trag deine Bäume ein' }).click()
   await page.waitForURL(/\/admin\/trees$/)
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await page.getByRole('link', { name: 'Teilen', exact: true }).click()
   await expect(page.getByText('Wenn alle da sind: Runde starten.')).toBeVisible()
 })
@@ -34,7 +34,7 @@ test('alle Admin-Tabs sind bei 375 px sichtbar, ohne seitlich zu scrollen', asyn
 
 test('„Zurück in Vorbereitung“ fragt nach und Beenden nennt offene Gäste', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Anhalten')
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
 
   // A guest joins but hasn't rated yet

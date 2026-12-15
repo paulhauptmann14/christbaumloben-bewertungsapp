@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { addTrees, startRound, roundCode } from './helpers'
 
 test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht mehr', async ({ page }) => {
   // Create with "Einfach": a single criterion
   await page.goto('/new')
-  await page.getByLabel('Name der Runde').fill('System-Wechsel')
+  await page.getByLabel('Name der Runde').fill('E2E System-Wechsel')
   await page.getByText('Einfach', { exact: true }).click()
   await page.getByLabel('Deine Organisator-PIN').fill('1234')
   await page.getByRole('button', { name: 'Lob-Runde erstellen' }).click()
@@ -40,7 +40,7 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await expect(page.getByRole('button', { name: 'Ändern', exact: true })).toBeFocused()
 
   // Once the round runs, the system is shown but can't be changed
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
   await page.getByRole('link', { name: 'Bewertung', exact: true }).click()
   await expect(page.getByText('Bewertungssystem:')).toBeVisible()

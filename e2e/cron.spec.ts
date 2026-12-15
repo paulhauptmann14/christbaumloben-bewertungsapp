@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { E2E_CRON_SECRET } from './constants'
 
 // The route only talks to the server – one device is enough

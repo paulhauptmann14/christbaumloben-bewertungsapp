@@ -3,7 +3,7 @@ import { addTrees, createRound, joinAs, rateAll, startRound } from './helpers'
 
 test('Gäste sehen nach dem Speichern, dass es geklappt hat, und was danach kommt', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Gespeichert')
-  await addTrees(page, ['Riesling', 'Silvaner'])
+  await addTrees(page, ['Tannenglanz', 'Sternenwald'])
   await startRound(page)
 
   const guest = await newGuest()
@@ -13,7 +13,7 @@ test('Gäste sehen nach dem Speichern, dass es geklappt hat, und was danach komm
 
   await rateAll(guest, 4)
   await guest.getByRole('button', { name: 'Speichern & weiter' }).click()
-  await expect(guest.getByRole('heading', { name: 'Silvaner' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Sternenwald' })).toBeVisible()
   await expect(guest.getByRole('status').filter({ hasText: 'Baum #1 gespeichert.' })).toBeVisible()
   await expect(guest.getByText('1 / 2 bewertet')).toBeVisible()
 
@@ -25,7 +25,7 @@ test('Gäste sehen nach dem Speichern, dass es geklappt hat, und was danach komm
 
 test('Fehlende Sterne werden benannt, markiert und angesteuert', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Fehlt')
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
 
   const guest = await newGuest()
@@ -45,7 +45,7 @@ test('Fehlende Sterne werden benannt, markiert und angesteuert', async ({ page, 
 
 test('Ungespeicherte Sterne: erst der Hinweis, beim zweiten Tippen geht es weiter', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Ringleiste')
-  await addTrees(page, ['Riesling', 'Silvaner'])
+  await addTrees(page, ['Tannenglanz', 'Sternenwald'])
   await startRound(page)
 
   const guest = await newGuest()
@@ -54,20 +54,20 @@ test('Ungespeicherte Sterne: erst der Hinweis, beim zweiten Tippen geht es weite
   await guest.getByRole('radio', { name: '4 von 5 Sternen' }).first().click()
 
   // Ring strip on phones, tree list beside the page on laptops: either way a link to tree #2
-  const toSecond = guest.getByRole('link', { name: /Silvaner/ })
+  const toSecond = guest.getByRole('link', { name: /Sternenwald/ })
   await toSecond.click()
   await expect(guest.getByText('Speichere erst – sonst gehen deine Sterne verloren.')).toBeVisible()
-  await expect(guest.getByRole('heading', { name: 'Riesling' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
   expect(guest.url()).toMatch(new RegExp(`/runde/${code}/baum/1`))
 
   await toSecond.click()
   await guest.waitForURL(new RegExp(`/runde/${code}/baum/2`))
-  await expect(guest.getByRole('heading', { name: 'Silvaner' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Sternenwald' })).toBeVisible()
 })
 
 test('Gast, der mitten im Bewerten vom Ende überrascht wird, bekommt eine Erklärung', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Ende')
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
 
   const guest = await newGuest()

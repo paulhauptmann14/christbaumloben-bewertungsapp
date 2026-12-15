@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 test('footer links lead to Impressum and Datenschutz', async ({ page }) => {
   await page.goto('/')

@@ -16,7 +16,7 @@ test('Rückkehr-Link: Gast kommt auf neuem Gerät zurück, Sperren macht den alt
   newGuest,
 }) => {
   const code = await createRound(page, 'E2E Rückkehr')
-  await addTrees(page, ['Riesling', 'Silvaner'])
+  await addTrees(page, ['Tannenglanz', 'Sternenwald'])
   await startRound(page)
 
   // Anna joins on her phone and rates tree #1

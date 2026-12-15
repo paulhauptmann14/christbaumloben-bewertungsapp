@@ -15,9 +15,9 @@ async function expectFooterReachable(page: Page) {
 }
 
 test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page, newGuest }, testInfo) => {
-  const code = await createRound(page, 'E2E Bildabend')
+  const code = await createRound(page, 'E2E Bildrunde')
   const imageUrl = `/runde/${code}/ergebnis/image`
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
 
   // One guest rates the tree
@@ -33,7 +33,7 @@ test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page
   expect((await page.request.get(imageUrl)).status()).toBe(404)
   expect((await guest.request.get(imageUrl)).status()).toBe(404)
   await guest.goto(`/runde/${code}/ergebnis`)
-  await expect(guest.getByText('Riesling').first()).toBeVisible()
+  await expect(guest.getByText('Tannenglanz').first()).toBeVisible()
   await expect(guest.getByRole('button', { name: SHARE_OR_DOWNLOAD })).toHaveCount(0)
 
   // Host finishes
@@ -53,7 +53,7 @@ test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page
   expect(image.headers()['content-type']).toBe('image/png')
   // The browser may keep the image, but asks every time whether the ranking changed
   expect(image.headers()['cache-control']).toBe('private, no-cache')
-  expect(image.headers()['content-disposition']).toContain('filename="e2e-bildabend-ergebnis.png"')
+  expect(image.headers()['content-disposition']).toContain('filename="e2e-bildrunde-ergebnis.png"')
   const body = await image.body()
   expect(body.subarray(1, 4).toString('ascii')).toBe('PNG')
   expect(body.length).toBeGreaterThan(5_000)
@@ -71,12 +71,12 @@ test('Endergebnis lässt sich erst nach dem Ende als Bild teilen', async ({ page
     await page.goto(`/runde/${code}/ergebnis`)
     const download = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Bild herunterladen' }).click()
-    expect((await download).suggestedFilename()).toBe('e2e-bildabend-ergebnis.png')
+    expect((await download).suggestedFilename()).toBe('e2e-bildrunde-ergebnis.png')
   }
 })
 
 test('Viele Bäume: alle stehen auf mehreren Bildern', async ({ page }, testInfo) => {
-  const code = await createRound(page, 'E2E Bilderabend')
+  const code = await createRound(page, 'E2E Bilderrunde')
   const imageUrl = `/runde/${code}/ergebnis/image`
   // 25 trees need three images – the most links the bar ever had to make room for
   await addTrees(page, Array.from({ length: 25 }, (_, i) => `Baum ${i + 1}`))
@@ -106,7 +106,7 @@ test('Viele Bäume: alle stehen auf mehreren Bildern', async ({ page }, testInfo
   const second = await page.request.get(`${imageUrl}?bild=2`)
   expect(second.status()).toBe(200)
   expect(second.headers()['content-type']).toBe('image/png')
-  expect(second.headers()['content-disposition']).toContain('filename="e2e-bilderabend-ergebnis-2.png"')
+  expect(second.headers()['content-disposition']).toContain('filename="e2e-bilderrunde-ergebnis-2.png"')
   expect((await page.request.get(`${imageUrl}?bild=3`)).status()).toBe(200)
   expect((await page.request.get(`${imageUrl}?bild=4`)).status()).toBe(404)
 })

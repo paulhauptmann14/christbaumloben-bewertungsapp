@@ -22,8 +22,8 @@ test('komplette Runde', async ({ page, newGuest }) => {
   // Add trees
   await page.getByRole('link', { name: 'Bäume', exact: true }).click()
   for (const [name, description, species, height] of [
-    ['Riesling', 'Mineralisch & spritzig', 'nordmann', '220'],
-    ['Spätburgunder', '', '', ''],
+    ['Tannenglanz', 'Dicht gewachsen & duftend', 'nordmann', '220'],
+    ['Sternenwald', '', '', ''],
   ]) {
     await page.getByLabel('Name', { exact: true }).fill(name)
     await page.getByLabel('Baumart').selectOption(species)
@@ -33,7 +33,7 @@ test('komplette Runde', async ({ page, newGuest }) => {
     await expect(page.getByText(name, { exact: true })).toBeVisible()
   }
   // The host always sees species, height and description
-  await expect(page.getByText('Mineralisch & spritzig')).toBeVisible()
+  await expect(page.getByText('Dicht gewachsen & duftend')).toBeVisible()
   await expect(page.getByText('Nordmanntanne · 2,20 m')).toBeVisible()
 
   // Host rates along and starts right from their waiting page
@@ -48,13 +48,13 @@ test('komplette Runde', async ({ page, newGuest }) => {
   // Two guests rate – the admin area asks them for the PIN
   const anna = await newGuest()
   await joinAs(anna, code, 'Anna')
-  await expect(anna.getByText('Riesling').first()).toBeVisible()
-  await expect(anna.getByText(/Mineralisch/).first()).toBeVisible()
+  await expect(anna.getByText('Tannenglanz').first()).toBeVisible()
+  await expect(anna.getByText(/Dicht gewachsen/).first()).toBeVisible()
   await anna.getByRole('link', { name: 'Für Organisator' }).click()
   await expect(anna.getByLabel('PIN')).toBeVisible()
   await expect(anna.getByRole('link', { name: 'Bäume', exact: true })).toHaveCount(0)
   await anna.goto(`/runde/${code}`)
-  await rateTrees(anna, [5, 3], ['Pfirsich, sehr frisch'])
+  await rateTrees(anna, [5, 3], ['Duftet nach Wald, sehr frisch'])
 
   const ben = await newGuest()
   await joinAs(ben, code, 'Ben')
@@ -63,13 +63,13 @@ test('komplette Runde', async ({ page, newGuest }) => {
   // Live results with names
   await anna.goto(`/runde/${code}/ergebnis`)
   await expect(anna.getByText('4,5').first()).toBeVisible()
-  await expect(anna.getByText('Riesling').first()).toBeVisible()
+  await expect(anna.getByText('Tannenglanz').first()).toBeVisible()
   // Praise only at the end
   await table.reload()
   await expect(table.getByText('So weit sind wir')).toBeVisible()
   await expect(table.getByText('3 Gäste dabei')).toBeVisible()
   await expect(table.getByText('Anna')).toHaveCount(0)
-  await expect(anna.getByText('Pfirsich, sehr frisch')).toHaveCount(0)
+  await expect(anna.getByText('Duftet nach Wald, sehr frisch')).toHaveCount(0)
   // The review only exists once the round is finished
   await expect(anna.getByText('Dein Rückblick')).toHaveCount(0)
 
@@ -80,9 +80,9 @@ test('komplette Runde', async ({ page, newGuest }) => {
   await expect(page.getByRole('button', { name: 'Baum #1 löschen' })).toBeDisabled()
   await expect(page.getByText(/Umsortieren geht weiter, Löschen nur in der Vorbereitung/)).toBeVisible()
   await page.getByRole('button', { name: 'Baum #1 nach unten' }).click()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Spätburgunder' }).getByText('1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Sternenwald' }).getByText('1', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Baum #1 nach unten' }).click()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Riesling' }).getByText('1', { exact: true })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tannenglanz' }).getByText('1', { exact: true })).toBeVisible()
   // … and can get back to their trees at any time during the round
   await page.getByRole('link', { name: 'Zur Runde' }).click()
   await expect(page.getByRole('link', { name: /Baum #1/ }).first()).toBeVisible()
@@ -90,18 +90,18 @@ test('komplette Runde', async ({ page, newGuest }) => {
   await page.getByRole('button', { name: 'Runde beenden', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Beenden', exact: true }).click()
   await expect(page.getByText('Beendet', { exact: true }).first()).toBeVisible()
-  await expect(anna.getByText('Riesling').first()).toBeVisible({ timeout: 12_000 })
+  await expect(anna.getByText('Tannenglanz').first()).toBeVisible({ timeout: 12_000 })
   // The review ships no per-guest data: neither participant IDs nor the viewer's ID in the raw HTML
   const finishedHtml = await (await anna.request.get(`/runde/${code}/ergebnis`)).text()
   expect(finishedHtml).not.toContain('participantId')
   expect(finishedHtml).not.toContain('viewerId')
-  await expect(anna.getByText('Mineralisch & spritzig').first()).toBeVisible()
+  await expect(anna.getByText('Dicht gewachsen & duftend').first()).toBeVisible()
   // The table view reveals the podium on its own
-  await expect(table.getByText('Endergebnis')).toBeVisible({ timeout: 12_000 })
-  await expect(table.getByText('Riesling').first()).toBeVisible()
+  await expect(table.getByText('Schönster Baum')).toBeVisible({ timeout: 12_000 })
+  await expect(table.getByText('Tannenglanz').first()).toBeVisible()
   // … and the praise, without names
   const praise = anna.getByRole('region', { name: 'Lob' })
-  await expect(praise.getByText('„Pfirsich, sehr frisch“')).toBeVisible()
+  await expect(praise.getByText('„Duftet nach Wald, sehr frisch“')).toBeVisible()
   await expect(praise.getByText('Anna')).toHaveCount(0)
   await expect(anna.getByText('Endergebnis')).toBeVisible()
   // The review is folded: only the summary shows, a tap opens and closes it
@@ -110,7 +110,7 @@ test('komplette Runde', async ({ page, newGuest }) => {
   await expect(anna.getByText('Dein Favorit:')).not.toBeVisible()
   await review.click()
   await expect(anna.getByText('Dein Favorit:')).toBeVisible()
-  await expect(anna.getByRole('row').filter({ hasText: 'Riesling' })).toBeVisible()
+  await expect(anna.getByRole('row').filter({ hasText: 'Tannenglanz' })).toBeVisible()
   await review.click()
   await expect(anna.getByText('Dein Favorit:')).not.toBeVisible()
   // The host's results page in the admin area has no review
@@ -142,7 +142,7 @@ test('Gäste kommen auch per RSC-Anfrage nicht an die Admin-Daten', async ({ pag
 
 test('Organisator kommt vom Gäste-Gerät mit der PIN in die Verwaltung', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Zweitgerät')
-  await addTrees(page, ['Riesling'])
+  await addTrees(page, ['Tannenglanz'])
   await startRound(page)
 
   // The guest phone is in the middle of the round and knows the PIN
@@ -173,33 +173,33 @@ async function swipe(page: Page, fromX: number, toX: number) {
 
 test('Gäste wischen zwischen den Bäumen, ungespeicherte Sterne halten sie auf', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Wischen')
-  await addTrees(page, ['Riesling', 'Silvaner'])
+  await addTrees(page, ['Tannenglanz', 'Sternenwald'])
   await startRound(page)
 
   const guest = await newGuest()
   await joinAs(guest, code, 'Anna')
   await guest.goto(`/runde/${code}/baum/1`)
-  await expect(guest.getByRole('heading', { name: 'Riesling' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
 
   // Left: next tree – right: back again
   await swipe(guest, 320, 60)
   await guest.waitForURL(new RegExp(`/runde/${code}/baum/2`))
-  await expect(guest.getByRole('heading', { name: 'Silvaner' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Sternenwald' })).toBeVisible()
   await swipe(guest, 60, 320)
   await guest.waitForURL(new RegExp(`/runde/${code}/baum/1`))
-  await expect(guest.getByRole('heading', { name: 'Riesling' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
 
   // Unsaved stars: the swipe springs back and asks to save first
   await guest.getByRole('radio', { name: '4 von 5 Sternen' }).first().click()
   await swipe(guest, 320, 60)
   await expect(guest.getByText('Speichere erst – sonst gehen deine Sterne verloren.')).toBeVisible()
-  await expect(guest.getByRole('heading', { name: 'Riesling' })).toBeVisible()
+  await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
   expect(guest.url()).toMatch(new RegExp(`/runde/${code}/baum/1`))
 })
 
 test('Organisator entfernt Teilnehmer und löscht die Runde', async ({ page, newGuest }) => {
   const code = await createRound(page, 'E2E Aufräumen')
-  await addTrees(page, ['Silvaner'])
+  await addTrees(page, ['Sternenwald'])
 
   const guest = await newGuest()
   await guest.goto(`/runde/${code}`)
@@ -228,7 +228,7 @@ test('Organisator entfernt Teilnehmer und löscht die Runde', async ({ page, new
   await expect(page.getByRole('heading', { name: 'Runde nicht gefunden' })).toBeVisible()
 })
 
-test('Das Glas oben führt aus der Verwaltung zurück zur Startseite', async ({ page }) => {
+test('Der Stern oben führt aus der Verwaltung zurück zur Startseite', async ({ page }) => {
   await createRound(page, 'E2E Kopfzeile')
 
   // One site header, the admin area is the page's main content

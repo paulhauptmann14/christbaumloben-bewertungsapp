@@ -6,7 +6,10 @@ const PORT = 3100
 export default defineConfig({
   testDir: './e2e',
   timeout: 60_000,
+  // One worker: the tests run against the real Supabase project and clean up by name after each test
   workers: 1,
+  globalSetup: './e2e/global-teardown.ts',
+  globalTeardown: './e2e/global-teardown.ts',
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
@@ -19,7 +22,7 @@ export default defineConfig({
     { name: 'laptop', use: { ...devices['Desktop Chrome'], viewport: { width: 1366, height: 768 } } },
   ],
   webServer: {
-    command: `npm run db:migrate && npm run build && npm run start -- --port ${PORT}`,
+    command: `npm run build && npm run start -- --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: !process.env.CI,
     env: { CRON_SECRET: E2E_CRON_SECRET },
