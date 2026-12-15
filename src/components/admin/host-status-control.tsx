@@ -1,6 +1,6 @@
 import { StatusControl } from '@/components/admin/status-control'
 import { AutoRefresh } from '@/components/auto-refresh'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { countUnfinished } from '@/lib/runde/host-hints'
 import { listParticipantProgress } from '@/server/participants'
 import type { Round } from '@/server/rounds'
@@ -15,7 +15,7 @@ export async function HostStatusControl({
   round: Pick<Round, 'id' | 'code' | 'status'>
 }) {
   const openGuests =
-    round.status === 'active' ? countUnfinished(await listParticipantProgress(db, round.id)) : 0
+    round.status === 'active' ? countUnfinished(await listParticipantProgress(getSupabase(), round.id)) : 0
   return (
     <>
       {/* Keeps the number of unfinished guests in the finish dialog current */}

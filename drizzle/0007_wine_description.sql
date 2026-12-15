@@ -1,1 +1,0 @@
-ALTER TABLE "wine" ADD COLUMN "description" text;

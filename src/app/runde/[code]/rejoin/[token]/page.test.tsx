@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   }),
 }))
 vi.mock('../../actions', () => ({ rejoinAction: vi.fn() }))
-vi.mock('@/db/client', () => ({ db: {} }))
+vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ requireRound: vi.fn() }))
 vi.mock('@/lib/env', () => ({ getSessionSecret: () => 'secret' }))
 vi.mock('@/lib/auth/participant-session', () => ({ getCurrentParticipant: vi.fn() }))

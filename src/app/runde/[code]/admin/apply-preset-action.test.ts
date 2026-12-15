@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { applyPresetAction } from './actions'
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/db/client', () => ({ db: {} }))
+vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ getAdminRound: vi.fn() }))
 vi.mock('@/lib/auth/admin-session', () => ({ clearAdminCookie: vi.fn() }))
 vi.mock('@/lib/auth/participant-session', () => ({ clearParticipantCookie: vi.fn() }))

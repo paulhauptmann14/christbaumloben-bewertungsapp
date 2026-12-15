@@ -1,4 +1,4 @@
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { isAuthorizedCron } from '@/lib/auth/cron'
 import { purgeExpired } from '@/server/rounds'
 
@@ -10,7 +10,8 @@ export async function GET(request: Request) {
   if (!isAuthorizedCron(request.headers.get('authorization'), process.env.CRON_SECRET)) {
     return new Response('Unauthorized', { status: 401 })
   }
-  const deleted = await purgeExpired(db)
+  const { rounds, sessions } = await purgeExpired(getSupabase())
+  const deleted = { rounds, sessions }
   // Counts only – no codes or names in the logs
   console.info(`purge: ${deleted.rounds} rounds, ${deleted.sessions} sessions deleted`)
   return Response.json({ deleted })

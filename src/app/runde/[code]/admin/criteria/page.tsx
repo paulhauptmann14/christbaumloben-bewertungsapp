@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { CriteriaManager } from '@/components/admin/criteria-manager'
 import { RatingSystem } from '@/components/admin/rating-system'
 import { ScoringExplainer } from '@/components/scoring-explainer'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getAdminRound } from '@/lib/data'
 import { marginNote } from '@/components/styles'
 import { canEditStructure } from '@/lib/runde/rules'
@@ -14,8 +14,8 @@ export const metadata: Metadata = { title: 'Bewertung · Verwaltung' }
 export default async function CriteriaPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const round = await getAdminRound(code)
-  const criteria = await listCriteria(db, round.id)
-  const hasRatings = (await countRoundRatings(db, round.id)) > 0
+  const criteria = await listCriteria(getSupabase(), round.id)
+  const hasRatings = (await countRoundRatings(getSupabase(), round.id)) > 0
   return (
     <div className="grid grid-cols-1 gap-4">
       <RatingSystem

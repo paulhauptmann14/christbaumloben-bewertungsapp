@@ -16,7 +16,7 @@ import { IntroNote, RoundIntro } from '@/components/round-intro'
 import { RoundSplit } from '@/components/round-split'
 import { buttonVariants } from '@/components/ui/button'
 import { TreeList } from '@/components/tree-list'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { getRound, requireRound } from '@/lib/data'
@@ -109,7 +109,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
     )
   }
 
-  const items = await getTreeListItems(db, round, participant.id)
+  const items = await getTreeListItems(getSupabase(), round, participant.id)
   const savedPosition = parsePosition(saved)
   const doneCount = countDone(items)
   const next = items.find((i) => i.state !== 'done')

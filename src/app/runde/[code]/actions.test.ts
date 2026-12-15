@@ -18,7 +18,7 @@ vi.mock('next/navigation', () => ({
   }),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('@/db/client', () => ({ db: {} }))
+vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ requireRound: vi.fn() }))
 vi.mock('@/lib/auth/participant-session', () => ({ getCurrentParticipant: vi.fn(), setParticipantCookie: vi.fn() }))
 vi.mock('@/server/criteria', () => ({ listCriteria: vi.fn(async () => [{ id: 'c1', name: 'Geschmack', scaleMin: 1, scaleMax: 5 }]) }))

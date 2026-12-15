@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getRound } from '@/lib/data'
 import { rankingImage } from './ranking-image'
 import { rankingCards, rankingImageFilename, type RankingCard } from '@/lib/runde/ranking-card'
@@ -63,7 +63,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ code
   const page = Number(requested)
 
   // Whether the number is too large depends on the ranking
-  const [results, guestCount] = await Promise.all([loadResults(db, round.id), countParticipants(db, round.id)])
+  const [results, guestCount] = await Promise.all([loadResults(getSupabase(), round.id), countParticipants(getSupabase(), round.id)])
   const cards = rankingCards(results, round.scale, {
     roundName: round.name,
     guestCount,

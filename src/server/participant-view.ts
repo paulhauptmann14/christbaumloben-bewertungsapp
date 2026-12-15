@@ -1,4 +1,4 @@
-import type { Db } from '@/db/types'
+import type { Sb } from '@/db/supabase'
 import { treeTitle } from '@/lib/runde/display'
 import type { RingState } from '@/lib/runde/progress'
 import { getParticipantProgress } from './ratings'
@@ -16,13 +16,13 @@ export type TreeListItem = {
 }
 
 export async function getTreeListItems(
-  db: Db,
+  sb: Sb,
   round: Pick<Round, 'id' | 'code'>,
   participantId: string,
 ): Promise<TreeListItem[]> {
   const [treeRows, progress] = await Promise.all([
-    listTrees(db, round.id),
-    getParticipantProgress(db, round.id, participantId),
+    listTrees(sb, round.id),
+    getParticipantProgress(sb, round.id, participantId),
   ])
   return treeRows.map((tree) => {
     return {

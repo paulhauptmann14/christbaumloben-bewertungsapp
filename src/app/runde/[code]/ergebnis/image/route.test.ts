@@ -4,7 +4,7 @@ import { rankingImage } from './ranking-image'
 import { GET } from './route'
 import { loadResults } from '@/server/results-data'
 
-vi.mock('@/db/client', () => ({ db: {} }))
+vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ getRound: vi.fn() }))
 vi.mock('@/server/participants', () => ({ countParticipants: vi.fn(async () => 3) }))
 vi.mock('@/server/results-data', () => ({

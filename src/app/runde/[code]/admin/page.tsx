@@ -5,7 +5,7 @@ import { HostStatusControl } from '@/components/admin/host-status-control'
 import { CopyCodeButton } from '@/components/copy-code-button'
 import { JoinQr } from '@/components/join-qr'
 import { marginNote, textLink, textLinkFocus } from '@/components/styles'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { ADMIN_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { getJoinUrl } from '@/lib/base-url'
 import { getAdminRound } from '@/lib/data'
@@ -20,7 +20,7 @@ export default async function SharePage({ params }: { params: Promise<{ code: st
   const round = await getAdminRound(code)
   const url = await getJoinUrl(round.code)
   const svg = await joinQrSvg(url)
-  const treeCount = round.status === 'setup' ? await countTrees(db, round.id) : 0
+  const treeCount = round.status === 'setup' ? await countTrees(getSupabase(), round.id) : 0
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,360px)_1fr] lg:items-start lg:gap-12">

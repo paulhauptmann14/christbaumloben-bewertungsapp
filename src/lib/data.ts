@@ -1,12 +1,12 @@
 import 'server-only'
 import { notFound, redirect } from 'next/navigation'
 import { cache } from 'react'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { requireAdmin } from '@/lib/auth/admin-session'
 import { getRoundByCode, type Round } from '@/server/rounds'
 
 /** Once per request – layout and page share the lookup. */
-export const getRound = cache((code: string) => getRoundByCode(db, code))
+export const getRound = cache((code: string) => getRoundByCode(getSupabase(), code))
 
 /**
  * The round or a 404. With `canonicalPath` (a page, e.g. '/ergebnis'), a code typed in another

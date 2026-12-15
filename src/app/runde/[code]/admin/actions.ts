@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { clearAdminCookie } from '@/lib/auth/admin-session'
 import { clearParticipantCookie } from '@/lib/auth/participant-session'
 import type { ActionState } from '@/lib/action-state'
@@ -44,7 +44,7 @@ export async function updateSettingsAction(code: string, _prev: ActionState, fd:
   const raw = { name: formValue(fd, 'name'), description: formValue(fd, 'description') }
   const parsed = settingsSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  await updateRoundDetails(db, round.id, parsed.data)
+  await updateRoundDetails(getSupabase(), round.id, parsed.data)
   refresh(round.code)
   return { ok: true, message: 'Gespeichert.' }
 }
@@ -53,7 +53,7 @@ export async function setStatusAction(code: string, _prev: ActionState, fd: Form
   const round = await getAdminRound(code)
   const parsed = statusSchema.safeParse(fd.get('to'))
   if (!parsed.success) return { message: 'Unbekannter Status.' }
-  const result = await setRoundStatus(db, round.id, parsed.data)
+  const result = await setRoundStatus(getSupabase(), round.id, parsed.data)
   if (!result.ok) return { message: result.reason }
   refresh(round.code)
   return { ok: true }
@@ -71,7 +71,7 @@ export async function addTreeAction(code: string, _prev: ActionState, fd: FormDa
   const raw = treeRaw(fd)
   const parsed = treeInputSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  await addTree(db, round.id, parsed.data)
+  await addTree(getSupabase(), round.id, parsed.data)
   refresh(round.code)
   return { ok: true }
 }
@@ -87,7 +87,7 @@ export async function updateTreeAction(
   const raw = treeRaw(fd)
   const parsed = treeInputSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  await updateTree(db, round.id, treeId, parsed.data)
+  await updateTree(getSupabase(), round.id, treeId, parsed.data)
   refresh(round.code)
   return { ok: true }
 }
@@ -95,14 +95,14 @@ export async function updateTreeAction(
 export async function deleteTreeAction(code: string, treeId: string): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(treeId).success) return
-  await unlessLocked(() => deleteTree(db, round.id, treeId))
+  await unlessLocked(() => deleteTree(getSupabase(), round.id, treeId))
   refresh(round.code)
 }
 
 export async function moveTreeAction(code: string, treeId: string, direction: Direction): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(treeId).success || !directionSchema.safeParse(direction).success) return
-  await moveTree(db, round.id, treeId, direction)
+  await moveTree(getSupabase(), round.id, treeId, direction)
   refresh(round.code)
 }
 
@@ -112,7 +112,7 @@ export async function addCriterionAction(code: string, _prev: ActionState, fd: F
   const parsed = criterionNameSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
   try {
-    await addCriterion(db, round.id, parsed.data.name)
+    await addCriterion(getSupabase(), round.id, parsed.data.name)
   } catch (error) {
     if (error instanceof StructureLockedError) return { message: error.message, values: raw }
     throw error
@@ -132,7 +132,7 @@ export async function renameCriterionAction(
   const raw = { name: formValue(fd, 'name') }
   const parsed = criterionNameSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  await renameCriterion(db, round.id, criterionId, parsed.data.name)
+  await renameCriterion(getSupabase(), round.id, criterionId, parsed.data.name)
   refresh(round.code)
   return { ok: true }
 }
@@ -141,14 +141,14 @@ export async function deleteCriterionAction(code: string, criterionId: string): 
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(criterionId).success) return
   // The service refuses to delete the last criterion; the UI disables the button then anyway
-  await unlessLocked(() => deleteCriterion(db, round.id, criterionId))
+  await unlessLocked(() => deleteCriterion(getSupabase(), round.id, criterionId))
   refresh(round.code)
 }
 
 export async function moveCriterionAction(code: string, criterionId: string, direction: Direction): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(criterionId).success || !directionSchema.safeParse(direction).success) return
-  await unlessLocked(() => moveCriterion(db, round.id, criterionId, direction))
+  await unlessLocked(() => moveCriterion(getSupabase(), round.id, criterionId, direction))
   refresh(round.code)
 }
 
@@ -158,7 +158,7 @@ export async function applyPresetAction(code: string, _prev: ActionState, fd: Fo
   const parsed = z.enum(PRESET_KEYS).safeParse(fd.get('preset'))
   if (!parsed.success) return { message: 'Wähle ein Bewertungssystem aus.' }
   try {
-    const result = await applyPreset(db, round.id, parsed.data)
+    const result = await applyPreset(getSupabase(), round.id, parsed.data)
     if (!result.ok) return { message: result.reason }
   } catch (error) {
     if (error instanceof StructureLockedError) {
@@ -173,7 +173,7 @@ export async function applyPresetAction(code: string, _prev: ActionState, fd: Fo
 export async function removeParticipantAction(code: string, participantId: string): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(participantId).success) return
-  await removeParticipant(db, round.id, participantId)
+  await removeParticipant(getSupabase(), round.id, participantId)
   refresh(round.code)
 }
 
@@ -182,7 +182,7 @@ export async function lockRejoinLinkAction(code: string, participantId: unknown)
   const round = await getAdminRound(code)
   const id = idSchema.safeParse(participantId)
   if (!id.success) return
-  await lockRejoinLink(db, round.id, id.data)
+  await lockRejoinLink(getSupabase(), round.id, id.data)
   refresh(round.code)
 }
 
@@ -193,7 +193,7 @@ export async function deleteRoundAction(code: string, _prev: ActionState, fd: Fo
   if (normalizeCode(confirm) !== round.code) {
     return { fieldErrors: { confirm: ['Gib zur Bestätigung den Code der Runde ein.'] }, values: { confirm } }
   }
-  await deleteRound(db, round.id)
+  await deleteRound(getSupabase(), round.id)
   await clearAdminCookie(round.code)
   await clearParticipantCookie(round.code)
   // The home page confirms it once ("Runde gelöscht.")

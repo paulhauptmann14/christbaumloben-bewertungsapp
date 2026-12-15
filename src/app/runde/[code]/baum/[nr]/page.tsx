@@ -9,7 +9,7 @@ import { RoundSplit } from '@/components/round-split'
 import { GuardedLink, UnsavedGuardProvider } from '@/components/unsaved-guard'
 import { TreeList, TreeRingStrip } from '@/components/tree-list'
 import { TreeSwipe } from '@/components/tree-swipe'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { parsePosition } from '@/lib/search-params'
@@ -40,8 +40,8 @@ export default async function TreePage({ params, searchParams }: Props) {
   // Tree and criteria only need the round: load them alongside the session check, not after it
   const [participant, tree, criteria] = await Promise.all([
     getCurrentParticipant(round),
-    getTreeByPosition(db, round.id, position),
-    listCriteria(db, round.id),
+    getTreeByPosition(getSupabase(), round.id, position),
+    listCriteria(getSupabase(), round.id),
   ])
   if (!participant) redirect(`/runde/${round.code}`)
   // ?ended=1 lets the results page explain why the guest landed there
@@ -50,8 +50,8 @@ export default async function TreePage({ params, searchParams }: Props) {
   if (!tree) notFound()
 
   const [items, existing] = await Promise.all([
-    getTreeListItems(db, round, participant.id),
-    getRating(db, participant.id, tree.id),
+    getTreeListItems(getSupabase(), round, participant.id),
+    getRating(getSupabase(), participant.id, tree.id),
   ])
   const { title, facts, description } = treeTitle(tree)
   const savedPosition = parsePosition(saved)

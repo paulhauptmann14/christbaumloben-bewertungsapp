@@ -4,7 +4,7 @@ import { RejoinLink } from '@/components/admin/rejoin-link'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { GlassRing } from '@/components/glass-ring'
 import { marginNote } from '@/components/styles'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { signRejoinToken } from '@/lib/auth/rejoin-token'
 import { getJoinUrl } from '@/lib/base-url'
 import { getAdminRound } from '@/lib/data'
@@ -26,7 +26,7 @@ const LEGEND: { state: RingState; text: string }[] = [
 export default async function ParticipantsPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const round = await getAdminRound(code)
-  const people = await listParticipantProgress(db, round.id)
+  const people = await listParticipantProgress(getSupabase(), round.id)
 
   if (people.length === 0) {
     return (

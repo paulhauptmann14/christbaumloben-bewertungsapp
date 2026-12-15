@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { TableView } from '@/components/table-view'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getJoinUrl } from '@/lib/base-url'
 import { requireRound } from '@/lib/data'
 import { joinQrSvg } from '@/lib/qr'
@@ -18,8 +18,8 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   const joinUrl = await getJoinUrl(round.code)
   const [qrSvg, guests, results] = await Promise.all([
     joinQrSvg(joinUrl),
-    countParticipants(db, round.id),
-    loadResults(db, round.id),
+    countParticipants(getSupabase(), round.id),
+    loadResults(getSupabase(), round.id),
   ])
 
   return (

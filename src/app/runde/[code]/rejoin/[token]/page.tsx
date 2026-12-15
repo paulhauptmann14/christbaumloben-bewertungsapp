@@ -8,7 +8,7 @@ import { RejoinForm } from '@/components/rejoin-form'
 import { marginNote } from '@/components/styles'
 import { IntroNote, RoundIntro } from '@/components/round-intro'
 import { buttonVariants } from '@/components/ui/button'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { getSessionSecret } from '@/lib/env'
@@ -35,7 +35,7 @@ export default async function RejoinPage({ params }: Props) {
   if (round.status === 'finished') redirect(`/runde/${round.code}/ergebnis`)
 
   const [guest, current] = await Promise.all([
-    token.length <= LIMITS.rejoinLink ? findRejoinParticipant(db, round.id, token, getSessionSecret()) : null,
+    token.length <= LIMITS.rejoinLink ? findRejoinParticipant(getSupabase(), round.id, token, getSessionSecret()) : null,
     getCurrentParticipant(round),
   ])
 

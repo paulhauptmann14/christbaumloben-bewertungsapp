@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { setAdminCookie } from '@/lib/auth/admin-session'
 import type { ActionState } from '@/lib/action-state'
 import { createRoundSchema, formValue, invalid } from '@/lib/validation'
@@ -22,7 +22,7 @@ export async function createRoundAction(_prev: ActionState, formData: FormData):
       preset: raw.preset,
     })
   }
-  const round = await createRound(db, parsed.data)
+  const round = await createRound(getSupabase(), parsed.data)
   await setAdminCookie(round.code, round.id)
   redirect(`/runde/${round.code}/admin`)
 }

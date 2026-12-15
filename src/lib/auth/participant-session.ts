@@ -1,6 +1,6 @@
 import 'server-only'
 import { cookies } from 'next/headers'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getParticipantBySessionToken } from '@/server/participants'
 
 const cookieName = (code: string) => `cb_p_${code}`
@@ -19,7 +19,7 @@ export async function setParticipantCookie(code: string, token: string, expiresA
 export async function getCurrentParticipant(round: { id: string; code: string }) {
   const token = (await cookies()).get(cookieName(round.code))?.value
   if (!token) return null
-  return getParticipantBySessionToken(db, round.id, token)
+  return getParticipantBySessionToken(getSupabase(), round.id, token)
 }
 
 export async function clearParticipantCookie(code: string): Promise<void> {

@@ -1,1 +1,0 @@
-ALTER TABLE "tasting" ADD COLUMN "description" text;

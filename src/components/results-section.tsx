@@ -1,5 +1,5 @@
 import { ResultsView } from '@/components/results-view'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { computeReview } from '@/lib/runde/review'
 import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
 import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
@@ -22,9 +22,9 @@ export async function ResultsSection({
     return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald die Runde läuft.</p>
   }
   const [{ input, results }, praise] = await Promise.all([
-    loadResultsWithInput(db, round.id),
+    loadResultsWithInput(getSupabase(), round.id),
     // Praise aren't loaded at all before the end
-    canSeePraise(round.status) ? listTreePraise(db, round.id) : undefined,
+    canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
   ])
   const review = round.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
   return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} />

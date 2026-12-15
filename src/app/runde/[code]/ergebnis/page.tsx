@@ -15,7 +15,7 @@ import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { rankingImageCount } from '@/lib/runde/ranking-card'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { countTrees } from '@/server/trees'
 import { cn } from '@/lib/utils'
 
@@ -31,7 +31,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
   const [admin, participant, treeCount] = await Promise.all([
     isAdmin(round),
     getCurrentParticipant(round),
-    round.status === 'finished' ? countTrees(db, round.id) : 0,
+    round.status === 'finished' ? countTrees(getSupabase(), round.id) : 0,
   ])
   const imageCount = rankingImageCount(treeCount)
 

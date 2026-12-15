@@ -1,123 +1,93 @@
-import { and, asc, eq, max } from 'drizzle-orm'
-import type { Db } from '@/db/types'
-import { rounds, trees } from '@/db/schema'
-import { moveInOrder } from '@/lib/runde/order'
-import type { RoundStatus } from '@/lib/runde/rules'
+import type { Sb } from '@/db/supabase'
+import type { Database } from '@/db/database.types'
 import type { Direction, TreeInput } from '@/lib/validation'
-import { scoped } from './scoped'
-import { assertStructureEditable } from './structure'
+import { check, countOf, unwrap, unwrapRequired } from './errors'
 
-export type Tree = typeof trees.$inferSelect
+type TreeRow = Database['public']['Tables']['tree']['Row']
+
+export type Tree = {
+  id: string
+  roundId: string
+  position: number
+  name: string
+  species: TreeRow['species']
+  heightCm: number | null
+  description: string | null
+  photoPath: string | null
+}
 
 export type TreeFields = TreeInput
 
-export async function listTrees(db: Db, roundId: string): Promise<Tree[]> {
-  return db.select().from(trees).where(eq(trees.roundId, roundId)).orderBy(asc(trees.position))
+export const toTree = (row: TreeRow): Tree => ({
+  id: row.id,
+  roundId: row.round_id,
+  position: row.position,
+  name: row.name,
+  species: row.species,
+  heightCm: row.height_cm,
+  description: row.description,
+  photoPath: row.photo_path,
+})
+
+export async function listTrees(sb: Sb, roundId: string): Promise<Tree[]> {
+  const rows = unwrapRequired(await sb.from('tree').select('*').eq('round_id', roundId).order('position', { ascending: true }))
+  return rows.map(toTree)
 }
 
-export async function countTrees(db: Db, roundId: string): Promise<number> {
-  return db.$count(trees, eq(trees.roundId, roundId))
+export async function countTrees(sb: Sb, roundId: string): Promise<number> {
+  return countOf(await sb.from('tree').select('id', { count: 'exact', head: true }).eq('round_id', roundId))
 }
 
-export async function getTreeByPosition(db: Db, roundId: string, position: number): Promise<Tree | null> {
-  const [tree] = await db
-    .select()
-    .from(trees)
-    .where(and(eq(trees.roundId, roundId), eq(trees.position, position)))
-  return tree ?? null
+export async function getTreeByPosition(sb: Sb, roundId: string, position: number): Promise<Tree | null> {
+  const row = unwrap(await sb.from('tree').select('*').eq('round_id', roundId).eq('position', position).maybeSingle())
+  return row ? toTree(row) : null
 }
 
-export async function getTreeById(db: Db, roundId: string, treeId: string): Promise<Tree | null> {
-  const [tree] = await db
-    .select()
-    .from(trees)
-    .where(scoped(trees, roundId, treeId))
-  return tree ?? null
+export async function getTreeById(sb: Sb, roundId: string, treeId: string): Promise<Tree | null> {
+  const row = unwrap(await sb.from('tree').select('*').eq('id', treeId).eq('round_id', roundId).maybeSingle())
+  return row ? toTree(row) : null
 }
 
-/**
- * Locks the round row until the transaction ends, so addTree, deleteTree and moveTree of one
- * round run one after another (they all renumber or append positions). Uses FOR NO KEY UPDATE so guests
- * joining (FK inserts, FOR KEY SHARE) are not blocked. Returns the status, or null if unknown.
- */
-async function lockRound(tx: Db, roundId: string): Promise<RoundStatus | null> {
-  const [row] = await tx
-    .select({ status: rounds.status })
-    .from(rounds)
-    .where(eq(rounds.id, roundId))
-    .for('no key update')
-  return row?.status ?? null
+/** Appended as the last number, in any status (add_tree serializes with the other tree changes of the round). */
+export async function addTree(sb: Sb, roundId: string, input: TreeFields): Promise<Tree> {
+  return toTree(
+    unwrapRequired(
+      await sb.rpc('add_tree', {
+        p_round_id: roundId,
+        p_fields: {
+          name: input.name,
+          species: input.species,
+          heightCm: input.heightCm,
+          description: input.description,
+        },
+      }),
+    ),
+  )
 }
 
-export async function addTree(db: Db, roundId: string, input: TreeFields): Promise<Tree> {
-  return db.transaction(async (tx) => {
-    await lockRound(tx, roundId)
-    const [{ last }] = await tx
-      .select({ last: max(trees.position) })
-      .from(trees)
-      .where(eq(trees.roundId, roundId))
-    const [tree] = await tx
-      .insert(trees)
-      .values({ roundId, position: (last ?? 0) + 1, ...input })
-      .returning()
-    return tree
-  })
+export async function updateTree(sb: Sb, roundId: string, treeId: string, input: TreeFields): Promise<void> {
+  check(
+    await sb
+      .from('tree')
+      .update({ name: input.name, species: input.species, height_cm: input.heightCm, description: input.description })
+      .eq('id', treeId)
+      .eq('round_id', roundId),
+  )
 }
 
-export async function updateTree(db: Db, roundId: string, treeId: string, input: TreeFields): Promise<void> {
-  await db
-    .update(trees)
-    .set(input)
-    .where(scoped(trees, roundId, treeId))
-}
-
-/**
- * Assigns positions 1..n in the given order. Goes through negative intermediate values
- * so UNIQUE(round_id, position) is never violated in between.
- */
-async function renumber(tx: Db, orderedIds: string[]): Promise<void> {
-  for (const [i, id] of orderedIds.entries()) {
-    await tx.update(trees).set({ position: -(i + 1) }).where(eq(trees.id, id))
-  }
-  for (const [i, id] of orderedIds.entries()) {
-    await tx.update(trees).set({ position: i + 1 }).where(eq(trees.id, id))
-  }
-}
-
-async function orderedIds(tx: Db, roundId: string, lockRows = false): Promise<string[]> {
-  const query = tx
-    .select({ id: trees.id })
-    .from(trees)
-    .where(eq(trees.roundId, roundId))
-    .orderBy(asc(trees.position))
-  const rows = await (lockRows ? query.for('update') : query)
-  return rows.map((r) => r.id)
-}
-
-export async function deleteTree(db: Db, roundId: string, treeId: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    await lockRound(tx, roundId)
-    await assertStructureEditable(tx, roundId)
-    const deleted = await tx
-      .delete(trees)
-      .where(scoped(trees, roundId, treeId))
-      .returning({ id: trees.id })
-    if (deleted.length === 0) return
-    await renumber(tx, await orderedIds(tx, roundId))
-  })
+/** Setup only (StructureLockedError otherwise); the remaining trees are renumbered 1..n. */
+export async function deleteTree(sb: Sb, roundId: string, treeId: string): Promise<void> {
+  // The SQL function also returns the photo path for removal from Storage (not wired up yet)
+  unwrap(await sb.rpc('delete_tree', { p_round_id: roundId, p_tree_id: treeId }))
 }
 
 export async function moveTree(
-  db: Db,
+  sb: Sb,
   roundId: string,
   treeId: string,
   direction: Direction,
 ): Promise<void> {
   // Allowed in every phase: trees are often poured in a different order than planned.
   // Ratings belong to the tree id, so they move along with it.
-  await db.transaction(async (tx) => {
-    await lockRound(tx, roundId)
-    const ids = moveInOrder(await orderedIds(tx, roundId), treeId, direction)
-    if (ids) await renumber(tx, ids)
-  })
+  unwrap(await sb.rpc('move_tree', { p_round_id: roundId, p_tree_id: treeId, p_direction: direction }))
 }

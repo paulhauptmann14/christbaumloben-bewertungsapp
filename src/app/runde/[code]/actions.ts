@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
-import { db } from '@/db/client'
+import { getSupabase } from '@/db/supabase'
 import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
 import type { ActionState } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
@@ -26,7 +26,7 @@ export async function joinAction(code: string, _prev: ActionState, formData: For
   const parsed = joinSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
 
-  const { token, expiresAt } = await joinRound(db, round.id, parsed.data.name)
+  const { token, expiresAt } = await joinRound(getSupabase(), round.id, parsed.data.name)
   await setParticipantCookie(round.code, token, expiresAt)
   refresh(round.code)
   redirect(`/runde/${round.code}`)
@@ -44,7 +44,7 @@ export async function rejoinAction(code: string, link: unknown): Promise<ActionS
   if (round.status === 'finished') redirect(`/runde/${round.code}/ergebnis`)
 
   const parsed = rejoinLinkSchema.safeParse(link)
-  const rejoined = parsed.success ? await rejoinRound(db, round.id, parsed.data, getSessionSecret()) : null
+  const rejoined = parsed.success ? await rejoinRound(getSupabase(), round.id, parsed.data, getSessionSecret()) : null
   if (!rejoined) return { message: 'Dieser Link gilt nicht mehr. Frag den Organisator nach einem neuen.' }
 
   await setParticipantCookie(round.code, rejoined.token, rejoined.expiresAt)
@@ -64,6 +64,8 @@ function ratingRefused(code: string, reason: RefusedReason, shown: number | null
       return { message: 'Der Organisator hat kurz angehalten. Deine Sterne stehen noch hier – speicher gleich nochmal.' }
     case 'tree_gone':
       return { message: 'Diesen Baum gibt es nicht mehr.' }
+    case 'incomplete':
+      return { message: 'Gib für jedes Kriterium Sterne.' }
     case 'moved': {
       // The host reordered while this page was open: the glass in front of the guest is now
       // another tree. Don't guess where the stars belong – ask for a reload instead.
@@ -95,8 +97,8 @@ export async function saveRatingAction(
   const lookup = canRate(round.status) && validId && shown.success
   const [participant, tree, criteria] = await Promise.all([
     getCurrentParticipant(round),
-    lookup ? getTreeById(db, round.id, treeId) : null,
-    lookup ? listCriteria(db, round.id) : [],
+    lookup ? getTreeById(getSupabase(), round.id, treeId) : null,
+    lookup ? listCriteria(getSupabase(), round.id) : [],
   ])
   if (!participant) redirect(`/runde/${round.code}`)
   // Early answers from the lookup; the transaction in saveGuestRating has the last word
@@ -113,7 +115,7 @@ export async function saveRatingAction(
   const parsed = parseRatingForm(formData, criteria)
   if (!parsed.ok) return { fieldErrors: parsed.fieldErrors, message: parsed.message }
 
-  const saved = await saveGuestRating(db, {
+  const saved = await saveGuestRating(getSupabase(), {
     roundId: round.id,
     participantId: participant.id,
     treeId,

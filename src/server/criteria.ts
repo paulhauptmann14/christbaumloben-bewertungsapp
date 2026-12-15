@@ -1,123 +1,98 @@
-import { asc, count, eq, max } from 'drizzle-orm'
-import type { Db } from '@/db/types'
-import { participants, ratingCriteria, ratings, rounds } from '@/db/schema'
-import { moveInOrder } from '@/lib/runde/order'
+import type { Sb } from '@/db/supabase'
+import type { Database, Json } from '@/db/database.types'
 import { PRESETS, type PresetKey } from '@/lib/runde/presets'
-import { canEditStructure } from '@/lib/runde/rules'
 import type { Direction } from '@/lib/validation'
-import { scoped } from './scoped'
-import { StructureLockedError, assertStructureEditable } from './structure'
+import { check, countOf, raise, unwrap, unwrapRequired } from './errors'
 
-export type Criterion = typeof ratingCriteria.$inferSelect
+type CriterionRow = Database['public']['Tables']['rating_criteria']['Row']
 
-export async function listCriteria(db: Db, roundId: string): Promise<Criterion[]> {
-  return db
-    .select()
-    .from(ratingCriteria)
-    .where(eq(ratingCriteria.roundId, roundId))
-    .orderBy(asc(ratingCriteria.position))
+export type Criterion = {
+  id: string
+  roundId: string
+  name: string
+  /** Stars are fixed 1–5 since the Christbaumloben; the columns are gone, the values stay for the callers */
+  scaleMin: number
+  scaleMax: number
+  weight: number
+  position: number
 }
 
-export async function countCriteria(db: Db, roundId: string): Promise<number> {
-  return db.$count(ratingCriteria, eq(ratingCriteria.roundId, roundId))
+export const toCriterion = (row: CriterionRow): Criterion => ({
+  id: row.id,
+  roundId: row.round_id,
+  name: row.name,
+  scaleMin: 1,
+  scaleMax: 5,
+  weight: row.weight,
+  position: row.position,
+})
+
+export async function listCriteria(sb: Sb, roundId: string): Promise<Criterion[]> {
+  const rows = unwrapRequired(
+    await sb.from('rating_criteria').select('*').eq('round_id', roundId).order('position', { ascending: true }),
+  )
+  return rows.map(toCriterion)
 }
 
-/** The criteria rows of a preset for one round (names, weights, positions 1..n). */
-export const presetCriteriaRows = (roundId: string, preset: PresetKey) =>
-  PRESETS[preset].criteria.map(({ name, weight }, i) => ({ roundId, name, weight, position: i + 1 }))
+export async function countCriteria(sb: Sb, roundId: string): Promise<number> {
+  return countOf(await sb.from('rating_criteria').select('id', { count: 'exact', head: true }).eq('round_id', roundId))
+}
 
-export async function countRoundRatings(db: Db, roundId: string): Promise<number> {
-  const [row] = await db
-    .select({ n: count() })
-    .from(ratings)
-    .innerJoin(participants, eq(ratings.participantId, participants.id))
-    .where(eq(participants.roundId, roundId))
-  return row.n
+/** A preset's criteria as the JSON the SQL functions take (names and weights; positions follow the order). */
+export const presetCriteriaJson = (preset: PresetKey): Json =>
+  PRESETS[preset].criteria.map(({ name, weight }) => ({ name, weight }))
+
+/** Ratings of all guests of the round – while there are any, the rating system can't be switched. */
+export async function countRoundRatings(sb: Sb, roundId: string): Promise<number> {
+  return countOf(
+    await sb
+      .from('rating')
+      .select('id, participant!inner(round_id)', { count: 'exact', head: true })
+      .eq('participant.round_id', roundId),
+  )
 }
 
 /**
- * Switches the rating system: sets the scale and replaces ALL criteria with the preset's.
- * Setup only (StructureLockedError otherwise) and only while nobody has rated – replacing the
- * criteria would delete rating values via cascade. Check and change share one transaction
- * with the round row locked, so a concurrent status change or guest rating (saveGuestRating,
- * FOR SHARE) is serialized with it.
+ * Switches the rating system: replaces ALL criteria with the preset's (stars are fixed 1–5, so there is no
+ * scale to set). Setup only (StructureLockedError otherwise) and only while nobody has rated – replacing
+ * the criteria would delete rating values via cascade. Check and change run in one SQL function with the
+ * round row locked.
  */
 export async function applyPreset(
-  db: Db,
+  sb: Sb,
   roundId: string,
   preset: PresetKey,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  return db.transaction(async (tx) => {
-    const [round] = await tx
-      .select({ status: rounds.status })
-      .from(rounds)
-      .where(eq(rounds.id, roundId))
-      .for('update')
-    if (!round || !canEditStructure(round.status)) throw new StructureLockedError()
-    if ((await countRoundRatings(tx, roundId)) > 0) {
-      return {
-        ok: false,
-        reason: 'Es gibt schon Bewertungen. Das Bewertungssystem lässt sich nur ändern, solange noch niemand bewertet hat.',
-      } as const
-    }
-    await tx.update(rounds).set({ scale: PRESETS[preset].scale }).where(eq(rounds.id, roundId))
-    await tx.delete(ratingCriteria).where(eq(ratingCriteria.roundId, roundId))
-    await tx.insert(ratingCriteria).values(presetCriteriaRows(roundId, preset))
-    return { ok: true } as const
-  })
+  const { data, error } = await sb.rpc('apply_preset', { p_round_id: roundId, p_criteria: presetCriteriaJson(preset) })
+  if (error) raise(error)
+  const result = data as { ok: true } | { ok: false; reason: string }
+  return result.ok ? { ok: true } : { ok: false, reason: result.reason }
 }
 
-export async function addCriterion(db: Db, roundId: string, name: string): Promise<Criterion> {
-  return db.transaction(async (tx) => {
-    await assertStructureEditable(tx, roundId)
-    const [{ last }] = await tx
-      .select({ last: max(ratingCriteria.position) })
-      .from(ratingCriteria)
-      .where(eq(ratingCriteria.roundId, roundId))
-    const [criterion] = await tx
-      .insert(ratingCriteria)
-      .values({ roundId, name, position: (last ?? 0) + 1 })
-      .returning()
-    return criterion
-  })
+export async function addCriterion(sb: Sb, roundId: string, name: string): Promise<Criterion> {
+  return toCriterion(unwrapRequired(await sb.rpc('add_criterion', { p_round_id: roundId, p_name: name })))
 }
 
-export async function renameCriterion(db: Db, roundId: string, criterionId: string, name: string) {
-  await db.update(ratingCriteria).set({ name }).where(scoped(ratingCriteria, roundId, criterionId))
-}
-
-async function renumber(tx: Db, orderedIds: string[]) {
-  for (const [i, id] of orderedIds.entries()) {
-    await tx.update(ratingCriteria).set({ position: i + 1 }).where(eq(ratingCriteria.id, id))
-  }
+export async function renameCriterion(sb: Sb, roundId: string, criterionId: string, name: string) {
+  check(await sb.from('rating_criteria').update({ name }).eq('id', criterionId).eq('round_id', roundId))
 }
 
 export async function deleteCriterion(
-  db: Db,
+  sb: Sb,
   roundId: string,
   criterionId: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  return db.transaction(async (tx) => {
-    await assertStructureEditable(tx, roundId)
-    const ids = (await listCriteria(tx, roundId)).map((c) => c.id)
-    if (!ids.includes(criterionId)) return { ok: true } as const
-    if (ids.length === 1) return { ok: false, reason: 'Mindestens ein Kriterium wird gebraucht.' } as const
-    // rating_value rows go away via ON DELETE CASCADE
-    await tx.delete(ratingCriteria).where(scoped(ratingCriteria, roundId, criterionId))
-    await renumber(tx, ids.filter((id) => id !== criterionId))
-    return { ok: true } as const
-  })
+  const { data, error } = await sb.rpc('delete_criterion', { p_round_id: roundId, p_criterion_id: criterionId })
+  if (error) raise(error)
+  const result = data as { ok: true } | { ok: false; reason: string }
+  return result.ok ? { ok: true } : { ok: false, reason: result.reason }
 }
 
 export async function moveCriterion(
-  db: Db,
+  sb: Sb,
   roundId: string,
   criterionId: string,
   direction: Direction,
 ): Promise<void> {
-  await db.transaction(async (tx) => {
-    await assertStructureEditable(tx, roundId)
-    const ids = moveInOrder((await listCriteria(tx, roundId)).map((c) => c.id), criterionId, direction)
-    if (ids) await renumber(tx, ids)
-  })
+  unwrap(await sb.rpc('move_criterion', { p_round_id: roundId, p_criterion_id: criterionId, p_direction: direction }))
 }

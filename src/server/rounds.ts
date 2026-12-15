@@ -1,55 +1,79 @@
-import { eq, lt, lte } from 'drizzle-orm'
-import type { Db } from '@/db/types'
-import { ratingCriteria, sessions, rounds } from '@/db/schema'
+import type { Sb } from '@/db/supabase'
+import type { Database } from '@/db/database.types'
 import { generateCode, normalizeCode } from '@/lib/runde/code'
-import { PRESETS, type PresetKey } from '@/lib/runde/presets'
+import type { PresetKey, Scale } from '@/lib/runde/presets'
 import { hashPin, verifyPin } from '@/lib/auth/pin'
-import { lockMinutes } from '@/lib/auth/pin-lockout'
-import { isExpired, retentionCutoff } from '@/lib/runde/retention'
-import { canTransition, type RoundStatus } from '@/lib/runde/rules'
-import { countCriteria, presetCriteriaRows } from './criteria'
-import { countTrees } from './trees'
+import { isExpired } from '@/lib/runde/retention'
+import type { RoundStatus } from '@/lib/runde/rules'
+import { presetCriteriaJson } from './criteria'
+import { check, raise, unwrap } from './errors'
 
-export type Round = typeof rounds.$inferSelect
+type RoundRow = Database['public']['Tables']['round']['Row']
+
+export type Round = {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  status: RoundStatus
+  /** Stars are fixed 1–5 since the Christbaumloben; the column is gone, the value stays for the callers */
+  scale: Scale
+  adminPinHash: string
+  pinFailedAttempts: number
+  pinLockedUntil: Date | null
+  pinLockCount: number
+  createdAt: Date
+}
+
+export const toRound = (row: RoundRow): Round => ({
+  id: row.id,
+  code: row.code,
+  name: row.name,
+  description: row.description,
+  status: row.status,
+  scale: 'five',
+  adminPinHash: row.admin_pin_hash,
+  pinFailedAttempts: row.pin_failed_attempts,
+  pinLockedUntil: row.pin_locked_until ? new Date(row.pin_locked_until) : null,
+  pinLockCount: row.pin_lock_count,
+  createdAt: new Date(row.created_at),
+})
 
 export const MAX_PIN_ATTEMPTS = 5
 const CODE_ATTEMPTS = 5
 
 export async function createRound(
-  db: Db,
+  sb: Sb,
   input: { name: string; description?: string | null; preset: PresetKey; pin: string },
 ): Promise<Round> {
   const adminPinHash = await hashPin(input.pin)
-  await purgeExpired(db)
-  return db.transaction(async (tx) => {
-    for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
-      const [round] = await tx
-        .insert(rounds)
-        .values({
-          code: generateCode(),
-          name: input.name,
-          description: input.description ?? null,
-          scale: PRESETS[input.preset].scale,
-          adminPinHash,
-        })
-        .onConflictDoNothing({ target: rounds.code })
-        .returning()
-      if (!round) continue
-      await tx.insert(ratingCriteria).values(presetCriteriaRows(round.id, input.preset))
-      return round
-    }
-    throw new Error('Could not generate a unique round code')
-  })
+  await purgeExpired(sb)
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    const row = unwrap(
+      await sb.rpc('create_round', {
+        p_code: generateCode(),
+        p_name: input.name,
+        // The generated type has no null; the function takes it (description is optional)
+        p_description: (input.description ?? null) as string,
+        p_pin_hash: adminPinHash,
+        p_criteria: presetCriteriaJson(input.preset),
+      }),
+    )
+    // A code collision arrives as null or as an object with only null columns
+    if (row?.id) return toRound(row)
+  }
+  throw new Error('Could not generate a unique round code')
 }
 
-export async function getRoundByCode(db: Db, code: string): Promise<Round | null> {
+export async function getRoundByCode(sb: Sb, code: string): Promise<Round | null> {
   const normalized = normalizeCode(code)
   if (!normalized) return null
-  const [round] = await db.select().from(rounds).where(eq(rounds.code, normalized))
-  if (!round) return null
+  const row = unwrap(await sb.from('round').select('*').eq('code', normalized).maybeSingle())
+  if (!row) return null
+  const round = toRound(row)
   // Past the retention period it's gone – even if no cleanup has run yet
   if (isExpired(round.createdAt)) {
-    await db.delete(rounds).where(eq(rounds.id, round.id))
+    check(await sb.from('round').delete().eq('id', round.id))
     return null
   }
   return round
@@ -58,18 +82,17 @@ export async function getRoundByCode(db: Db, code: string): Promise<Round | null
 /**
  * Deletes rounds past the retention period (trees, guests, sessions, ratings follow via cascade)
  * and expired guest sessions. Runs daily via the cron route (/api/cron/purge) and, as a fallback
- * without a scheduler (e.g. Docker), whenever a round is created.
+ * without a scheduler, whenever a round is created. `photoPaths` are the photos of the deleted
+ * rounds' trees, for removal from Storage (not wired up yet).
  */
-export async function purgeExpired(db: Db, now: Date = new Date()): Promise<{ rounds: number; sessions: number }> {
-  const deletedRounds = await db
-    .delete(rounds)
-    .where(lte(rounds.createdAt, retentionCutoff(now)))
-    .returning({ id: rounds.id })
-  const deletedSessions = await db
-    .delete(sessions)
-    .where(lt(sessions.expiresAt, now))
-    .returning({ id: sessions.id })
-  return { rounds: deletedRounds.length, sessions: deletedSessions.length }
+export async function purgeExpired(
+  sb: Sb,
+  now: Date = new Date(),
+): Promise<{ rounds: number; sessions: number; photoPaths: string[] }> {
+  const { data, error } = await sb.rpc('purge_expired', { p_now: now.toISOString() })
+  if (error) raise(error)
+  const result = data as { rounds: number; sessions: number; photoPaths: string[] }
+  return { rounds: result.rounds, sessions: result.sessions, photoPaths: result.photoPaths }
 }
 
 type AdminLoginResult =
@@ -82,60 +105,35 @@ type PinClaim =
   | { claimed: true; locksUntil: Date | null }
 
 /**
- * Takes one of the MAX_PIN_ATTEMPTS checks of the current lock window. The row lock queues parallel
- * requests, so at most MAX_PIN_ATTEMPTS PINs are ever checked per window. The attempt that takes the
- * last check sets the lock right away – before its PIN is checked; a correct PIN lifts it again.
- * FOR NO KEY UPDATE: guests joining or rating (FK checks) are not blocked.
+ * Takes one of the MAX_PIN_ATTEMPTS checks of the current lock window (claim_pin_attempt: row lock, so at
+ * most MAX_PIN_ATTEMPTS PINs are ever checked per window). The attempt that takes the last check sets the
+ * lock right away – before its PIN is checked; a correct PIN lifts it again (reset_pin_attempts).
  */
-export async function claimPinAttempt(db: Db, roundId: string, now: Date): Promise<PinClaim | null> {
-  return db.transaction(async (tx) => {
-    const byId = eq(rounds.id, roundId)
-    const [row] = await tx
-      .select({
-        attempts: rounds.pinFailedAttempts,
-        lockedUntil: rounds.pinLockedUntil,
-        lockCount: rounds.pinLockCount,
-      })
-      .from(rounds)
-      .where(byId)
-      .for('no key update')
-    if (!row) return null
-    if (row.lockedUntil && row.lockedUntil > now) return { claimed: false, lockedUntil: row.lockedUntil }
-
-    const attempts = row.attempts + 1
-    if (attempts < MAX_PIN_ATTEMPTS) {
-      await tx.update(rounds).set({ pinFailedAttempts: attempts }).where(byId)
-      return { claimed: true, locksUntil: null }
-    }
-    const lockCount = row.lockCount + 1
-    const locksUntil = new Date(now.getTime() + lockMinutes(lockCount) * 60_000)
-    await tx
-      .update(rounds)
-      .set({ pinFailedAttempts: 0, pinLockCount: lockCount, pinLockedUntil: locksUntil })
-      .where(byId)
-    return { claimed: true, locksUntil }
-  })
+export async function claimPinAttempt(sb: Sb, roundId: string, now: Date): Promise<PinClaim | null> {
+  const { data, error } = await sb.rpc('claim_pin_attempt', { p_round_id: roundId, p_now: now.toISOString() })
+  if (error) raise(error)
+  if (data === null) return null
+  const claim = data as { claimed: boolean; lockedUntil?: string; locksUntil?: string | null }
+  if (!claim.claimed) return { claimed: false, lockedUntil: new Date(claim.lockedUntil!) }
+  return { claimed: true, locksUntil: claim.locksUntil ? new Date(claim.locksUntil) : null }
 }
 
 export async function verifyAdminPin(
-  db: Db,
+  sb: Sb,
   code: string,
   pin: string,
   now: Date = new Date(),
 ): Promise<AdminLoginResult> {
-  const round = await getRoundByCode(db, code)
+  const round = await getRoundByCode(sb, code)
   if (!round) return { ok: false, reason: 'not_found' }
 
   // Count (and lock) before checking: the slow hash check runs outside the row lock
-  const claim = await claimPinAttempt(db, round.id, now)
+  const claim = await claimPinAttempt(sb, round.id, now)
   if (!claim) return { ok: false, reason: 'not_found' }
   if (!claim.claimed) return { ok: false, reason: 'locked', lockedUntil: claim.lockedUntil }
 
   if (await verifyPin(pin, round.adminPinHash)) {
-    await db
-      .update(rounds)
-      .set({ pinFailedAttempts: 0, pinLockedUntil: null, pinLockCount: 0 })
-      .where(eq(rounds.id, round.id))
+    check(await sb.rpc('reset_pin_attempts', { p_round_id: round.id }))
     return { ok: true, round }
   }
   if (claim.locksUntil) return { ok: false, reason: 'locked', lockedUntil: claim.locksUntil }
@@ -144,35 +142,26 @@ export async function verifyAdminPin(
 
 /** Name and description – always editable, they reveal nothing about the trees. */
 export async function updateRoundDetails(
-  db: Db,
+  sb: Sb,
   roundId: string,
   details: { name: string; description: string | null },
 ): Promise<void> {
-  await db
-    .update(rounds)
-    .set({ name: details.name, description: details.description })
-    .where(eq(rounds.id, roundId))
+  check(await sb.from('round').update({ name: details.name, description: details.description }).eq('id', roundId))
 }
 
 export async function setRoundStatus(
-  db: Db,
+  sb: Sb,
   roundId: string,
   to: RoundStatus,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  return db.transaction(async (tx) => {
-    const [round] = await tx.select().from(rounds).where(eq(rounds.id, roundId)).for('update')
-    if (!round) return { ok: false, reason: 'Runde nicht gefunden.' } as const
-    const check = canTransition(round.status, to, {
-      treeCount: await countTrees(tx, roundId),
-      criteriaCount: await countCriteria(tx, roundId),
-    })
-    if (!check.ok) return check
-    await tx.update(rounds).set({ status: to }).where(eq(rounds.id, roundId))
-    return { ok: true } as const
-  })
+  const { data, error } = await sb.rpc('set_round_status', { p_round_id: roundId, p_to: to })
+  if (error) raise(error)
+  const result = data as { ok: true } | { ok: false; reason: string }
+  return result.ok ? { ok: true } : { ok: false, reason: result.reason }
 }
 
 /** Deletes the round; trees, guests, sessions, criteria and ratings go away via cascade. */
-export async function deleteRound(db: Db, roundId: string): Promise<void> {
-  await db.delete(rounds).where(eq(rounds.id, roundId))
+export async function deleteRound(sb: Sb, roundId: string): Promise<void> {
+  check(await sb.from('round').delete().eq('id', roundId))
 }
+
