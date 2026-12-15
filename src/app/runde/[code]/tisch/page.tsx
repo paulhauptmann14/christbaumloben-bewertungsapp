@@ -4,6 +4,7 @@ import { TableView } from '@/components/table-view'
 import { getSupabase } from '@/db/supabase'
 import { getJoinUrl } from '@/lib/base-url'
 import { requireRound } from '@/lib/data'
+import { computeAwards } from '@/lib/runde/awards'
 import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
 import { signedPhotoUrlsByTree } from '@/server/photos'
@@ -24,6 +25,17 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   ])
   const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
 
+  // Special awards only at the end, like the podium
+  const nameOf = new Map(results.trees.map((w) => [w.treeId, w.name]))
+  const awards =
+    round.status === 'finished'
+      ? computeAwards(results).map((a) => ({
+          title: a.title,
+          names: a.treeIds.map((id) => nameOf.get(id)).join(' und '),
+          average: a.average,
+        }))
+      : undefined
+
   return (
     <>
       {/* Follows the evening: start, progress and the reveal appear without reloading */}
@@ -41,6 +53,7 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
           .sort((a, b) => a.position - b.position)
           .map((w) => ({ id: w.treeId, position: w.position, title: w.name, ratingCount: w.ratingCount }))}
         podium={round.status === 'finished' ? results.trees : null}
+        awards={awards}
         scale={round.scale}
         photos={photos}
       />

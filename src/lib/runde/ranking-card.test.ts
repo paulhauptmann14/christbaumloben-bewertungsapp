@@ -278,3 +278,57 @@ describe('rankingImageFilename', () => {
     expect(name).not.toMatch(/--/)
   })
 })
+
+describe('rankingCards awards', () => {
+  const multi = [
+    { id: 'c1', name: 'Schmuck', position: 1, weight: 1 },
+    { id: 'c2', name: 'Spitze', position: 2, weight: 1 },
+    { id: 'c3', name: 'Gesamteindruck', position: 3, weight: 1 },
+  ]
+  const rateAll = (treeId: string, participantId: string, [a, b, c]: number[]) => ({
+    participantId,
+    treeId,
+    values: { c1: a, c2: b, c3: c },
+  })
+  const ratings = (trees: string[]) =>
+    trees.flatMap((id, i) => ['p1', 'p2'].map((p) => rateAll(id, p, i === 0 ? [5, 3, 5] : [3, 5, 4])))
+
+  it('labels the podium "Schönster Baum" and lists the special awards under it', () => {
+    const trees = [tree('a', 1, 'Nordmann'), tree('b', 2, 'Blaufichte')]
+    const card = rankingCards(results({ trees, criteria: multi, ratings: ratings(['a', 'b']) }), 'five', meta)[0]
+    expect(card.heading).toBe('Schönster Baum')
+    expect(card.awards).toEqual([
+      { title: 'Schönster Schmuck', names: 'Nordmann' },
+      { title: 'Schönste Spitze', names: 'Blaufichte' },
+    ])
+  })
+
+  it('names tied winners together and shortens them', () => {
+    const trees = [tree('a', 1, 'Nordmann'), tree('b', 2, 'x'.repeat(60))]
+    const rs = ['p1', 'p2'].flatMap((p) => ['a', 'b'].map((id) => rateAll(id, p, [4, 4, 4])))
+    const card = rankingCards(results({ trees, criteria: multi, ratings: rs }), 'five', meta)[0]
+    expect(card.awards[0].names.startsWith('Nordmann und ')).toBe(true)
+    expect(Array.from(card.awards[0].names).length).toBeLessThanOrEqual(30)
+  })
+
+  it('leaves the awards off when the sheet is full and on follow-ups', () => {
+    const trees = Array.from({ length: 12 }, (_, i) => tree(`w${i}`, i + 1))
+    const rs = trees.flatMap((w, i) => ['p1', 'p2'].map((p) => rateAll(w.id, p, [5 - i * 0.25, 4, 4])))
+    const cards = rankingCards(results({ trees, criteria: multi, ratings: rs }), 'five', meta)
+    expect(cards.map((c) => c.awards)).toEqual([[], []])
+    expect(cards[0].heading).toBe('Schönster Baum')
+    expect(cards[1].heading).toBeNull()
+  })
+
+  it('has no heading and no awards without a podium', () => {
+    const card = rankingCards(results({ trees: [tree('a', 1)] }), 'five', meta)[0]
+    expect(card.heading).toBeNull()
+    expect(card.awards).toEqual([])
+  })
+
+  it('keeps awards off the image when no tree has two ratings yet', () => {
+    const trees = [tree('a', 1)]
+    const card = rankingCards(results({ trees, criteria: multi, ratings: [rateAll('a', 'p1', [5, 5, 5])] }), 'five', meta)[0]
+    expect(card.awards).toEqual([])
+  })
+})

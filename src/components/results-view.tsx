@@ -2,6 +2,7 @@ import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
+import { computeAwards } from '@/lib/runde/awards'
 import type { RoundStatus } from '@/lib/runde/rules'
 import { SCALES, type Scale } from '@/lib/runde/presets'
 import { formatScaled, formatScore, type Results, type TreeResult } from '@/lib/runde/results'
@@ -68,7 +69,8 @@ function ScoreRing({
 
 /** Guests' praise without names, per tree in the order of the evening. */
 function TreePraise({ trees, praise }: { trees: TreeResult[]; praise: Record<string, string[]> }) {
-  const withPraise = trees.filter((w) => praise[w.treeId]?.length)
+  const texts = (w: TreeResult) => (praise[w.treeId] ?? []).filter((note) => note.trim() !== '')
+  const withPraise = trees.filter((w) => texts(w).length > 0)
   if (withPraise.length === 0) return null
   return (
     <section aria-labelledby="praise-heading">
@@ -85,13 +87,42 @@ function TreePraise({ trees, praise }: { trees: TreeResult[]; praise: Record<str
             <div className="min-w-0 flex-1">
               <p className="font-display text-lg font-medium leading-tight">{tree.name}</p>
               <ul className="mt-2 grid grid-cols-1 gap-2">
-                {praise[tree.treeId].map((note, i) => (
+                {texts(tree).map((note, i) => (
                   <li key={i} className="whitespace-pre-line break-words text-pretty text-muted-foreground">
                     „{note}“
                   </li>
                 ))}
               </ul>
             </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Special awards per criterion; only shown once the round is finished. */
+function SpecialAwards({ results }: { results: Results }) {
+  const awards = computeAwards(results)
+  if (awards.length === 0) return null
+  const nameOf = new Map(results.trees.map((t) => [t.treeId, t.name]))
+  return (
+    <section aria-labelledby="awards-heading">
+      <h2 id="awards-heading" className="font-display text-2xl font-medium">
+        Sonderpreise
+      </h2>
+      <ul className="mt-3 grid grid-cols-1 border-t border-border">
+        {awards.map((award) => (
+          <li key={award.criterionId} className="flex items-baseline justify-between gap-4 border-b border-border py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gold-ink">{award.title}</p>
+              <p className="font-display text-lg font-medium leading-tight break-words text-pretty">
+                {award.treeIds.map((id) => nameOf.get(id)).join(' und ')}
+              </p>
+            </div>
+            <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
+              <span className="sr-only">Durchschnitt </span>Ø {formatScore(award.average)}
+            </p>
           </li>
         ))}
       </ul>
@@ -139,35 +170,40 @@ export function ResultsView({
 
   return (
     <div className="mt-10 grid grid-cols-1 gap-12">
-      <ol aria-label="Podest" className="grid grid-cols-1 gap-10">
-        {/* First place large, with the name beside it – the others deliberately smaller */}
-        <li className="grid grid-cols-1 gap-4">
-          <div className="flex items-center gap-5">
-            <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
-              <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
-            </div>
-          </div>
-          <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="max-h-72 sm:max-w-md" />
-        </li>
-        {runnersUp.length > 0 && (
-          <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
-            {runnersUp.map((tree, i) => (
-              <div key={tree.treeId}>
-                <p className="text-sm font-medium text-gold-ink">{placeLabel(tree.rank, tied)}</p>
-                <div className="-ml-1 mt-1">
-                  <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
-                </div>
-                <div className="mt-2">
-                  <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} />
-                </div>
-                <TreePhoto url={photos?.[tree.treeId]} alt={tree.name} variant="wide" className="mt-3" />
+      <section aria-labelledby="podium-heading">
+        <h2 id="podium-heading" className="font-display text-2xl font-medium">
+          Schönster Baum
+        </h2>
+        <ol aria-label="Podest" className="mt-6 grid grid-cols-1 gap-10">
+          {/* First place large, with the name beside it – the others deliberately smaller */}
+          <li className="grid grid-cols-1 gap-4">
+            <div className="flex items-center gap-5">
+              <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
+                <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
               </div>
-            ))}
+            </div>
+            <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="max-h-72 sm:max-w-md" />
           </li>
-        )}
-      </ol>
+          {runnersUp.length > 0 && (
+            <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
+              {runnersUp.map((tree, i) => (
+                <div key={tree.treeId}>
+                  <p className="text-sm font-medium text-gold-ink">{placeLabel(tree.rank, tied)}</p>
+                  <div className="-ml-1 mt-1">
+                    <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
+                  </div>
+                  <div className="mt-2">
+                    <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} />
+                  </div>
+                  <TreePhoto url={photos?.[tree.treeId]} alt={tree.name} variant="wide" className="mt-3" />
+                </div>
+              ))}
+            </li>
+          )}
+        </ol>
+      </section>
 
       {rest.length > 0 && (
         <ol aria-label="Weitere Plätze" className="grid grid-cols-1 border-t border-border">
@@ -196,6 +232,8 @@ export function ResultsView({
           ))}
         </ol>
       )}
+
+      {revealed && <SpecialAwards results={results} />}
 
       {review && <ResultsReview review={review} scale={scale} />}
 

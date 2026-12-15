@@ -41,8 +41,8 @@ export function ResultsReview({ review, scale }: { review: Review; scale: Scale 
           <>
             <div className="border-l-2 border-fir pl-3">
               <p className="font-display text-lg font-medium leading-tight break-words text-pretty">{favoriteText(personal.favorite)}</p>
-              {personal.above && <p className="mt-2 break-words text-pretty">{personal.above.name} mochtest du deutlich mehr als die anderen.</p>}
-              {personal.below && <p className="mt-2 break-words text-pretty">{personal.below.name} mochtest du deutlich weniger als die anderen.</p>}
+              {personal.above && <p className="mt-2 break-words text-pretty">{personal.above.name} gefiel dir deutlich besser als den anderen.</p>}
+              {personal.below && <p className="mt-2 break-words text-pretty">{personal.below.name} gefiel dir deutlich weniger als den anderen.</p>}
             </div>
             <table className="mt-4 w-full table-fixed border-separate border-spacing-0 text-sm">
               <thead>

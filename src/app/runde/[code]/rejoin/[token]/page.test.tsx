@@ -19,7 +19,7 @@ vi.mock('@/lib/auth/participant-session', () => ({ getCurrentParticipant: vi.fn(
 vi.mock('@/server/participants', () => ({ findRejoinParticipant: vi.fn() }))
 
 const LINK = '11111111-1111-4111-8111-111111111111.abcdefghijklmnopqrstuv'
-const round = (status = 'active') => ({ id: 't1', code: '8GXBW5', name: 'Riesling-Abend', description: null, status })
+const round = (status = 'active') => ({ id: 't1', code: '8GXBW5', name: 'Christbaumloben', description: null, status })
 const open = async (token = LINK) => render(await RejoinPage({ params: Promise.resolve({ code: '8GXBW5', token }) }))
 
 beforeEach(() => {
@@ -33,7 +33,7 @@ it('asks before signing in – opening the link alone changes nothing', async ()
   await open()
   expect(findRejoinParticipant).toHaveBeenCalledWith({}, 't1', LINK, 'secret')
   expect(screen.getByText('Willkommen zurück')).toBeInTheDocument()
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Riesling-Abend')
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Christbaumloben')
   expect(screen.getByText(/Du machst als/)).toHaveTextContent('Du machst als Anna weiter – mit allem, was du schon bewertet hast.')
   expect(screen.getByRole('button', { name: 'Als Anna weitermachen' })).toBeInTheDocument()
 })

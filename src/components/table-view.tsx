@@ -2,12 +2,15 @@ import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { JoinQr } from '@/components/join-qr'
 import { SCALES, type Scale } from '@/lib/runde/presets'
-import { formatScaled, type TreeResult } from '@/lib/runde/results'
+import { formatScaled, formatScore, type TreeResult } from '@/lib/runde/results'
 import type { RoundStatus } from '@/lib/runde/rules'
 import type { RingState } from '@/lib/runde/progress'
 import { SITE_FRAME_CLASSES } from '@/lib/site-frame'
 import { cn } from '@/lib/utils'
 import { RoundDescription } from '@/components/round-description'
+
+/** A special award for the big screen: title, tree name(s) and the criterion average */
+export type TableAward = { title: string; names: string; average: number }
 
 type TableTree = { id: string; position: number; title: string; ratingCount: number }
 
@@ -25,6 +28,7 @@ export function TableView({
   guests,
   trees,
   podium,
+  awards,
   scale,
   photos,
 }: {
@@ -37,6 +41,7 @@ export function TableView({
   guests: number
   trees: TableTree[]
   podium: TreeResult[] | null
+  awards?: TableAward[]
   scale: Scale
   /** Signed photo URLs by tree ID */
   photos?: Record<string, string>
@@ -55,7 +60,7 @@ export function TableView({
 
       {status === 'setup' && <Waiting code={code} joinUrl={joinUrl} qrSvg={qrSvg} />}
       {status === 'active' && <Progress code={code} joinUrl={joinUrl} qrSvg={qrSvg} guests={guests} trees={trees} photos={photos} />}
-      {status === 'finished' && podium && <Podium trees={podium} scale={scale} photos={photos} />}
+      {status === 'finished' && podium && <Podium trees={podium} awards={awards ?? []} scale={scale} photos={photos} />}
     </main>
   )
 }
@@ -142,7 +147,7 @@ function Progress({
   )
 }
 
-function Podium({ trees, scale, photos }: { trees: TreeResult[]; scale: Scale; photos?: Record<string, string> }) {
+function Podium({ trees, awards, scale, photos }: { trees: TreeResult[]; awards: TableAward[]; scale: Scale; photos?: Record<string, string> }) {
   const ranked = trees.filter((w) => w.rank !== null)
   if (ranked.length === 0) {
     return <p className="mt-16 font-display text-3xl text-muted-foreground">Keine Bewertungen abgegeben.</p>
@@ -152,7 +157,7 @@ function Podium({ trees, scale, photos }: { trees: TreeResult[]; scale: Scale; p
 
   return (
     <section className="mt-10 lg:mt-14">
-      <h2 className="text-sm text-muted-foreground lg:text-base">Endergebnis</h2>
+      <h2 className="text-sm text-muted-foreground lg:text-base">Schönster Baum</h2>
       <div className="mt-6 flex flex-col items-start gap-8 md:flex-row md:items-center lg:gap-14">
         <TreeRing seed={winner.position} size={260} animation="soak" delayMs={300}>
           <span className="flex flex-col items-center">
@@ -170,6 +175,27 @@ function Podium({ trees, scale, photos }: { trees: TreeResult[]; scale: Scale; p
         </div>
       </div>
       <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="mt-8 max-h-96 max-w-xl lg:max-h-[28rem]" />
+
+      {awards.length > 0 && (
+        <section aria-labelledby="table-awards-heading" className="mt-12 lg:mt-16">
+          <h2 id="table-awards-heading" className="text-sm text-muted-foreground lg:text-base">
+            Sonderpreise
+          </h2>
+          <ul className="mt-3 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12">
+            {awards.map((award) => (
+              <li key={award.title} className="flex items-baseline justify-between gap-5 border-b border-border py-2">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-gold-ink lg:text-base">{award.title}</p>
+                  <p className="font-display text-xl leading-tight break-words text-pretty lg:text-2xl">{award.names}</p>
+                </div>
+                <p className="shrink-0 tabular-nums text-muted-foreground lg:text-lg">
+                  <span className="sr-only">Durchschnitt </span>Ø {formatScore(award.average)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {rest.length > 0 && (
         <ol className="mt-12 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:mt-16">

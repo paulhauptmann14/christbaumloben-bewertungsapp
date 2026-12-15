@@ -77,3 +77,37 @@ it('shows no review summary without a review', () => {
   view([tree(1, 5, 1), tree(2, 4, 2)])
   expect(screen.queryByText(/Rückblick/)).not.toBeInTheDocument()
 })
+
+const awardResults = (): Results => ({
+  criteria: [
+    { id: 'c1', name: 'Schmuck', weight: 1 },
+    { id: 'c2', name: 'Gesamteindruck', weight: 1 },
+  ],
+  trees: [
+    { ...tree(1, 4.5, 1), criterionAverages: { c1: 4.25, c2: 5 } },
+    { ...tree(2, 4, 2), criterionAverages: { c1: 3, c2: 4 } },
+  ],
+})
+
+it('shows the podium under "Schönster Baum" and special awards with a decimal comma once finished', () => {
+  render(<ResultsView results={awardResults()} status="finished" scale="five" />)
+  expect(screen.getByRole('heading', { name: 'Schönster Baum' })).toBeInTheDocument()
+  const awards = screen.getByRole('region', { name: 'Sonderpreise' })
+  expect(within(awards).getByText('Schönster Schmuck')).toBeInTheDocument()
+  expect(within(awards).getByText('Baum 1')).toBeInTheDocument()
+  expect(awards).toHaveTextContent('Ø 4,3')
+  expect(within(awards).queryByText(/Gesamteindruck/)).not.toBeInTheDocument()
+})
+
+it('keeps the special awards back while the round runs', () => {
+  render(<ResultsView results={awardResults()} status="active" scale="five" />)
+  expect(screen.queryByRole('region', { name: 'Sonderpreise' })).not.toBeInTheDocument()
+})
+
+it('joins tied award winners and shows no praise section without praise', () => {
+  const r = awardResults()
+  r.trees[1].criterionAverages.c1 = 4.25
+  render(<ResultsView results={r} status="finished" scale="five" praise={{ w1: [] }} />)
+  expect(screen.getByRole('region', { name: 'Sonderpreise' })).toHaveTextContent('Baum 1 und Baum 2')
+  expect(screen.queryByRole('region', { name: 'Lob' })).not.toBeInTheDocument()
+})

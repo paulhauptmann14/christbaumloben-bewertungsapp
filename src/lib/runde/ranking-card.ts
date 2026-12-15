@@ -1,4 +1,5 @@
 import { formatDate } from '@/lib/format-date'
+import { computeAwards } from './awards'
 import { SCALES, SCALE_LABELS, type Scale } from './presets'
 import { formatScaled, formatScore, type Results, type TreeResult } from './results'
 
@@ -14,6 +15,11 @@ const SEPARATOR = ' · '
 const MAX_TITLE = 48
 const MAX_SLUG = 60
 const FALLBACK_TITLE = 'Unser Christbaumloben'
+/** Label above the podium */
+export const PODIUM_HEADING = 'Schönster Baum'
+/** Special awards that fit under the podium; the full sheet (4+ rows) has no room for them */
+const MAX_CARD_AWARDS: Record<RankingCardLayout, number> = { stacked: 5, roomy: 3, compact: 0 }
+const MAX_AWARD_NAMES = 30
 
 /**
  * stacked: up to 3 trees, podium one below the other; roomy: up to 3 rows below a large podium;
@@ -44,6 +50,8 @@ export type RankingCardTree = {
   score: string
 }
 
+export type RankingCardAward = { title: string; names: string }
+
 export type RankingCard = {
   kind: RankingCardKind
   layout: RankingCardLayout
@@ -54,9 +62,13 @@ export type RankingCard = {
   date: string
   /** Follow-ups: "Bäume 11–18 von 25"; image 1: null */
   rangeLabel: string | null
+  /** Label above the podium; null on follow-ups and without a podium */
+  heading: string | null
   /** Empty on follow-ups */
   podium: RankingCardTree[]
   rest: RankingCardTree[]
+  /** Special awards as short lines under the podium; only on image 1 and only when there is room */
+  awards: RankingCardAward[]
   maxLabel: string
   /** Widest possible score ("20,0", "100") – every ring in an image uses the same size for it */
   maxScore: string
@@ -172,6 +184,14 @@ export function rankingCards(results: Results, scale: Scale, meta: RankingCardMe
   const date = formatDate(meta.date)
   const scaleAndGuests = `${SCALE_LABELS[scale]} · ${guests}`
 
+  const nameOf = new Map(list.map((w) => [w.treeId, cardText(w.name) || w.label]))
+  const awards = computeAwards(results)
+    .slice(0, MAX_CARD_AWARDS[layout])
+    .map((a) => ({
+      title: cardText(a.title),
+      names: truncate(a.treeIds.map((id) => nameOf.get(id)).join(' und '), MAX_AWARD_NAMES),
+    }))
+
   let offset = 0
   return sizes.map((size, i) => {
     const page = i + 1
@@ -187,8 +207,10 @@ export function rankingCards(results: Results, scale: Scale, meta: RankingCardMe
       title,
       date,
       rangeLabel: isFirst ? null : `Bäume ${first + 1}–${first + size} von ${list.length}`,
+      heading: isFirst && podiumTrees.length > 0 ? PODIUM_HEADING : null,
       podium: isFirst ? podiumTrees.map((w, j) => toTree(w, PODIUM_BUDGET[layout][j === 0 ? 0 : 1])) : [],
       rest: pageRows.map((w) => toTree(w, null)),
+      awards: isFirst && podiumTrees.length > 0 ? awards : [],
       maxLabel: `von ${max}`,
       maxScore: formatScore(max, scale),
       footer: pageCount > 1 ? `Bild ${page} von ${pageCount}${SEPARATOR}${scaleAndGuests}` : scaleAndGuests,

@@ -136,7 +136,7 @@ const SIZES: Record<
     rowHeight: number
   }
 > = {
-  stacked: { winnerRing: 280, winnerName: 60, winnerPlace: 28, runnerRing: 200, runnerName: 44, runnerTop: 0, podiumGap: 48, rowHeight: 0 },
+  stacked: { winnerRing: 240, winnerName: 60, winnerPlace: 28, runnerRing: 168, runnerName: 44, runnerTop: 0, podiumGap: 36, rowHeight: 0 },
   roomy: { winnerRing: 280, winnerName: 60, winnerPlace: 28, runnerRing: 164, runnerName: 36, runnerTop: 28, podiumGap: 56, rowHeight: 80 },
   compact: { winnerRing: 200, winnerName: 50, winnerPlace: 26, runnerRing: 148, runnerName: 30, runnerTop: 12, podiumGap: 36, rowHeight: 64 },
 }
@@ -147,6 +147,9 @@ function Podium({ card }: { card: RankingCard }) {
   const stacked = card.layout === 'stacked'
   return (
     <div style={{ display: 'flex', flexDirection: 'column' }}>
+      {card.heading && (
+        <div style={{ display: 'flex', fontSize: 26, fontWeight: 500, color: COLORS.goldInk, marginBottom: 20 }}>{card.heading}</div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center' }}>
         <ScoreRing tree={winner} size={s.winnerRing} card={card} />
         <div style={{ display: 'flex', flexDirection: 'column', marginLeft: 36, flex: 1, minWidth: 0 }}>
@@ -163,7 +166,7 @@ function Podium({ card }: { card: RankingCard }) {
               style={
                 stacked
                   ? // One below the other, like the winner: the image has room for it
-                    { display: 'flex', alignItems: 'center', marginTop: i === 0 ? 0 : 32 }
+                    { display: 'flex', alignItems: 'center', marginTop: i === 0 ? 0 : 20 }
                   : { display: 'flex', alignItems: 'flex-start', width: '50%', paddingRight: 24 }
               }
             >
@@ -212,6 +215,24 @@ function Rows({ card }: { card: RankingCard }) {
             <div style={{ fontFamily: SERIF, fontSize: 29, whiteSpace: 'nowrap' }}>{tree.name}</div>
           </div>
           <div style={{ fontFamily: SERIF, fontSize: 32, marginLeft: 24 }}>{tree.score}</div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Special awards as short lines: title in the accent colour, tree name(s) in the serif */
+function Awards({ card }: { card: RankingCard }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', marginTop: 28 }}>
+      {card.awards.map((award) => (
+        <div key={award.title} style={{ display: 'flex', alignItems: 'baseline', marginTop: 8 }}>
+          <div style={{ display: 'flex', width: 300, flexShrink: 0, fontSize: 24, fontWeight: 500, color: COLORS.goldInk, whiteSpace: 'nowrap' }}>
+            {award.title}
+          </div>
+          <div style={{ display: 'flex', flex: 1, minWidth: 0, overflow: 'hidden', fontFamily: SERIF, fontSize: 30, whiteSpace: 'nowrap' }}>
+            {award.names}
+          </div>
         </div>
       ))}
     </div>
@@ -276,6 +297,7 @@ function Card({ card }: { card: RankingCard }) {
           <Podium card={card} />
         )}
         {card.rest.length > 0 && <Rows card={card} />}
+        {card.awards.length > 0 && <Awards card={card} />}
       </div>
       <div style={{ display: 'flex', flex: 1, minHeight: 24 }} />
 
