@@ -1,3 +1,4 @@
+import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { GuardedLink } from '@/components/unsaved-guard'
 import { cn } from '@/lib/utils'
@@ -33,6 +34,8 @@ export function TreeList({ items, currentPosition, savedPosition }: ListProps) {
             >
               <span className="font-display text-lg font-medium">{item.position}</span>
             </TreeRing>
+            {/* The name sits right beside it: no alt text, or it would be read twice */}
+            <TreePhoto url={item.photoUrl} alt="" variant="thumb" />
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-[17px] font-medium">
                 {numberPrefix(item) && <span className="sr-only">{numberPrefix(item)}</span>}

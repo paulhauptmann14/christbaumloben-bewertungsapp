@@ -25,6 +25,7 @@ import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriter
 import { StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
 import { deleteRound, updateRoundDetails, setRoundStatus } from '@/server/rounds'
+import { clearPhoto, confirmPhoto, createPhotoUpload, removePhotosQuietly } from '@/server/photos'
 import { addTree, deleteTree, moveTree, updateTree } from '@/server/trees'
 
 const refresh = (code: string) => revalidatePath(`/runde/${code}`, 'layout')
@@ -71,9 +72,10 @@ export async function addTreeAction(code: string, _prev: ActionState, fd: FormDa
   const raw = treeRaw(fd)
   const parsed = treeInputSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
-  await addTree(getSupabase(), round.id, parsed.data)
+  const tree = await addTree(getSupabase(), round.id, parsed.data)
   refresh(round.code)
-  return { ok: true }
+  // The form uploads the chosen photo next, for this tree
+  return { ok: true, treeId: tree.id }
 }
 
 export async function updateTreeAction(
@@ -95,8 +97,47 @@ export async function updateTreeAction(
 export async function deleteTreeAction(code: string, treeId: string): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(treeId).success) return
-  await unlessLocked(() => deleteTree(getSupabase(), round.id, treeId))
+  const deleted: { photoPath: string | null } = { photoPath: null }
+  await unlessLocked(async () => {
+    deleted.photoPath = await deleteTree(getSupabase(), round.id, treeId)
+  })
+  if (deleted.photoPath) await removePhotosQuietly(getSupabase(), [deleted.photoPath])
   refresh(round.code)
+}
+
+export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string } | { ok: false; message: string }
+const PHOTO_FAILED = 'Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal.'
+
+/** Step 1 of a photo upload: a signed URL the browser PUTs the downscaled JPEG to. */
+export async function createPhotoUploadAction(code: string, treeId: string): Promise<PhotoUpload> {
+  const round = await getAdminRound(code)
+  if (!idSchema.safeParse(treeId).success) return { ok: false, message: 'Ungültige Anfrage. Bitte lade die Seite neu.' }
+  try {
+    return { ok: true, ...(await createPhotoUpload(getSupabase(), round.id, treeId)) }
+  } catch {
+    return { ok: false, message: PHOTO_FAILED }
+  }
+}
+
+/** Step 3: the upload is done, the object becomes the tree's photo (the service checks the path). */
+export async function confirmPhotoAction(code: string, treeId: string, path: string): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  if (!idSchema.safeParse(treeId).success || typeof path !== 'string') return INVALID
+  try {
+    await confirmPhoto(getSupabase(), round.id, treeId, path)
+  } catch {
+    return { message: PHOTO_FAILED }
+  }
+  refresh(round.code)
+  return { ok: true }
+}
+
+export async function removePhotoAction(code: string, treeId: string): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  if (!idSchema.safeParse(treeId).success) return INVALID
+  await clearPhoto(getSupabase(), round.id, treeId)
+  refresh(round.code)
+  return { ok: true }
 }
 
 export async function moveTreeAction(code: string, treeId: string, direction: Direction): Promise<void> {

@@ -7,6 +7,8 @@ export type ActionState =
       values?: Record<string, string>
       /** The page is stale (e.g. trees were reordered) – offer a reload instead of retrying */
       reload?: boolean
+      /** A just-added tree: the form uploads its photo next */
+      treeId?: string
     }
   | undefined
 

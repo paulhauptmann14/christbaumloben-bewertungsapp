@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useId, useState } from 'react'
+import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import {
   addTreeAction,
   deleteTreeAction,
@@ -8,6 +8,8 @@ import {
   updateTreeAction,
 } from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
+import { KEEP_PHOTO, submitPhotoChoice, TreePhotoInput, type PhotoChoice } from '@/components/admin/tree-photo-input'
+import { TreePhoto } from '@/components/tree-photo'
 import { describedBy, FieldError } from '@/components/field-error'
 import { TreeRing } from '@/components/tree-ring'
 import { InfoPopover } from '@/components/info-popover'
@@ -23,7 +25,8 @@ import { SPECIES_LABELS, TREE_SPECIES } from '@/lib/runde/species'
 import { TREE_LOCK_HINT, TREE_REORDER_INFO } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 
-type TreeRowData = { id: string } & TreeLike
+/** `photoUrl`: signed URL of the tree's photo (null/absent: none) */
+type TreeRowData = { id: string; photoUrl?: string | null } & TreeLike
 
 /** Text input with label and error; every id derives from `${formId}-${name}`. */
 function TextField({
@@ -75,11 +78,13 @@ function TextField({
 }
 
 function TreeForm({
+  code,
   action,
   initial,
   submitLabel,
   onDone,
 }: {
+  code: string
   action: FormAction
   initial?: TreeRowData
   submitLabel: string
@@ -90,9 +95,32 @@ function TreeForm({
   const errors = state?.fieldErrors ?? {}
   const values = state?.values
 
+  // The photo is handled after the tree itself is saved (a new tree has no ID before that)
+  const [photo, setPhoto] = useState<PhotoChoice>(KEEP_PHOTO)
+  const [reading, setReading] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const handled = useRef<unknown>(undefined)
+
   useEffect(() => {
-    if (state?.ok) onDone?.()
-  }, [state, onDone])
+    if (!state?.ok || handled.current === state) return
+    handled.current = state
+    const treeId = state.treeId ?? initial?.id
+    void (async () => {
+      if (treeId && photo.kind !== 'keep') {
+        setUploading(true)
+        const message = await submitPhotoChoice(code, treeId, photo)
+        setUploading(false)
+        setPhoto(KEEP_PHOTO)
+        if (message) {
+          setPhotoError(`${initial ? 'Änderungen' : 'Baum'} gespeichert. ${message}`)
+          return
+        }
+      }
+      setPhotoError(null)
+      onDone?.()
+    })()
+  }, [state, photo, code, initial, onDone])
 
   return (
     <form action={formAction} noValidate className="grid grid-cols-1 gap-4">
@@ -146,8 +174,16 @@ function TreeForm({
         errors={errors.description}
         maxLength={LIMITS.treeDescription}
       />
+      <TreePhotoInput
+        id={`${id}-photo`}
+        currentUrl={initial?.photoUrl}
+        choice={photo}
+        onChange={setPhoto}
+        onReadingChange={setReading}
+        error={photoError}
+      />
       <div className="flex gap-2">
-        <Button type="submit" size="lg" className="h-12" disabled={pending}>
+        <Button type="submit" size="lg" className="h-12" disabled={pending || reading || uploading}>
           {submitLabel}
         </Button>
         {onDone && (
@@ -181,6 +217,7 @@ function TreeRow({
         <TreeRing seed={tree.position} size={48}>
           <span className="font-display text-lg">{tree.position}</span>
         </TreeRing>
+        <TreePhoto url={tree.photoUrl} alt="" variant="thumb" />
         <div className="min-w-40 flex-1">
           <p className="truncate font-medium">{tree.name}</p>
           {treeFacts(tree) && <p className="truncate text-sm text-muted-foreground">{treeFacts(tree)}</p>}
@@ -209,6 +246,7 @@ function TreeRow({
       {editing && (
         <div className="mt-3 pb-2">
           <TreeForm
+            code={code}
             action={updateTreeAction.bind(null, code, tree.id)}
             initial={tree}
             submitLabel="Speichern"
@@ -257,7 +295,7 @@ export function TreeManager({
         <h2 id="add-tree-heading" className="mb-4 font-display text-xl font-medium">
           Baum #{trees.length + 1} hinzufügen
         </h2>
-        <TreeForm action={addTreeAction.bind(null, code)} submitLabel="Baum hinzufügen" />
+        <TreeForm code={code} action={addTreeAction.bind(null, code)} submitLabel="Baum hinzufügen" />
       </section>
     </div>
   )

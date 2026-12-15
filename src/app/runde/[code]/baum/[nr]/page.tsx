@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { saveRatingAction } from '../../actions'
 import { AdminLink } from '@/components/admin-link'
+import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { RatingForm } from '@/components/rating-form'
 import { backLink, marginNote } from '@/components/styles'
@@ -108,6 +109,13 @@ export default async function TreePage({ params, searchParams }: Props) {
               {description && <p className="mt-1 text-sm text-pretty break-words text-muted-foreground">{description}</p>}
             </div>
           </header>
+
+          <TreePhoto
+            url={items.find((item) => item.position === position)?.photoUrl}
+            alt={title}
+            variant="wide"
+            className="mt-6 max-h-80 lg:max-w-xl"
+          />
 
           <RatingForm
             key={tree.id}

@@ -6,7 +6,8 @@ import { getJoinUrl } from '@/lib/base-url'
 import { requireRound } from '@/lib/data'
 import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
-import { loadResults } from '@/server/results-data'
+import { signedPhotoUrlsByTree } from '@/server/photos'
+import { loadResultsWithInput } from '@/server/results-data'
 
 export const metadata: Metadata = { title: 'Tisch-Ansicht' }
 
@@ -16,11 +17,12 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   const round = await requireRound(code, '/tisch')
 
   const joinUrl = await getJoinUrl(round.code)
-  const [qrSvg, guests, results] = await Promise.all([
+  const [qrSvg, guests, { input, results }] = await Promise.all([
     joinQrSvg(joinUrl),
     countParticipants(getSupabase(), round.id),
-    loadResults(getSupabase(), round.id),
+    loadResultsWithInput(getSupabase(), round.id),
   ])
+  const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
 
   return (
     <>
@@ -40,6 +42,7 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
           .map((w) => ({ id: w.treeId, position: w.position, title: w.name, ratingCount: w.ratingCount }))}
         podium={round.status === 'finished' ? results.trees : null}
         scale={round.scale}
+        photos={photos}
       />
     </>
   )

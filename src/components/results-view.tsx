@@ -1,3 +1,4 @@
+import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
@@ -104,12 +105,15 @@ export function ResultsView({
   scale,
   praise,
   review,
+  photos,
 }: {
   results: Results
   status: RoundStatus
   scale: Scale
   praise?: Record<string, string[]>
   review?: Review | null
+  /** Signed photo URLs by tree ID; shown on the podium */
+  photos?: Record<string, string>
 }) {
   const revealed = status === 'finished'
   const ranked = results.trees.filter((w) => w.rank !== null)
@@ -137,12 +141,15 @@ export function ResultsView({
     <div className="mt-10 grid grid-cols-1 gap-12">
       <ol aria-label="Podest" className="grid grid-cols-1 gap-10">
         {/* First place large, with the name beside it – the others deliberately smaller */}
-        <li className="flex items-center gap-5">
-          <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
-            <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
+        <li className="grid grid-cols-1 gap-4">
+          <div className="flex items-center gap-5">
+            <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
+              <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
+            </div>
           </div>
+          <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="max-h-72 sm:max-w-md" />
         </li>
         {runnersUp.length > 0 && (
           <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
@@ -155,6 +162,7 @@ export function ResultsView({
                 <div className="mt-2">
                   <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} />
                 </div>
+                <TreePhoto url={photos?.[tree.treeId]} alt={tree.name} variant="wide" className="mt-3" />
               </div>
             ))}
           </li>

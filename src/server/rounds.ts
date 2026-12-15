@@ -7,6 +7,8 @@ import { isExpired } from '@/lib/runde/retention'
 import type { RoundStatus } from '@/lib/runde/rules'
 import { presetCriteriaJson } from './criteria'
 import { check, raise, unwrap } from './errors'
+import { removePhotos } from './photos'
+import { listPhotoPaths } from './trees'
 
 type RoundRow = Database['public']['Tables']['round']['Row']
 
@@ -73,7 +75,7 @@ export async function getRoundByCode(sb: Sb, code: string): Promise<Round | null
   const round = toRound(row)
   // Past the retention period it's gone – even if no cleanup has run yet
   if (isExpired(round.createdAt)) {
-    check(await sb.from('round').delete().eq('id', round.id))
+    await deleteRound(sb, round.id)
     return null
   }
   return round
@@ -82,8 +84,8 @@ export async function getRoundByCode(sb: Sb, code: string): Promise<Round | null
 /**
  * Deletes rounds past the retention period (trees, guests, sessions, ratings follow via cascade)
  * and expired guest sessions. Runs daily via the cron route (/api/cron/purge) and, as a fallback
- * without a scheduler, whenever a round is created. `photoPaths` are the photos of the deleted
- * rounds' trees, for removal from Storage (not wired up yet).
+ * without a scheduler, whenever a round is created. The photos of the deleted rounds' trees (`photoPaths`)
+ * are removed from Storage here as well; a failure is logged, the rows are gone by then either way.
  */
 export async function purgeExpired(
   sb: Sb,
@@ -92,6 +94,12 @@ export async function purgeExpired(
   const { data, error } = await sb.rpc('purge_expired', { p_now: now.toISOString() })
   if (error) raise(error)
   const result = data as { rounds: number; sessions: number; photoPaths: string[] }
+  try {
+    await removePhotos(sb, result.photoPaths)
+  } catch {
+    // Counts only – no paths in the logs
+    console.error(`purge: could not remove ${result.photoPaths.length} photo(s) from Storage`)
+  }
   return { rounds: result.rounds, sessions: result.sessions, photoPaths: result.photoPaths }
 }
 
@@ -160,8 +168,13 @@ export async function setRoundStatus(
   return result.ok ? { ok: true } : { ok: false, reason: result.reason }
 }
 
-/** Deletes the round; trees, guests, sessions, criteria and ratings go away via cascade. */
+/**
+ * Deletes the round; trees, guests, sessions, criteria and ratings go away via cascade. The photos are
+ * listed first (the rows are gone afterwards) and removed from Storage once the round is deleted.
+ */
 export async function deleteRound(sb: Sb, roundId: string): Promise<void> {
+  const photoPaths = await listPhotoPaths(sb, roundId)
   check(await sb.from('round').delete().eq('id', roundId))
+  await removePhotos(sb, photoPaths)
 }
 

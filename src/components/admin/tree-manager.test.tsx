@@ -1,16 +1,28 @@
 // @vitest-environment jsdom
-import { expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const addTreeAction = vi.fn()
+const createPhotoUploadAction = vi.fn()
+const confirmPhotoAction = vi.fn()
+const removePhotoAction = vi.fn()
+const downscale = vi.fn()
 vi.mock('@/app/runde/[code]/admin/actions', () => ({
   addTreeAction: { bind: () => (...args: unknown[]) => addTreeAction(...args) },
   deleteTreeAction: vi.fn(),
   moveTreeAction: vi.fn(),
   updateTreeAction: vi.fn(),
+  createPhotoUploadAction: (...args: unknown[]) => createPhotoUploadAction(...args),
+  confirmPhotoAction: (...args: unknown[]) => confirmPhotoAction(...args),
+  removePhotoAction: (...args: unknown[]) => removePhotoAction(...args),
+}))
+vi.mock('@/lib/photo/downscale', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/photo/downscale')>()),
+  downscale: (...args: unknown[]) => downscale(...args),
 }))
 
+import { PhotoReadError } from '@/lib/photo/downscale'
 import { TreeManager } from './tree-manager'
 
 const trees = [1, 2, 3].map((n) => ({ id: `id-${n}`, position: n, name: `Baum ${n}`, description: null, species: null, heightCm: null }))
@@ -94,4 +106,81 @@ it('offers all species in a select and a numeric height, prefilled when editing'
   const form = screen.getByRole('button', { name: 'Speichern' }).closest('form')!
   expect(within(form).getByLabelText('Baumart')).toHaveValue('fichte')
   expect(within(form).getByLabelText('Höhe in cm')).toHaveValue('220')
+})
+
+describe('photo', () => {
+  const jpeg = new Blob([new Uint8Array(10)], { type: 'image/jpeg' })
+  const pick = (name = 'baum.jpg') => new File([new Uint8Array(10)], name, { type: 'image/jpeg' })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    URL.createObjectURL = vi.fn(() => 'blob:preview')
+    URL.revokeObjectURL = vi.fn()
+  })
+
+  it('saves the tree first, then uploads the photo straight to the signed URL', async () => {
+    const fetchMock = vi.fn(async () => new Response(null, { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    downscale.mockResolvedValue(jpeg)
+    addTreeAction.mockResolvedValueOnce({ ok: true, treeId: 'new-tree' })
+    createPhotoUploadAction.mockResolvedValue({ ok: true, path: 'r/t/f.jpg', token: 'tok', signedUrl: 'https://x.supabase.co/upload?token=tok' })
+    confirmPhotoAction.mockResolvedValue({ ok: true })
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[]} locked={false} />)
+
+    await user.upload(screen.getByLabelText('Foto'), pick())
+    expect(await screen.findByAltText('Vorschau des Baumfotos')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nordmann')
+    await user.click(screen.getByRole('button', { name: 'Baum hinzufügen' }))
+
+    await waitFor(() => expect(confirmPhotoAction).toHaveBeenCalledWith('ABC123', 'new-tree', 'r/t/f.jpg'))
+    expect(createPhotoUploadAction).toHaveBeenCalledWith('ABC123', 'new-tree')
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://x.supabase.co/upload?token=tok',
+      expect.objectContaining({ method: 'PUT', body: jpeg }),
+    )
+    // The photo never travels inside the form's own request
+    const sent = addTreeAction.mock.calls[0][1] as FormData
+    expect([...sent.keys()]).toEqual(['name', 'species', 'heightCm', 'description'])
+    vi.unstubAllGlobals()
+  })
+
+  it('reports an unreadable file right at selection and keeps saving possible', async () => {
+    downscale.mockRejectedValue(new PhotoReadError())
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[]} locked={false} />)
+    await user.upload(screen.getByLabelText('Foto'), pick('baum.heic'))
+    expect(
+      await screen.findByText('Foto konnte nicht gelesen werden. Versuch es mit einem anderen Foto (JPEG oder PNG).'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baum hinzufügen' })).toBeEnabled()
+    expect(screen.queryByAltText('Vorschau des Baumfotos')).toBeNull()
+  })
+
+  it('says so when the tree is saved but the upload fails', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 500 })))
+    downscale.mockResolvedValue(jpeg)
+    addTreeAction.mockResolvedValueOnce({ ok: true, treeId: 'new-tree' })
+    createPhotoUploadAction.mockResolvedValue({ ok: true, path: 'r/t/f.jpg', token: 'tok', signedUrl: 'https://x.supabase.co/upload?token=tok' })
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[]} locked={false} />)
+    await user.upload(screen.getByLabelText('Foto'), pick())
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nordmann')
+    await user.click(screen.getByRole('button', { name: 'Baum hinzufügen' }))
+    expect(await screen.findByText(/Baum gespeichert\. Das Foto konnte nicht hochgeladen werden/)).toBeInTheDocument()
+    expect(confirmPhotoAction).not.toHaveBeenCalled()
+    vi.unstubAllGlobals()
+  })
+
+  it('shows the current photo in the list and offers to remove it when editing', async () => {
+    removePhotoAction.mockResolvedValue({ ok: true })
+    const tree = { id: 'id-1', position: 1, name: 'Nordmann', description: null, species: null, heightCm: null, photoUrl: 'https://x.supabase.co/sign/a.jpg?token=t' }
+    const user = userEvent.setup()
+    const { container } = render(<TreeManager code="ABC123" trees={[tree]} locked={false} />)
+    expect(container.querySelector('li img')).toHaveAttribute('src', tree.photoUrl)
+    await user.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
+    await user.click(screen.getByRole('button', { name: 'Foto entfernen' }))
+    expect(screen.getByText('Das Foto wird beim Speichern entfernt.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Foto behalten' })).toBeInTheDocument()
+  })
 })

@@ -2,7 +2,8 @@ import { SCALES, type Scale } from './presets'
 import type { TreeDetails, TreeLike } from './display'
 
 export type ResultsInput = {
-  trees: ({ id: string } & TreeLike)[]
+  /** `photoPath`: Storage path of the tree's photo, for the callers that show it (computeResults ignores it) */
+  trees: ({ id: string; photoPath?: string | null } & TreeLike)[]
   criteria: { id: string; name: string; position: number; weight: number }[]
   ratings: { participantId: string; treeId: string; values: Record<string, number> }[]
 }

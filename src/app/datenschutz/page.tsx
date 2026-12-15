@@ -38,11 +38,20 @@ export default function DatenschutzPage() {
         Dienstes, den du aufrufst). Das Lob wird erst nach dem Ende der Runde angezeigt und dann ohne Namen.
       </p>
 
+      <h2>Baumfotos</h2>
+      <p>
+        Fotos von Bäumen kann nur der Organisator hochladen, freiwillig und pro Baum eines. Dein Browser verkleinert das
+        Foto vor dem Hochladen und entfernt dabei Standortdaten und andere Metadaten (EXIF). Gespeichert wird es privat
+        in Supabase Storage in Frankfurt (EU). Es ist nicht öffentlich: Sehen kann es nur, wer den Link der Runde hat.
+        Das Foto wird gelöscht, sobald der Baum oder die Runde gelöscht wird, spätestens {RETENTION_DAYS} Tage nach dem
+        Erstellen der Runde. Auf dem Ergebnisbild zum Teilen sind keine Fotos.
+      </p>
+
       <h2>Wie lange</h2>
       <ul>
         <li>
           Jede Runde wird <strong>{RETENTION_DAYS} Tage nach dem Erstellen automatisch gelöscht</strong> – mit allen
-          Bäumen, Gästen, Bewertungen und Lob.
+          Bäumen und deren Fotos, Gästen, Bewertungen und Lob.
         </li>
         <li>Der Organisator kann die Runde oder einzelne Gäste jederzeit vorher löschen.</li>
         <li>
@@ -81,7 +90,7 @@ export default function DatenschutzPage() {
 
       <h2>Datenbank</h2>
       <p>
-        Die Daten der Runden liegen in einer Datenbank von Supabase Inc. mit Serverstandort in Irland (EU). Supabase
+        Die Daten der Runden liegen in einer Datenbank von Supabase Inc. mit Serverstandort in Frankfurt (EU). Supabase
         verarbeitet sie in meinem Auftrag (Art. 28 DSGVO). Soweit Supabase Daten in Länder außerhalb der EU übermittelt,
         geschieht das auf Grundlage von Standardvertragsklauseln (Art. 46 DSGVO). Mehr dazu:{' '}
         <a href="https://supabase.com/privacy">Datenschutzerklärung von Supabase</a>.

@@ -1,3 +1,4 @@
+import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { JoinQr } from '@/components/join-qr'
 import { SCALES, type Scale } from '@/lib/runde/presets'
@@ -25,6 +26,7 @@ export function TableView({
   trees,
   podium,
   scale,
+  photos,
 }: {
   name: string
   description: string | null
@@ -36,6 +38,8 @@ export function TableView({
   trees: TableTree[]
   podium: TreeResult[] | null
   scale: Scale
+  /** Signed photo URLs by tree ID */
+  photos?: Record<string, string>
 }) {
   return (
     <main className={cn('mx-auto w-full pt-4 pb-16 sm:pt-8', SITE_FRAME_CLASSES.table)}>
@@ -50,8 +54,8 @@ export function TableView({
       </header>
 
       {status === 'setup' && <Waiting code={code} joinUrl={joinUrl} qrSvg={qrSvg} />}
-      {status === 'active' && <Progress code={code} joinUrl={joinUrl} qrSvg={qrSvg} guests={guests} trees={trees} />}
-      {status === 'finished' && podium && <Podium trees={podium} scale={scale} />}
+      {status === 'active' && <Progress code={code} joinUrl={joinUrl} qrSvg={qrSvg} guests={guests} trees={trees} photos={photos} />}
+      {status === 'finished' && podium && <Podium trees={podium} scale={scale} photos={photos} />}
     </main>
   )
 }
@@ -90,12 +94,14 @@ function Progress({
   qrSvg,
   guests,
   trees,
+  photos,
 }: {
   code: string
   joinUrl: string
   qrSvg: string
   guests: number
   trees: TableTree[]
+  photos?: Record<string, string>
 }) {
   const rated = trees.map((w) => ({ ...w, rated: Math.min(w.ratingCount, guests) }))
   const done = rated.reduce((sum, w) => sum + w.rated, 0)
@@ -121,6 +127,7 @@ function Progress({
       <ol className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:mt-14 lg:grid-cols-4 xl:grid-cols-5">
         {rated.map((w) => (
           <li key={w.id} className="flex flex-col items-center text-center">
+            <TreePhoto url={photos?.[w.id]} alt={w.title} variant="wide" className="mb-3 max-w-[200px]" />
             <TreeRing seed={w.position} state={ringState(w.ratingCount, guests)} size={140}>
               <span className="font-display text-5xl font-medium">{w.position}</span>
             </TreeRing>
@@ -135,7 +142,7 @@ function Progress({
   )
 }
 
-function Podium({ trees, scale }: { trees: TreeResult[]; scale: Scale }) {
+function Podium({ trees, scale, photos }: { trees: TreeResult[]; scale: Scale; photos?: Record<string, string> }) {
   const ranked = trees.filter((w) => w.rank !== null)
   if (ranked.length === 0) {
     return <p className="mt-16 font-display text-3xl text-muted-foreground">Keine Bewertungen abgegeben.</p>
@@ -162,6 +169,7 @@ function Podium({ trees, scale }: { trees: TreeResult[]; scale: Scale }) {
           {winner.description && <p className="mt-1 text-sm text-pretty break-words text-muted-foreground lg:text-lg">{winner.description}</p>}
         </div>
       </div>
+      <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="mt-8 max-h-96 max-w-xl lg:max-h-[28rem]" />
 
       {rest.length > 0 && (
         <ol className="mt-12 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:mt-16">

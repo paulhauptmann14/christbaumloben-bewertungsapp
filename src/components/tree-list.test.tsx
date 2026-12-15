@@ -9,6 +9,7 @@ const named: TreeListItem = {
   title: 'Familie Huber',
   facts: null,
   description: null,
+  photoUrl: null,
   state: 'done',
   href: '/runde/ABC123/baum/3',
 }
@@ -36,4 +37,19 @@ it('names number and tree in the ring strip', () => {
 it('shows species and height as a detail line', () => {
   render(<TreeList items={[{ ...named, facts: 'Nordmanntanne · 2,20 m' }]} />)
   expect(screen.getByText('Nordmanntanne · 2,20 m')).toBeInTheDocument()
+})
+
+it('shows a small photo before the name when the tree has one', () => {
+  const { container } = render(<TreeList items={[{ ...named, photoUrl: 'https://x.supabase.co/sign/a.jpg?token=t' }]} />)
+  const img = container.querySelector('img')!
+  expect(img).toHaveAttribute('src', 'https://x.supabase.co/sign/a.jpg?token=t')
+  expect(img).toHaveAttribute('loading', 'lazy')
+  expect(img).toHaveAttribute('decoding', 'async')
+  // Decorative here: the link's name stays "Baum #3: Familie Huber"
+  expect(screen.getByRole('link')).toHaveAccessibleName(/^Baum #3:\s?Familie Huber/)
+})
+
+it('has no image without a photo', () => {
+  const { container } = render(<TreeList items={[named]} />)
+  expect(container.querySelector('img')).toBeNull()
 })
