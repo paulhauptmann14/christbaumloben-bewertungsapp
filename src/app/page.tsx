@@ -16,7 +16,7 @@ const hostLink = cn(
 
 /** How an evening works – wide screens only, that's usually where the host sits. */
 const STEPS = [
-  'Bäume und Kriterien eintragen',
+  'Kriterien wählen – Bäume vorher oder unterwegs eintragen',
   'Gäste scannen den QR-Code oder tippen den Code',
   'Alle bewerten mit Sternen, die Ergebnisse laufen live mit',
   'Am Ende auflösen – mit Podest und Lob',
