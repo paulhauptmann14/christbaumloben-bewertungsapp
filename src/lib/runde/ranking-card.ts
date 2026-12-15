@@ -36,7 +36,7 @@ export type RankingCardKind = 'podium' | 'rows'
 
 export type RankingCardTree = {
   treeId: string
-  /** Seed for the glass ring – same as in the app */
+  /** Seed for the tree ring – same as in the app */
   position: number
   /** null for trees nobody rated */
   rank: number | null

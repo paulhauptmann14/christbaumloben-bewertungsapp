@@ -39,7 +39,7 @@ export function ResultsReview({ review, scale }: { review: Review; scale: Scale 
       <div className="mt-1 grid grid-cols-1">
         {personal && (
           <>
-            <div className="border-l-2 border-wine pl-3">
+            <div className="border-l-2 border-fir pl-3">
               <p className="font-display text-lg font-medium leading-tight break-words text-pretty">{favoriteText(personal.favorite)}</p>
               {personal.above && <p className="mt-2 break-words text-pretty">{personal.above.name} mochtest du deutlich mehr als die anderen.</p>}
               {personal.below && <p className="mt-2 break-words text-pretty">{personal.below.name} mochtest du deutlich weniger als die anderen.</p>}

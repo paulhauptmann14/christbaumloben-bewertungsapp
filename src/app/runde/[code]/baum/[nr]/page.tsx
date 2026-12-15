@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { saveRatingAction } from '../../actions'
 import { AdminLink } from '@/components/admin-link'
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { RatingForm } from '@/components/rating-form'
 import { backLink, marginNote } from '@/components/styles'
 import { RoundSplit } from '@/components/round-split'
@@ -95,9 +95,9 @@ export default async function TreePage({ params, searchParams }: Props) {
           nextHref={position < items.length ? treeHref(position + 1) : undefined}
         >
           <header className="mt-6 flex items-center gap-4">
-            <GlassRing seed={position} size={96} className="-ml-2">
+            <TreeRing seed={position} size={96} className="-ml-2">
               <span className="font-display text-4xl font-medium">{position}</span>
-            </GlassRing>
+            </TreeRing>
             <div className="min-w-0">
               <h1 className="font-display text-3xl leading-[1.1] font-medium tracking-tight md:text-4xl">
                 {/* The number is drawn in the ring only */}

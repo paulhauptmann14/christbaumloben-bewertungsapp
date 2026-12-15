@@ -21,7 +21,7 @@ export function CopyCodeButton({ code, size = 'sm', className }: { code: string;
         className={cn(
           'grid size-12 shrink-0 place-items-center rounded-full text-muted-foreground outline-none transition-[color,transform] duration-100 hover:text-foreground active:scale-90 focus-visible:ring-2 focus-visible:ring-ring',
           size === 'sm' ? '-mx-3 -my-3' : '-mx-2',
-          copied && 'text-wine hover:text-wine',
+          copied && 'text-fir hover:text-fir',
           className,
         )}
       >

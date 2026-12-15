@@ -47,7 +47,7 @@ export function PresetPicker({
         {PRESET_KEYS.map((key) => (
           <label
             key={key}
-            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-background/40 px-4 py-3 lg:bg-card transition-[border-color,transform] duration-100 ease-out active:scale-[0.99] has-[:checked]:border-wine has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
+            className="flex min-h-14 cursor-pointer items-center gap-3 rounded-xl border border-border bg-background/40 px-4 py-3 lg:bg-card transition-[border-color,transform] duration-100 ease-out active:scale-[0.99] has-[:checked]:border-fir has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring"
           >
             <input
               type="radio"
@@ -63,14 +63,14 @@ export function PresetPicker({
             <span className="flex min-w-0 flex-1 flex-col">
               <span className="flex flex-wrap items-baseline gap-x-2">
                 <span className="font-medium">{PRESETS[key].label}</span>
-                {recommended === key && <span className="text-sm text-wine">Empfohlen</span>}
+                {recommended === key && <span className="text-sm text-fir">Empfohlen</span>}
               </span>
               <span className="text-sm text-muted-foreground">{PRESETS[key].hint}</span>
               <span className="mt-1 text-sm">{PRESETS[key].criteria.map((c) => c.name).join(' · ')}</span>
             </span>
             {/* Fixed slot so the text doesn't jump when the selection changes */}
             <span className="grid size-6 shrink-0 place-items-center">
-              {selected === key && <Check data-slot="preset-check" aria-hidden className="size-5 text-wine" />}
+              {selected === key && <Check data-slot="preset-check" aria-hidden className="size-5 text-fir" />}
             </span>
           </label>
         ))}

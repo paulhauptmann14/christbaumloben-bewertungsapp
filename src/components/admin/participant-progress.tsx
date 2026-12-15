@@ -2,7 +2,7 @@
 
 import { Trash2 } from 'lucide-react'
 import { ConfirmSubmit } from '@/components/admin/confirm-submit'
-import { GlassRingDefs, GlassRingUse } from '@/components/glass-ring'
+import { TreeRingDefs, TreeRingUse } from '@/components/tree-ring'
 import { iconButtonClass } from '@/components/ui/button'
 import { RING_STATE_TEXT, type RingState } from '@/lib/runde/progress'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,7 @@ const ID_PREFIX = 'guest-ring'
 
 /** The ring shapes of the progress rows, once per page. */
 export function ParticipantRingShapes({ count }: { count: number }) {
-  return <GlassRingDefs idPrefix={ID_PREFIX} count={count} />
+  return <TreeRingDefs idPrefix={ID_PREFIX} count={count} />
 }
 
 type RowRestProps = {
@@ -41,7 +41,7 @@ export function ParticipantRowRest({ name, trees, removeAction }: RowRestProps) 
       <ol aria-label={`Fortschritt von ${name}`} className="-mt-1 flex basis-full flex-wrap gap-1 pb-1">
         {trees.map((state, i) => (
           <li key={i}>
-            <GlassRingUse
+            <TreeRingUse
               idPrefix={ID_PREFIX}
               seed={i + 1}
               state={state}
@@ -49,7 +49,7 @@ export function ParticipantRowRest({ name, trees, removeAction }: RowRestProps) 
               label={`Baum #${i + 1}: ${RING_STATE_TEXT[state]}`}
             >
               <span className="text-[10px] font-medium">{i + 1}</span>
-            </GlassRingUse>
+            </TreeRingUse>
           </li>
         ))}
       </ol>

@@ -23,7 +23,7 @@ it('draws a closed, slightly irregular ring around the center', () => {
 })
 
 it('keeps the round ring unchanged when shared with the oval ring', () => {
-  // Pinned so <GlassRing> doesn't shift when the ring math is shared
+  // Pinned so <TreeRing> doesn't shift when the ring math is shared
   expect(ringPath(5, 38).slice(0, 18)).toBe('M88.2 50 87.8 55 8')
   const round = pointsOf(ringPath(5, 38))
   const oval = pointsOf(ovalRing(5, { rx: 38, ry: 38 }).d)
@@ -35,7 +35,7 @@ it('keeps the round ring unchanged when shared with the oval ring', () => {
 })
 
 it('writes the ring compactly: one decimal, no repeated "L"', () => {
-  // A tenth of the 100-unit viewBox is sub-pixel even for the 300 px corner stain; every ring is in each 5-s refresh
+  // A tenth of the 100-unit viewBox is sub-pixel even for the 300 px ring; every ring is in each 5-s refresh
   const d = ringPath(5, 38)
   expect(d).toMatch(/^M[\d. ]+Z$/)
   expect(d).not.toMatch(/\.\d\d/)

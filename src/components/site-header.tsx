@@ -2,14 +2,14 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { GlassMark } from '@/components/glass-mark'
+import { TreeMark } from '@/components/tree-mark'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { SITE_FRAME_CLASSES, siteFrame } from '@/lib/site-frame'
 import type { Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 /**
- * Slim bar on every page: the glass mark leads home from anywhere (admin area, guest pages, results),
+ * Slim bar on every page: the tree mark leads home from anywhere (admin area, guest pages, results),
  * the theme switch stays on the right. Same width and gutter as the page below (see site-frame).
  */
 export function SiteHeader({ theme }: { theme: Theme | undefined }) {
@@ -22,9 +22,9 @@ export function SiteHeader({ theme }: { theme: Theme | undefined }) {
           href="/"
           aria-current={pathname === '/' ? 'page' : undefined}
           aria-label="Christbaumloben – zur Startseite"
-          className="flex size-12 items-center rounded-md px-2 text-wine outline-none transition-opacity duration-100 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring active:opacity-50"
+          className="flex size-12 items-center rounded-md px-2 text-fir outline-none transition-opacity duration-100 hover:opacity-70 focus-visible:ring-2 focus-visible:ring-ring active:opacity-50"
         >
-          <GlassMark className="size-8" />
+          <TreeMark className="size-8" />
         </Link>
         <ThemeToggle initial={theme} />
       </div>

@@ -67,7 +67,7 @@ function ratingRefused(code: string, reason: RefusedReason, shown: number | null
     case 'incomplete':
       return { message: 'Gib für jedes Kriterium Sterne.' }
     case 'moved': {
-      // The host reordered while this page was open: the glass in front of the guest is now
+      // The host reordered while this page was open: the tree in front of the guest is now
       // another tree. Don't guess where the stars belong – ask for a reload instead.
       const label = shown === null ? 'Dieser Baum' : `Baum #${shown}`
       return {

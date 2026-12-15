@@ -6,7 +6,7 @@ import { ShareResultsImage } from './share-results-image'
 
 const IMAGE_URL = '/runde/8GXBW5/ergebnis/image'
 
-function imageResponse(disposition: string | null = 'inline; filename="weinabend-bei-paul-ergebnis.png"') {
+function imageResponse(disposition: string | null = 'inline; filename="christbaumloben-bei-paul-ergebnis.png"') {
   const headers = new Headers({ 'content-type': 'image/png' })
   if (disposition) headers.set('content-disposition', disposition)
   return { ok: true, status: 200, headers, blob: async () => new Blob(['png'], { type: 'image/png' }) }
@@ -56,7 +56,7 @@ it('shares the image as a PNG file when the device can share files', async () =>
   expect(data.title).toBe('Christbaumloben bei Paul')
   const file = data.files![0]
   expect(file).toBeInstanceOf(File)
-  expect(file.name).toBe('weinabend-bei-paul-ergebnis.png')
+  expect(file.name).toBe('christbaumloben-bei-paul-ergebnis.png')
   expect(file.type).toBe('image/png')
   expect(createObjectURL).not.toHaveBeenCalled()
 })
@@ -218,7 +218,7 @@ function multiImageFetch(failOn?: string) {
   return vi.fn(async (url: string) => {
     if (failOn && url === failOn) return { ...imageResponse(), ok: false, status: 500 }
     const n = new URL(url, 'http://x').searchParams.get('bild') ?? '1'
-    return imageResponse(`inline; filename="weinabend-ergebnis-${n}.png"`)
+    return imageResponse(`inline; filename="christbaumloben-ergebnis-${n}.png"`)
   })
 }
 
@@ -233,7 +233,7 @@ it('shares all images in one go', async () => {
   expect(share).toHaveBeenCalledTimes(1)
   const data = share.mock.calls[0][0]
   expect(data.title).toBe('Christbaumloben bei Paul')
-  expect(data.files!.map((file) => file.name)).toEqual(['weinabend-ergebnis-1.png', 'weinabend-ergebnis-2.png', 'weinabend-ergebnis-3.png'])
+  expect(data.files!.map((file) => file.name)).toEqual(['christbaumloben-ergebnis-1.png', 'christbaumloben-ergebnis-2.png', 'christbaumloben-ergebnis-3.png'])
   expect(fetchMock).toHaveBeenCalledWith(IMAGE_URL, expect.anything())
   expect(fetchMock).toHaveBeenCalledWith(`${IMAGE_URL}?bild=2`, expect.anything())
   expect(fetchMock).toHaveBeenCalledWith(`${IMAGE_URL}?bild=3`, expect.anything())
@@ -248,7 +248,7 @@ it('downloads every image without file sharing', async () => {
 
   await userEvent.click(renderShare('Bilder herunterladen', 3))
 
-  expect(names).toEqual(['weinabend-ergebnis-1.png', 'weinabend-ergebnis-2.png', 'weinabend-ergebnis-3.png'])
+  expect(names).toEqual(['christbaumloben-ergebnis-1.png', 'christbaumloben-ergebnis-2.png', 'christbaumloben-ergebnis-3.png'])
 })
 
 it('shows the error when one image fails', async () => {

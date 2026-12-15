@@ -108,7 +108,7 @@ it('gives the same answers when the status changed only while saving', async () 
 })
 
 it('refuses when the tree got another number since the page was opened (moved)', async () => {
-  // The guest looks at "Baum #2" – meanwhile that tree moved to #4, so the glass in front of them is another tree
+  // The guest looks at "Baum #2" – meanwhile that tree moved to #4, so the tree in front of them is another one
   vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 4 } as never)
   const result = await save(TREE_ID, 2)
   expect(result).toMatchObject({ reload: true })

@@ -1,23 +1,20 @@
 import type { ReactNode } from 'react'
-import { CornerStain } from '@/components/corner-stain'
 import { RoundDescription } from '@/components/round-description'
+import { CornerTree } from '@/components/tree-mark'
 import { cn } from '@/lib/utils'
 
 /**
- * Large title on the corner stain, with an optional small line above it – the start of every
+ * Large title in front of the corner tree, with an optional small line above it – the start of every
  * pre-round view (invitation, waiting, rejoin) and of the "not found" page.
  */
 export function RoundIntro({
   title,
-  seed,
   kicker,
   description = null,
   sentence = false,
   children,
 }: {
   title: ReactNode
-  /** Turns the stain; the pages use the round name's length */
-  seed: number
   kicker?: ReactNode
   /** The host's note under the round name */
   description?: string | null
@@ -27,7 +24,7 @@ export function RoundIntro({
 }) {
   return (
     <div className="relative">
-      <CornerStain seed={seed} />
+      <CornerTree />
       {kicker !== undefined && <p className="relative pt-28 text-sm text-muted-foreground lg:pt-16">{kicker}</p>}
       <h1
         className={cn(

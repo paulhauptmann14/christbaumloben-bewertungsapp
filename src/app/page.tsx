@@ -1,7 +1,6 @@
 import { Suspense } from 'react'
 import Link from 'next/link'
-import { CornerStain } from '@/components/corner-stain'
-import { GlassRing } from '@/components/glass-ring'
+import { CornerTree } from '@/components/tree-mark'
 import { JoinByCodeForm } from '@/components/join-by-code-form'
 import { textLink, textLinkFocus } from '@/components/styles'
 import { RoundDeletedNote } from '@/components/round-deleted-note'
@@ -12,7 +11,7 @@ import { cn } from '@/lib/utils'
 const hostLink = cn(
   textLink,
   textLinkFocus,
-  'group lg:h-16 lg:w-full lg:justify-between lg:border-b lg:border-border lg:font-display lg:text-2xl lg:no-underline lg:hover:text-wine lg:focus-visible:text-wine',
+  'group lg:h-16 lg:w-full lg:justify-between lg:border-b lg:border-border lg:font-display lg:text-2xl lg:no-underline lg:hover:text-fir lg:focus-visible:text-fir',
 )
 
 /** How an evening works – wide screens only, that's usually where the host sits. */
@@ -27,7 +26,7 @@ function Arrow() {
   return (
     <span
       aria-hidden
-      className="hidden text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-wine motion-reduce:transition-none lg:inline"
+      className="hidden text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-fir motion-reduce:transition-none lg:inline"
     >
       →
     </span>
@@ -39,17 +38,9 @@ export default function HomePage() {
     // Phone: narrow sheet. Laptop: opened up into two columns instead of a centered card
     <main className={cn('mx-auto w-full pt-6 pb-32 lg:pt-4 lg:pb-16', SITE_FRAME_CLASSES.page)}>
       <div className="relative">
-        <div className="lg:hidden">
-          <CornerStain seed={5} />
-        </div>
-        {/* Large stain below the header, cropped at the right edge of the screen */}
-        <GlassRing
-          seed={5}
-          size={300}
-          className="pointer-events-none absolute top-0 right-[calc((100%-100vw)/2-120px)] hidden xl:inline-grid"
-        />
+        <CornerTree />
 
-        {/* The logo (glass mark) lives in the site header – same spot on every page */}
+        {/* The logo (tree mark) lives in the site header – same spot on every page */}
         <div className="lg:mt-34 lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-16">
           <section aria-labelledby="join-heading" className="relative mt-30 lg:mt-0">
             {/* After deleting a round – client-only, so the page itself stays static */}

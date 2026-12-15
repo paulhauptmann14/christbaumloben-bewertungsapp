@@ -1,4 +1,4 @@
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { JoinQr } from '@/components/join-qr'
 import { SCALES, type Scale } from '@/lib/runde/presets'
 import { formatScaled, type TreeResult } from '@/lib/runde/results'
@@ -121,9 +121,9 @@ function Progress({
       <ol className="mt-10 grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:mt-14 lg:grid-cols-4 xl:grid-cols-5">
         {rated.map((w) => (
           <li key={w.id} className="flex flex-col items-center text-center">
-            <GlassRing seed={w.position} state={ringState(w.ratingCount, guests)} size={140}>
+            <TreeRing seed={w.position} state={ringState(w.ratingCount, guests)} size={140}>
               <span className="font-display text-5xl font-medium">{w.position}</span>
-            </GlassRing>
+            </TreeRing>
             <p className="mt-3 w-full truncate font-display text-xl">{w.title}</p>
             <p className="text-sm text-muted-foreground">
               {w.rated} von {guests}
@@ -147,14 +147,14 @@ function Podium({ trees, scale }: { trees: TreeResult[]; scale: Scale }) {
     <section className="mt-10 lg:mt-14">
       <h2 className="text-sm text-muted-foreground lg:text-base">Endergebnis</h2>
       <div className="mt-6 flex flex-col items-start gap-8 md:flex-row md:items-center lg:gap-14">
-        <GlassRing seed={winner.position} size={260} animation="soak" delayMs={300}>
+        <TreeRing seed={winner.position} size={260} animation="soak" delayMs={300}>
           <span className="flex flex-col items-center">
             <span className="font-display text-8xl font-medium">{formatScaled(winner.score, scale)}</span>
             <span className="text-muted-foreground">von {max}</span>
           </span>
-        </GlassRing>
+        </TreeRing>
         <div className="min-w-0">
-          <p className="text-lg font-medium text-wine lg:text-xl">Platz {winner.rank}</p>
+          <p className="text-lg font-medium text-gold-ink lg:text-xl">Platz {winner.rank}</p>
           <p className="text-muted-foreground lg:text-lg">{winner.label}</p>
           <p className="reveal-up font-display text-4xl leading-tight font-medium md:text-5xl lg:text-7xl" style={{ animationDelay: '700ms' }}>
             {winner.name}
@@ -167,7 +167,7 @@ function Podium({ trees, scale }: { trees: TreeResult[]; scale: Scale }) {
         <ol className="mt-12 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12 lg:mt-16">
           {rest.map((w) => (
             <li key={w.treeId} className="flex items-center gap-5 border-b border-border py-4">
-              <span className="w-16 shrink-0 font-medium text-wine lg:text-lg">Platz {w.rank}</span>
+              <span className="w-16 shrink-0 font-medium text-gold-ink lg:text-lg">Platz {w.rank}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-display text-2xl lg:text-3xl">{w.name}</p>
                 {w.name && <p className="truncate text-sm text-muted-foreground">{w.label}</p>}

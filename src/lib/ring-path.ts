@@ -23,7 +23,7 @@ const tenth = (value: number) => String(Math.round(value * 10) / 10)
 const compactPath = (points: [number, number][]) => `M${points.map(([x, y]) => `${tenth(x)} ${tenth(y)}`).join(' ')}Z`
 
 /**
- * Slightly irregular closed circle – the stain of a tree glass.
+ * Slightly irregular closed circle – the wreath around a tree.
  * Deterministic per `seed` so server and client draw the same ring.
  */
 export function ringPath(seed: number, r: number, center = 50, steps = 48): string {
@@ -31,7 +31,7 @@ export function ringPath(seed: number, r: number, center = 50, steps = 48): stri
 }
 
 /**
- * The same ring squashed into an oval – a stain seen at an angle, e.g. under the glass of the logo.
+ * The same ring squashed into an oval – an oval wreath.
  * Starts on the right and runs clockwise on screen. `length` is the outline's length, for absolute
  * dash lengths (the PNG renderer resvg ignores pathLength).
  */

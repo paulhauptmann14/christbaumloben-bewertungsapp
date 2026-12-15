@@ -1,21 +1,28 @@
-import { glassMarkSvg } from './glass-mark'
+import { treeMarkSvg } from './tree-mark'
 
 /** Concrete values of the theme tokens in globals.css – icons can't use CSS variables. */
 export const APP_ICON_COLORS = {
-  wine: '#8e1538',
-  wineDark: '#ff4f7b',
-  background: '#f2f2f7',
+  fir: '#24493a',
+  firDark: '#8fc4a8',
+  gold: '#d9a02b',
+  paper: '#f3f0e6',
+  background: '#f3f0e6',
 } as const
 
 /**
- * The glass mark as app icon. Without a background it is the favicon: transparent, drawn bold so it
- * still reads at 16 px, rosé in dark mode (browser tab). With a background it becomes a solid tile
- * with room for the maskable crop (home screen icons).
+ * The tree mark as app icon. Without a background it is the favicon: transparent, drawn bold so it
+ * still reads at 16 px, light fir in dark mode (browser tab). With a background it becomes a solid
+ * tile – paper-white fir on the tile color – with room for the maskable crop (home screen icons).
  */
 export function appIconSvg({ background }: { background?: string } = {}): string {
   return background
-    ? glassMarkSvg({ color: APP_ICON_COLORS.wine, background })
-    : glassMarkSvg({ color: APP_ICON_COLORS.wine, darkColor: APP_ICON_COLORS.wineDark, bold: true })
+    ? treeMarkSvg({ color: APP_ICON_COLORS.paper, accentColor: APP_ICON_COLORS.gold, background })
+    : treeMarkSvg({
+        color: APP_ICON_COLORS.fir,
+        accentColor: APP_ICON_COLORS.gold,
+        darkColor: APP_ICON_COLORS.firDark,
+        bold: true,
+      })
 }
 
 /** SVG markup as data URI for <img> inside ImageResponse. */

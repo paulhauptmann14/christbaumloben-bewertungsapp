@@ -125,7 +125,7 @@ export function ShareResultsImage({ code, title, imageCount }: { code: string; t
     <div className="flex flex-col lg:flex-row lg:items-center">
       {/* Always rendered, so screen readers announce the error when it appears */}
       <p aria-live="polite" className="text-sm lg:order-last lg:ml-4">
-        {error && <span className="mb-2 block border-l-2 border-wine pl-3 lg:mb-0">{ERROR_TEXT}</span>}
+        {error && <span className="mb-2 block border-l-2 border-fir pl-3 lg:mb-0">{ERROR_TEXT}</span>}
       </p>
       {/* One row on phones, so the bar stays low enough not to cover the footer links – that's why
           several images keep their links outside the bar */}

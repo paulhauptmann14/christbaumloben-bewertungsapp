@@ -33,7 +33,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-wine: var(--wine);
+  --color-fir: var(--fir);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
   --color-star: var(--star);
   --color-star-edge: var(--star-edge);
 
@@ -58,35 +60,36 @@
 }
 
 /*
- * light-dark(light, dark), modelled on Apple's system colors:
- * neutral grouped grays, true black in dark mode, wine as the only accent.
+ * light-dark(light, dark): fir green and candlelight.
+ * Light: creamy paper, deep fir as the only strong color. Dark: night green, fir turns into pale sage.
+ * Gold is only for stars, the leader and the glow; as text it is --gold-ink (4.5:1 on paper).
  * color-scheme decides which value applies – system or toggle.
  */
 :root {
   color-scheme: light dark;
 
-  --wine: light-dark(#8e1538, #ff4f7b);
-  --star: light-dark(#f0a830, #ffc857);
-  --star-edge: light-dark(#c27800, #ffc857);
+  --fir: light-dark(#24493a, #8fc4a8);
+  --gold: light-dark(#d9a02b, #f0c14b);
+  --gold-ink: light-dark(#7a5600, #f0c14b);
+  --star: light-dark(#e0a526, #f0c14b);
+  --star-edge: light-dark(#a06c00, #f0c14b);
 
   --radius: 0.625rem;
-  --background: light-dark(#f2f2f7, #000000);
-  --foreground: light-dark(#000000, #ffffff);
-  --card: light-dark(#ffffff, #1c1c1e);
+  --background: light-dark(#f3f0e6, #0c1813);
+  --foreground: light-dark(#1b2a22, #ece6d4);
+  --card: light-dark(#fbf9f2, #14241d);
   --popover-foreground: var(--foreground);
-  --primary: var(--wine);
-  --primary-foreground: light-dark(#ffffff, #000000);
-  --secondary: light-dark(#e5e5ea, #2c2c2e);
+  --primary: var(--fir);
+  --primary-foreground: light-dark(#f7f4ea, #0c1813);
+  --secondary: light-dark(#e6e2d3, #1d3128);
   --secondary-foreground: var(--foreground);
-  --muted: light-dark(#e5e5ea, #1c1c1e);
-  /* Apple's secondary label, slightly darker in light mode to keep 4.5:1 on the gray background */
-  --muted-foreground: light-dark(#6c6c70, #8e8e93);
-  /* Apple's increased-contrast reds – the default systemRed is too light for text */
-  --destructive: light-dark(#d70015, #ff6961);
-  /* Apple separators */
-  --border: light-dark(rgb(60 60 67 / 0.22), rgb(84 84 88 / 0.6));
-  --input: light-dark(rgb(60 60 67 / 0.3), rgb(235 235 245 / 0.2));
-  --ring: var(--wine);
+  --muted: light-dark(#e6e2d3, #14241d);
+  /* Muted text keeps 4.5:1 on the paper background and on the night green */
+  --muted-foreground: light-dark(#59655d, #9db0a4);
+  --destructive: light-dark(#b3261e, #ff8a80);
+  --border: light-dark(rgb(36 73 58 / 0.2), rgb(236 230 212 / 0.16));
+  --input: light-dark(rgb(36 73 58 / 0.34), rgb(236 230 212 / 0.28));
+  --ring: var(--fir);
 }
 
 :root[data-theme="light"] {
@@ -162,7 +165,7 @@
   }
 }
 
-/* Glass ring: redraw once after saving */
+/* Tree ring: redraw once after saving */
 @keyframes ring-draw {
   from { stroke-dashoffset: 0.82; }
   to { stroke-dashoffset: 0; }
@@ -171,7 +174,7 @@
   animation: ring-draw 700ms var(--ease-draw) both;
 }
 
-/* Reveal: rings soak in */
+/* Reveal: rings fade in */
 @keyframes ring-soak {
   from { transform: scale(0.94); opacity: 0.4; filter: blur(1.5px); }
   to { transform: scale(1); opacity: 1; filter: blur(0); }

@@ -9,8 +9,8 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: 'de',
     start_url: '/',
     display: 'standalone',
-    background_color: APP_ICON_COLORS.background,
-    theme_color: APP_ICON_COLORS.background,
+    background_color: APP_ICON_COLORS.fir,
+    theme_color: APP_ICON_COLORS.fir,
     icons: [
       { src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' },
       { src: '/pwa-icon/192', sizes: '192x192', type: 'image/png', purpose: 'maskable' },

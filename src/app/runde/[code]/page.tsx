@@ -47,7 +47,7 @@ function Intro({
   children?: ReactNode
 }) {
   return (
-    <RoundIntro kicker={kicker} title={round.name} seed={round.name.length} description={round.description}>
+    <RoundIntro kicker={kicker} title={round.name} description={round.description}>
       {children}
     </RoundIntro>
   )

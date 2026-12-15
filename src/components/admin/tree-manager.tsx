@@ -9,7 +9,7 @@ import {
 } from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
 import { describedBy, FieldError } from '@/components/field-error'
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { InfoPopover } from '@/components/info-popover'
 import { RequiredLegend, RequiredMark } from '@/components/required-mark'
 import { marginNote } from '@/components/styles'
@@ -178,9 +178,9 @@ function TreeRow({
   return (
     <li className="border-b border-border py-3">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <GlassRing seed={tree.position} size={48}>
+        <TreeRing seed={tree.position} size={48}>
           <span className="font-display text-lg">{tree.position}</span>
-        </GlassRing>
+        </TreeRing>
         <div className="min-w-40 flex-1">
           <p className="truncate font-medium">{tree.name}</p>
           {treeFacts(tree) && <p className="truncate text-sm text-muted-foreground">{treeFacts(tree)}</p>}

@@ -37,7 +37,7 @@ export function InfoPopover({
           align="start"
           sideOffset={4}
           collisionPadding={16}
-          className="z-50 w-[min(22rem,calc(100vw-2rem))] border-l-2 border-wine bg-card p-4 text-sm leading-relaxed text-foreground shadow-lg outline-none ring-1 ring-border"
+          className="z-50 w-[min(22rem,calc(100vw-2rem))] border-l-2 border-fir bg-card p-4 text-sm leading-relaxed text-foreground shadow-lg outline-none ring-1 ring-border"
         >
           {children}
         </Popover.Content>

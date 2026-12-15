@@ -15,9 +15,9 @@ type FrameProps = {
   children?: ReactNode
 }
 
-type GlassRingProps = FrameProps & { seed: number; state?: RingState }
+type TreeRingProps = FrameProps & { seed: number; state?: RingState }
 
-const RIM_POOL_CLASS = 'stroke-wine/60 [stroke-dasharray:0.2_1] [stroke-dashoffset:-0.45] [stroke-width:7.5]'
+const RIM_GLOW_CLASS = 'stroke-gold/70 [stroke-dasharray:0.2_1] [stroke-dashoffset:-0.45] [stroke-width:7.5]'
 
 /**
  * The drawing in the 100×100 viewBox. With `rimId` the rim outline is written once and drawn a
@@ -39,26 +39,26 @@ function RingArt({ seed, state, animation, rimId }: { seed: number; state: RingS
     )
   }
   const rim = ringPath(seed + 3, 40.5)
-  const rimClass = cn('stroke-wine/85 [stroke-dasharray:0.82_1] [stroke-width:4.5]', animation === 'draw' && 'ring-draw')
+  const rimClass = cn('stroke-fir/85 [stroke-dasharray:0.82_1] [stroke-width:4.5]', animation === 'draw' && 'ring-draw')
   return (
-    // Stain of a tree glass: pale fill, fine closed inner rim,
-    // bold rim with a gap and a darker "lip" – rotated differently per tree
+    // Wreath around a tree: pale fill, fine closed inner rim,
+    // bold fir rim with a gap and a short golden glow – rotated differently per tree
     <g transform={`rotate(${(seed * 47) % 360} 50 50)`}>
-      <path d={ringPath(seed, 38)} className="ring-fill fill-wine/[0.07]" />
-      <path d={ringPath(seed + 7, 37)} fill="none" className="stroke-wine/30 [stroke-width:1]" />
+      <path d={ringPath(seed, 38)} className="ring-fill fill-fir/[0.07]" />
+      <path d={ringPath(seed + 7, 37)} fill="none" className="stroke-fir/30 [stroke-width:1]" />
       {rimId ? (
         <>
           {/* The rim takes its stroke from the group, so the <use> below can draw the same outline differently */}
           <g className={rimClass}>
             <path id={rimId} d={rim} pathLength={1} fill="none" strokeLinecap="round" />
           </g>
-          {/* Same outline, with one part thicker: the tree pools on one side */}
-          <use href={`#${rimId}`} className={RIM_POOL_CLASS} />
+          {/* Same outline, with one part thicker: a candle glows on one side */}
+          <use href={`#${rimId}`} className={RIM_GLOW_CLASS} />
         </>
       ) : (
         <>
           <path d={rim} pathLength={1} fill="none" strokeLinecap="round" className={rimClass} />
-          <path d={rim} pathLength={1} fill="none" strokeLinecap="round" className={RIM_POOL_CLASS} />
+          <path d={rim} pathLength={1} fill="none" strokeLinecap="round" className={RIM_GLOW_CLASS} />
         </>
       )}
     </g>
@@ -83,7 +83,7 @@ function RingFrame({ size = 64, animation, delayMs = 0, label, className, childr
   )
 }
 
-export function GlassRing({ seed, state = 'done', animation, ...frame }: GlassRingProps) {
+export function TreeRing({ seed, state = 'done', animation, ...frame }: TreeRingProps) {
   const rimId = useId()
   return <RingFrame animation={animation} {...frame} art={<RingArt seed={seed} state={state} animation={animation} rimId={rimId} />} />
 }
@@ -94,10 +94,10 @@ export const ringShapeId = (idPrefix: string, seed: number, state: RingState) =>
 
 /**
  * Every ring shape for seeds 1..count, drawn once per page as <symbol>s. Many small rings
- * (<GlassRingUse>) then only point at them: same look, a fraction of the markup.
+ * (<TreeRingUse>) then only point at them: same look, a fraction of the markup.
  * `idPrefix` must be unique on the page.
  */
-export function GlassRingDefs({ idPrefix, count }: { idPrefix: string; count: number }) {
+export function TreeRingDefs({ idPrefix, count }: { idPrefix: string; count: number }) {
   return (
     <svg aria-hidden className="absolute size-0">
       <defs>
@@ -118,8 +118,8 @@ export function GlassRingDefs({ idPrefix, count }: { idPrefix: string; count: nu
   )
 }
 
-/** A ring drawn from a shape of <GlassRingDefs> with the same `idPrefix`. No animations. */
-export function GlassRingUse({
+/** A ring drawn from a shape of <TreeRingDefs> with the same `idPrefix`. No animations. */
+export function TreeRingUse({
   idPrefix,
   seed,
   state,

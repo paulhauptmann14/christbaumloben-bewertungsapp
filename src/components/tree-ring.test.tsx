@@ -2,12 +2,12 @@
 import { render, screen } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { ringPath } from '@/lib/ring-path'
-import { GlassRing, GlassRingDefs, GlassRingUse, ringShapeId } from './glass-ring'
+import { TreeRing, TreeRingDefs, TreeRingUse, ringShapeId } from './tree-ring'
 
 const ds = (root: ParentNode) => Array.from(root.querySelectorAll('path'), (p) => p.getAttribute('d'))
 
-it('draws the rim outline once and reuses it for the pooled part', () => {
-  const { container } = render(<GlassRing seed={4} />)
+it('draws the rim outline once and reuses it for the glowing part', () => {
+  const { container } = render(<TreeRing seed={4} />)
   expect(ds(container)).toEqual([ringPath(4, 38), ringPath(11, 37), ringPath(7, 40.5)])
   const rim = container.querySelectorAll('path')[2]
   const use = container.querySelector('use')!
@@ -15,13 +15,14 @@ it('draws the rim outline once and reuses it for the pooled part', () => {
   expect(use.getAttribute('href')).toBe(`#${rim.id}`)
   // The second stroke keeps its own look
   expect(use.getAttribute('class')).toContain('[stroke-width:7.5]')
+  expect(use.getAttribute('class')).toContain('stroke-gold')
 })
 
 it('gives every ring on a page its own rim id', () => {
   const { container } = render(
     <>
-      <GlassRing seed={1} />
-      <GlassRing seed={1} />
+      <TreeRing seed={1} />
+      <TreeRing seed={1} />
     </>,
   )
   const [a, b] = Array.from(container.querySelectorAll('use'), (u) => u.getAttribute('href'))
@@ -29,7 +30,7 @@ it('gives every ring on a page its own rim id', () => {
 })
 
 it('draws open and incomplete rings as one dotted outline', () => {
-  const { container } = render(<GlassRing seed={2} state="open" />)
+  const { container } = render(<TreeRing seed={2} state="open" />)
   expect(ds(container)).toEqual([ringPath(2, 40)])
   expect(container.querySelector('use')).toBeNull()
 })
@@ -37,8 +38,8 @@ it('draws open and incomplete rings as one dotted outline', () => {
 it('is an image with a label, else hidden from screen readers', () => {
   const { container } = render(
     <>
-      <GlassRing seed={1} label="Baum #1: bewertet" />
-      <GlassRing seed={2} />
+      <TreeRing seed={1} label="Baum #1: bewertet" />
+      <TreeRing seed={2} />
     </>,
   )
   expect(screen.getByRole('img', { name: 'Baum #1: bewertet' })).toBeTruthy()
@@ -48,13 +49,13 @@ it('is an image with a label, else hidden from screen readers', () => {
 it('shares one drawing per shape between many small rings', () => {
   const { container } = render(
     <>
-      <GlassRingDefs idPrefix="t" count={2} />
-      <GlassRingUse idPrefix="t" seed={2} state="done" size={28} label="Baum #2: bewertet">
+      <TreeRingDefs idPrefix="t" count={2} />
+      <TreeRingUse idPrefix="t" seed={2} state="done" size={28} label="Baum #2: bewertet">
         2
-      </GlassRingUse>
+      </TreeRingUse>
     </>,
   )
-  // Every seed in every state, drawn exactly like <GlassRing>
+  // Every seed in every state, drawn exactly like <TreeRing>
   const symbols = container.querySelectorAll('symbol')
   expect(symbols).toHaveLength(6)
   const done = container.querySelector(`symbol#${ringShapeId('t', 2, 'done')}`)!
@@ -70,8 +71,8 @@ it('shares one drawing per shape between many small rings', () => {
 it('keeps the frame of the full ring', () => {
   const { container } = render(
     <>
-      <GlassRing seed={3} state="open" size={28} label="a" />
-      <GlassRingUse idPrefix="t" seed={3} state="open" size={28} label="a" />
+      <TreeRing seed={3} state="open" size={28} label="a" />
+      <TreeRingUse idPrefix="t" seed={3} state="open" size={28} label="a" />
     </>,
   )
   const [full, shared] = Array.from(container.querySelectorAll('[role="img"]'))

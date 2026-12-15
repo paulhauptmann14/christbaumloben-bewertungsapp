@@ -1,4 +1,4 @@
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
 import type { RoundStatus } from '@/lib/runde/rules'
@@ -32,7 +32,7 @@ function TreeIdentity({ tree, revealed, delayMs, size = 'md' }: { tree: TreeResu
   )
 }
 
-/** Score inside the glass ring; the ring itself is decorative, hence separate text for screen readers. */
+/** Score inside the tree ring; the ring itself is decorative, hence separate text for screen readers. */
 function ScoreRing({
   tree,
   size,
@@ -50,14 +50,14 @@ function ScoreRing({
   const max = SCALES[scale].max
   return (
     <div className="relative shrink-0">
-      <GlassRing seed={tree.position} size={size} animation={revealed ? 'soak' : undefined} delayMs={delayMs}>
+      <TreeRing seed={tree.position} size={size} animation={revealed ? 'soak' : undefined} delayMs={delayMs}>
         <span className="flex flex-col items-center">
           <span className={cn('font-display font-medium', size > 120 ? 'text-5xl' : 'text-3xl')}>
             {score}
           </span>
           <span className="text-[11px] text-muted-foreground">von {max}</span>
         </span>
-      </GlassRing>
+      </TreeRing>
       <span className="sr-only">
         Note {score} von {max}
       </span>
@@ -78,9 +78,9 @@ function TreePraise({ trees, praise }: { trees: TreeResult[]; praise: Record<str
       <ul className="mt-3 grid grid-cols-1 border-t border-border">
         {withPraise.map((tree) => (
           <li key={tree.treeId} className="flex gap-4 border-b border-border py-4">
-            <GlassRing seed={tree.position} size={44}>
+            <TreeRing seed={tree.position} size={44}>
               <span className="font-display text-sm font-medium">{tree.position}</span>
-            </GlassRing>
+            </TreeRing>
             <div className="min-w-0 flex-1">
               <p className="font-display text-lg font-medium leading-tight">{tree.name}</p>
               <ul className="mt-2 grid grid-cols-1 gap-2">
@@ -140,7 +140,7 @@ export function ResultsView({
         <li className="flex items-center gap-5">
           <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
           <div className="min-w-0">
-            <p className="text-sm font-medium text-wine">{placeLabel(winner.rank, tied)}</p>
+            <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
             <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
           </div>
         </li>
@@ -148,7 +148,7 @@ export function ResultsView({
           <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
             {runnersUp.map((tree, i) => (
               <div key={tree.treeId}>
-                <p className="text-sm font-medium text-wine">{placeLabel(tree.rank, tied)}</p>
+                <p className="text-sm font-medium text-gold-ink">{placeLabel(tree.rank, tied)}</p>
                 <div className="-ml-1 mt-1">
                   <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
                 </div>
@@ -166,7 +166,7 @@ export function ResultsView({
           {rest.map((tree, i) => (
             <li key={tree.treeId} className="flex items-center gap-4 border-b border-border py-2">
               {/* The place as "3." in the accent colour – not to be mistaken for the tree number in the ring */}
-              <span className="w-12 shrink-0 text-sm font-medium tabular-nums text-wine">
+              <span className="w-12 shrink-0 text-sm font-medium tabular-nums text-gold-ink">
                 {tree.rank === null ? (
                   <span className="text-muted-foreground">–</span>
                 ) : (
@@ -177,9 +177,9 @@ export function ResultsView({
                   </>
                 )}
               </span>
-              <GlassRing seed={tree.position} state={tree.score === null ? 'open' : 'done'} size={44}>
+              <TreeRing seed={tree.position} state={tree.score === null ? 'open' : 'done'} size={44}>
                 <span className="font-display text-sm font-medium">{tree.position}</span>
-              </GlassRing>
+              </TreeRing>
               <div className="min-w-0 flex-1">
                 <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} />
               </div>
@@ -236,7 +236,7 @@ export function ResultsView({
               {byPosition.map((w) => (
                 <td
                   key={w.treeId}
-                  className="border-t border-border px-3 py-2 text-right font-semibold text-wine"
+                  className="border-t border-border px-3 py-2 text-right font-semibold text-fir"
                 >
                   {formatScaled(w.score, scale)}
                 </td>

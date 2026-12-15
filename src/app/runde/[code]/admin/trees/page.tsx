@@ -15,10 +15,12 @@ export default async function TreesPage({ params }: { params: Promise<{ code: st
     <TreeManager
       code={round.code}
       locked={!canEditStructure(round.status)}
-      trees={trees.map(({ id, position, name, description }) => ({
+      trees={trees.map(({ id, position, name, species, heightCm, description }) => ({
         id,
         position,
         name,
+        species,
+        heightCm,
         description,
       }))}
     />

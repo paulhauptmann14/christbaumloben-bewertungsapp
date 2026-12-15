@@ -1,4 +1,4 @@
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { GuardedLink } from '@/components/unsaved-guard'
 import { cn } from '@/lib/utils'
 import { RING_STATE_TEXT } from '@/lib/runde/progress'
@@ -7,7 +7,7 @@ import type { TreeListItem } from '@/server/participant-view'
 type ListProps = { items: TreeListItem[]; currentPosition?: number; savedPosition?: number }
 
 /**
- * The number in the glass ring is hidden from screen readers, but it is the glass on the table:
+ * The number in the tree ring is hidden from screen readers:
  * name it in front of a tree name.
  */
 function numberPrefix(item: TreeListItem): string {
@@ -25,14 +25,14 @@ export function TreeList({ items, currentPosition, savedPosition }: ListProps) {
             aria-current={item.position === currentPosition ? 'page' : undefined}
             className="group -mx-2 flex min-h-[4.5rem] items-center gap-4 rounded-lg px-2 py-2 outline-none transition-colors duration-100 hover:bg-card active:bg-secondary focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card"
           >
-            <GlassRing
+            <TreeRing
               seed={item.position}
               state={item.state}
               size={52}
               animation={item.position === savedPosition ? 'draw' : undefined}
             >
               <span className="font-display text-lg font-medium">{item.position}</span>
-            </GlassRing>
+            </TreeRing>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-display text-[17px] font-medium">
                 {numberPrefix(item) && <span className="sr-only">{numberPrefix(item)}</span>}
@@ -68,14 +68,14 @@ export function TreeRingStrip({ items, currentPosition, savedPosition }: ListPro
           aria-label={`${numberPrefix(item)}${item.title}, ${RING_STATE_TEXT[item.state]}`}
           className="grid size-12 shrink-0 place-items-center rounded-full outline-none transition-transform duration-100 ease-out active:scale-90 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card"
         >
-          <GlassRing
+          <TreeRing
             seed={item.position}
             state={item.state}
             size={40}
             animation={item.position === savedPosition ? 'draw' : undefined}
           >
             <span className="font-display text-sm font-medium">{item.position}</span>
-          </GlassRing>
+          </TreeRing>
         </GuardedLink>
       ))}
     </nav>

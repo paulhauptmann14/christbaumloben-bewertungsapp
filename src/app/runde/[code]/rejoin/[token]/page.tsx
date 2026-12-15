@@ -43,7 +43,7 @@ export default async function RejoinPage({ params }: Props) {
     // No names here: an invalid link must not tell who it once belonged to
     return (
       <PageShell>
-        <RoundIntro kicker={round.name} title="Dieser Link gilt nicht mehr." seed={round.name.length} sentence>
+        <RoundIntro kicker={round.name} title="Dieser Link gilt nicht mehr." sentence>
           <IntroNote>Frag den Organisator nach einem neuen – oder tritt neu bei.</IntroNote>
         </RoundIntro>
         <BottomBar>
@@ -63,7 +63,7 @@ export default async function RejoinPage({ params }: Props) {
       <RoundIntro
         kicker="Willkommen zurück"
         title={round.name}
-        seed={round.name.length}
+       
         description={round.description}
       >
         <p className="relative mt-6 max-w-[34ch]">

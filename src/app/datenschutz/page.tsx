@@ -65,7 +65,7 @@ export default function DatenschutzPage() {
           <code>cb_a_…</code> – hält dich nach Eingabe der PIN in der Verwaltung angemeldet ({ADMIN_SESSION_DAYS} Tage).
         </li>
         <li>
-          <code>wt_theme</code> – merkt sich, ob du das helle oder dunkle Design gewählt hast (1 Jahr).
+          <code>cb_theme</code> – merkt sich, ob du das helle oder dunkle Design gewählt hast (1 Jahr).
         </li>
       </ul>
 

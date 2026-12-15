@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 export default function NotFound() {
   return (
     <PageShell>
-      <RoundIntro title="Runde nicht gefunden" seed={11}>
+      <RoundIntro title="Runde nicht gefunden">
         <IntroNote className="mt-3">Prüf den Code oder frag den Organisator nach dem QR-Code.</IntroNote>
         <JoinByCodeForm className="relative mt-8 lg:max-w-md" layout="row" />
       </RoundIntro>

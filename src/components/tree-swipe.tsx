@@ -175,7 +175,7 @@ export function TreeSwipe({
         aria-live="polite"
         className={
           guard.hint
-            ? 'material-sheet pointer-events-none absolute inset-x-0 top-2 z-10 rounded-xl border-l-2 border-wine px-4 py-3 text-sm animate-in fade-in-0 duration-200'
+            ? 'material-sheet pointer-events-none absolute inset-x-0 top-2 z-10 rounded-xl border-l-2 border-fir px-4 py-3 text-sm animate-in fade-in-0 duration-200'
             : 'sr-only'
         }
       >

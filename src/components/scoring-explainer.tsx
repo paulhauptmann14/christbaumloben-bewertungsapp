@@ -54,7 +54,7 @@ function Row({ label, value, width, muted }: { label: string; value: string; wid
       {/* Weight bar – decorative, the value next to it carries the information */}
       <span aria-hidden className="col-span-2 h-1 overflow-hidden rounded-full bg-secondary">
         <span
-          className={cn('block h-full rounded-full', muted ? 'bg-muted-foreground/40' : 'bg-wine')}
+          className={cn('block h-full rounded-full', muted ? 'bg-muted-foreground/40' : 'bg-fir')}
           style={{ width: `${Math.max(width * 100, 2)}%` }}
         />
       </span>

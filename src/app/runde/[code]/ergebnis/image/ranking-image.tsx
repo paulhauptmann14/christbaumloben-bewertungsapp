@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
 import type { CSSProperties } from 'react'
 import { APP_ICON_COLORS, svgDataUri } from '@/lib/app-icon'
-import { glassMarkSvg } from '@/lib/glass-mark'
+import { treeMarkSvg } from '@/lib/tree-mark'
 import { ringPath } from '@/lib/ring-path'
 import { PODIUM_ROWS, type RankingCard, type RankingCardLayout, type RankingCardTree } from '@/lib/runde/ranking-card'
 
@@ -13,11 +13,14 @@ const RANKING_IMAGE_SIZE = { width: 1080, height: 1350 } as const
 /** Concrete values of the light theme tokens in globals.css – images can't use CSS variables. */
 const COLORS = {
   background: APP_ICON_COLORS.background,
-  foreground: '#000000',
-  mutedForeground: '#6c6c70',
-  accent: APP_ICON_COLORS.wine,
-  // --border is rgb(60 60 67 / 0.22) on the background, flattened for the renderer
-  border: '#d1d1d6',
+  foreground: '#1b2a22',
+  mutedForeground: '#5a665e',
+  accent: APP_ICON_COLORS.fir,
+  gold: APP_ICON_COLORS.gold,
+  // Gold dark enough for text on the paper background (--gold-ink)
+  goldInk: '#7a5600',
+  // --border on the background, flattened for the renderer
+  border: '#d3d0c2',
 } as const
 
 // Fonts don't depend on the request – read on first use and keep them, but only once they loaded:
@@ -40,7 +43,7 @@ const SERIF = 'Newsreader'
 // Close to the system fonts of the app (SF Pro / Roboto); Satori can't use local fonts
 const SANS = 'Inter'
 
-/** The glass ring from <GlassRing> as SVG – absolute dash lengths because resvg ignores pathLength. */
+/** The tree ring from <TreeRing> as SVG – absolute dash lengths because resvg ignores pathLength. */
 function ringSvg(seed: number): string {
   const rim = ringPath(seed + 3, 40.5)
   const c = 2 * Math.PI * 40.5
@@ -51,7 +54,7 @@ function ringSvg(seed: number): string {
     `<path d="${ringPath(seed, 38)}" stroke="none" fill="${COLORS.accent}" fill-opacity="0.07"/>`,
     `<path d="${ringPath(seed + 7, 37)}" stroke-opacity="0.3" stroke-width="1"/>`,
     `<path d="${rim}" stroke-opacity="0.85" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="${dash(0.82, 1)}"/>`,
-    `<path d="${rim}" stroke-opacity="0.6" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="${dash(0.2, 1)}" stroke-dashoffset="${dash(-0.45)}"/>`,
+    `<path d="${rim}" stroke="${COLORS.gold}" stroke-opacity="0.7" stroke-width="7.5" stroke-linecap="round" stroke-dasharray="${dash(0.2, 1)}" stroke-dashoffset="${dash(-0.45)}"/>`,
     '</g>',
     '</svg>',
   ].join('')
@@ -60,7 +63,8 @@ function ringSvg(seed: number): string {
 const ringUri = (seed: number) => svgDataUri(ringSvg(seed))
 
 // The logo; bold because shared images are mostly seen shrunk to a phone's width
-const MARK_URI = svgDataUri(glassMarkSvg({ color: COLORS.accent, bold: true }))
+const MARK_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold, bold: true }))
+const CORNER_TREE_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold }))
 
 /** Same size in every ring of an image, from the widest score ("20,0", "100") so it stays inside the rim. */
 function scoreFontSize(maxScore: string, size: number) {
@@ -114,7 +118,7 @@ function Identity({ tree, nameSize }: { tree: RankingCardTree; nameSize: number 
 
 // Podium trees are always rated, so rank is set
 function Place({ rank, size }: { rank: number; size: number }) {
-  return <div style={{ fontSize: size, fontWeight: 500, color: COLORS.accent, marginBottom: 4 }}>{`Platz ${rank}`}</div>
+  return <div style={{ fontSize: size, fontWeight: 500, color: COLORS.goldInk, marginBottom: 4 }}>{`Platz ${rank}`}</div>
 }
 
 /** Ring and type sizes per layout – fewer trees get more room instead of an empty sheet. */
@@ -234,8 +238,8 @@ function Card({ card }: { card: RankingCard }) {
         overflow: 'hidden',
       }}
     >
-      {/* Glass set down on the sheet, cropped at the top right like <CornerStain> */}
-      <img src={ringUri(7)} width={320} height={320} alt="" style={{ position: 'absolute', top: -120, right: -110 }} />
+      {/* Faint fir, cropped at the top right like <CornerTree> */}
+      <img src={CORNER_TREE_URI} width={420} height={420} alt="" style={{ position: 'absolute', top: -90, right: -110, opacity: 0.08 }} />
 
       <div style={{ display: 'flex', alignItems: 'center', fontSize: 24, fontWeight: 500, color: COLORS.accent }}>
         <img src={MARK_URI} width={40} height={40} alt="" style={{ marginRight: 12 }} />
@@ -249,7 +253,7 @@ function Card({ card }: { card: RankingCard }) {
           lineHeight: 1.08,
           letterSpacing: -1.5,
           marginTop: 28,
-          // Clear of the corner stain
+          // Clear of the corner tree
           maxWidth: 800,
           lineClamp: 2,
         }}

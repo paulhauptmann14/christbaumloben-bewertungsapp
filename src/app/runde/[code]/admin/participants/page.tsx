@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { ParticipantRingShapes, ParticipantRowRest } from '@/components/admin/participant-progress'
 import { RejoinLink } from '@/components/admin/rejoin-link'
 import { AutoRefresh } from '@/components/auto-refresh'
-import { GlassRing } from '@/components/glass-ring'
+import { TreeRing } from '@/components/tree-ring'
 import { marginNote } from '@/components/styles'
 import { getSupabase } from '@/db/supabase'
 import { signRejoinToken } from '@/lib/auth/rejoin-token'
@@ -51,7 +51,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ c
         <span>Ein Kreis je Baum:</span>
         {LEGEND.map(({ state, text }, i) => (
           <span key={state} className="inline-flex items-center gap-1.5">
-            <GlassRing seed={i + 1} state={state} size={18} />
+            <TreeRing seed={i + 1} state={state} size={18} />
             {text}
           </span>
         ))}
