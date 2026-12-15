@@ -1,0 +1,253 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Dark mode: via the toggle (data-theme on <html>) or – without a choice – from the system setting.
+ * Also applies to the dark: classes of the shadcn components.
+ */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]), :root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-wine: var(--wine);
+  --color-star: var(--star);
+  --color-star-edge: var(--star-edge);
+
+  /* System font for everything you operate (SF Pro, Roboto, Segoe) – optical sizes and Dynamic Type for free */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  /* Serif for titles, wine names and scores: New York on Apple devices, Newsreader elsewhere */
+  --font-display: ui-serif, var(--font-newsreader), Georgia, serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace;
+
+  /*
+   * Motion: one set of curves for the whole app. "fluid" approximates a critically damped spring –
+   * fast start, soft landing, no overshoot. "pop" overshoots slightly, only for a tapped star.
+   */
+  --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --ease-draw: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+/*
+ * light-dark(light, dark), modelled on Apple's system colors:
+ * neutral grouped grays, true black in dark mode, wine as the only accent.
+ * color-scheme decides which value applies – system or toggle.
+ */
+:root {
+  color-scheme: light dark;
+
+  --wine: light-dark(#8e1538, #ff4f7b);
+  --star: light-dark(#f0a830, #ffc857);
+  --star-edge: light-dark(#c27800, #ffc857);
+
+  --radius: 0.625rem;
+  --background: light-dark(#f2f2f7, #000000);
+  --foreground: light-dark(#000000, #ffffff);
+  --card: light-dark(#ffffff, #1c1c1e);
+  --popover-foreground: var(--foreground);
+  --primary: var(--wine);
+  --primary-foreground: light-dark(#ffffff, #000000);
+  --secondary: light-dark(#e5e5ea, #2c2c2e);
+  --secondary-foreground: var(--foreground);
+  --muted: light-dark(#e5e5ea, #1c1c1e);
+  /* Apple's secondary label, slightly darker in light mode to keep 4.5:1 on the gray background */
+  --muted-foreground: light-dark(#6c6c70, #8e8e93);
+  /* Apple's increased-contrast reds – the default systemRed is too light for text */
+  --destructive: light-dark(#d70015, #ff6961);
+  /* Apple separators */
+  --border: light-dark(rgb(60 60 67 / 0.22), rgb(84 84 88 / 0.6));
+  --input: light-dark(rgb(60 60 67 / 0.3), rgb(235 235 245 / 0.2));
+  --ring: var(--wine);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Every control gives its own press feedback, so the gray system tap flash goes */
+  a, button, label, [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/*
+ * Materials (after Apple): translucent layers that float above the content.
+ * material-bar   – the phone's bottom action bar; content scrolls underneath and fades out at its edge.
+ * material-sheet – dialogs: thicker blur and a deeper shadow, on a dimming scrim.
+ */
+@layer components {
+  .material-bar {
+    background: color-mix(in oklab, var(--background) 72%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  /* Scroll edge effect: blur and tint fade in above the bar instead of a hard 1px line */
+  .material-bar::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: 1.5rem;
+    pointer-events: none;
+    background: linear-gradient(to top, color-mix(in oklab, var(--background) 72%, transparent), transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to top, black, transparent);
+    mask-image: linear-gradient(to top, black, transparent);
+  }
+  .material-sheet {
+    background: color-mix(in oklab, var(--card) 84%, transparent);
+    -webkit-backdrop-filter: blur(40px) saturate(180%);
+    backdrop-filter: blur(40px) saturate(180%);
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent),
+      0 24px 64px -16px rgb(0 0 0 / 0.35);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .material-bar { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .material-bar::before { background: linear-gradient(to top, var(--background), transparent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    .material-sheet { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  @media (prefers-contrast: more) {
+    .material-bar { background: var(--background); -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid var(--foreground); }
+    .material-bar::before { display: none; }
+    .material-sheet { background: var(--card); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 0 0 2px var(--foreground); }
+  }
+}
+
+/* Glass ring: redraw once after saving */
+@keyframes ring-draw {
+  from { stroke-dashoffset: 0.82; }
+  to { stroke-dashoffset: 0; }
+}
+.ring-draw {
+  animation: ring-draw 700ms var(--ease-draw) both;
+}
+
+/* Reveal: rings soak in */
+@keyframes ring-soak {
+  from { transform: scale(0.94); opacity: 0.4; filter: blur(1.5px); }
+  to { transform: scale(1); opacity: 1; filter: blur(0); }
+}
+.ring-soak { animation: ring-soak 900ms var(--ease-fluid) both; }
+.ring-soak .ring-fill { animation: fade-in 1200ms 200ms ease-out both; }
+
+@keyframes reveal-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.reveal-up { animation: reveal-up 600ms var(--ease-fluid) both; }
+
+/* Star tapped: a short pop confirms the choice (no long overshoot – a tap carries no momentum) */
+@keyframes star-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+.star-pop { animation: star-pop 260ms var(--ease-pop); transform-origin: center; }
+
+/* Next wine arrives from the right, where its ring sits in the strip – the previous one from the left */
+@keyframes arrive-from-right {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes arrive-from-left {
+  from { opacity: 0; transform: translateX(-1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/*
+ * Only the content moves, never the wrapper: a transformed ancestor would turn the fixed
+ * bottom bar (.material-bar) into a child of the moving block.
+ * "backwards" fill: once arrived, opacity is free again for the swipe below.
+ */
+.arrive-next > header,
+.arrive-next form > :not(.material-bar) {
+  animation: arrive-from-right 350ms var(--ease-fluid) backwards;
+}
+.arrive-prev > header,
+.arrive-prev form > :not(.material-bar) {
+  animation: arrive-from-left 350ms var(--ease-fluid) backwards;
+}
+
+/* Swipe between wines: <WineSwipe> sets the variables, the content follows the finger */
+.wine-swipe > header,
+.wine-swipe form > :not(.material-bar) {
+  translate: var(--swipe-x, 0px) 0;
+  opacity: var(--swipe-o, 1);
+}
+
+/* Light/dark switch: cross-fade instead of an abrupt brightness jump */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+  animation-timing-function: ease;
+}
+
+@keyframes live-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.live-dot { animation: live-pulse 2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-draw, .ring-soak, .ring-soak .ring-fill, .reveal-up, .live-dot, .star-pop {
+    animation: none !important;
+  }
+  /* Keep the meaning (something new arrived), drop the movement */
+  .arrive-next > header,
+  .arrive-next form > :not(.material-bar),
+  .arrive-prev > header,
+  .arrive-prev form > :not(.material-bar) { animation-name: fade-in; }
+  [data-slot="alert-dialog-content"] { --tw-enter-scale: 1 !important; }
+}
