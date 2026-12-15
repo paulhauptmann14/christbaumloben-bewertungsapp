@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- UI nur Deutsch; Commit-Messages Englisch (Conventional Commits), Ende: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- UI nur Deutsch; Commit-Messages Englisch (Conventional Commits), **keine** Co-Authored-By-Zeile (Pauls Wunsch)
 - Commits und Push durch Claude mit Pauls Git-Identität (`Paul Hauptmann <paulhauptmann14@icloud.com>`, global konfiguriert)
 - Der Browser spricht nie mit der Datenbank; einzige Ausnahme: Foto-Upload über eine serverseitig erzeugte signierte Upload-URL
 - `SUPABASE_SECRET_KEY` nie mit `NEXT_PUBLIC_`, nie in Logs oder Chat ausgeben
