@@ -14,7 +14,8 @@ test('PIN ist beim Erstellen sichtbar, danach sagt „Teilen“, was als Nächst
   await page.waitForURL(/\/admin$/)
 
   await expect(page.getByText(/Merk dir den Code .* und deine PIN/)).toBeVisible()
-  await page.getByRole('link', { name: 'Trag deine Bäume ein' }).click()
+  await expect(page.getByText(/Bäume kannst du vorher eintragen oder unterwegs, direkt aus der Baumliste\./)).toBeVisible()
+  await page.getByRole('link', { name: 'Jetzt Bäume eintragen' }).click()
   await page.waitForURL(/\/admin\/trees$/)
   await addTrees(page, ['Tannenglanz'])
   await page.getByRole('link', { name: 'Teilen', exact: true }).click()
