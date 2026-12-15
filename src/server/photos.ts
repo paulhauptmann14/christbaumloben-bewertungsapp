@@ -88,6 +88,60 @@ export async function removePhotos(sb: Sb, paths: string[]): Promise<void> {
   }
 }
 
+const LIST_PAGE = 100
+/** round/tree/file – deeper than that never exists; the limit only guards against runaway listing. */
+const MAX_DEPTH = 4
+
+/** All entries directly below a folder of the bucket, page by page (folders have no id in Storage). */
+async function listFolder(sb: Sb, folder: string): Promise<{ name: string; isFolder: boolean }[]> {
+  const entries: { name: string; isFolder: boolean }[] = []
+  for (let offset = 0; ; offset += LIST_PAGE) {
+    const { data, error } = await sb.storage.from(PHOTO_BUCKET).list(folder, { limit: LIST_PAGE, offset })
+    if (error) throw new Error(error.message)
+    for (const item of data) entries.push({ name: item.name, isFolder: item.id === null })
+    if (data.length < LIST_PAGE) return entries
+  }
+}
+
+async function collectObjects(sb: Sb, folder: string, depth: number): Promise<string[]> {
+  if (depth > MAX_DEPTH) return []
+  const paths: string[] = []
+  for (const entry of await listFolder(sb, folder)) {
+    const path = `${folder}/${entry.name}`
+    if (entry.isFolder) paths.push(...(await collectObjects(sb, path, depth + 1)))
+    else paths.push(path)
+  }
+  return paths
+}
+
+/**
+ * Removes every object below `<roundId>/` from Storage – also uploads that were never confirmed and
+ * therefore have no photo_path in the database. Throws if Storage refuses.
+ */
+export async function removeRoundPhotos(sb: Sb, roundId: string): Promise<void> {
+  await removePhotos(sb, await collectObjects(sb, roundId, 1))
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * Removes the objects of rounds that no longer exist (the folder name is the round ID). Catches what a
+ * purge cannot know from the database rows: unconfirmed uploads of rounds deleted by retention.
+ */
+export async function removeOrphanedRoundPhotos(sb: Sb): Promise<number> {
+  const folders = (await listFolder(sb, '')).filter((e) => e.isFolder && UUID.test(e.name)).map((e) => e.name)
+  const orphans: string[] = []
+  for (let i = 0; i < folders.length; i += LIST_PAGE) {
+    const chunk = folders.slice(i, i + LIST_PAGE)
+    const { data, error } = await sb.from('round').select('id').in('id', chunk)
+    if (error) throw new Error(error.message)
+    const alive = new Set((data ?? []).map((row) => row.id))
+    orphans.push(...chunk.filter((id) => !alive.has(id)))
+  }
+  for (const roundId of orphans) await removeRoundPhotos(sb, roundId)
+  return orphans.length
+}
+
 // Signed URLs per process. The URL must stay the same while it is valid: the pages refresh every 5 s,
 // a new URL on each refresh would make the browser load every photo again.
 const urlCache = new Map<string, { url: string; expiresAt: number }>()

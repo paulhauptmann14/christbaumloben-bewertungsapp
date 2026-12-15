@@ -83,14 +83,6 @@ export async function deleteTree(sb: Sb, roundId: string, treeId: string): Promi
   return unwrap(await sb.rpc('delete_tree', { p_round_id: roundId, p_tree_id: treeId }))
 }
 
-/** Photo paths of all trees of a round (to remove the objects before the rows disappear with the round). */
-export async function listPhotoPaths(sb: Sb, roundId: string): Promise<string[]> {
-  const rows = unwrapRequired(
-    await sb.from('tree').select('photo_path').eq('round_id', roundId).not('photo_path', 'is', null),
-  )
-  return rows.flatMap((row) => (row.photo_path ? [row.photo_path] : []))
-}
-
 export async function moveTree(
   sb: Sb,
   roundId: string,
