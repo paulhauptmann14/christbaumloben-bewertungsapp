@@ -176,9 +176,16 @@ export async function setRoundStatus(
 /**
  * Deletes the round; trees, guests, sessions, criteria and ratings go away via cascade. Afterwards every
  * object below `<roundId>/` is removed from Storage, including uploads that were never confirmed.
+ * A Storage failure is only logged (the orphan sweep in `purgeExpired` cleans up later).
  */
 export async function deleteRound(sb: Sb, roundId: string): Promise<void> {
   check(await sb.from('round').delete().eq('id', roundId))
-  await removeRoundPhotos(sb, roundId)
+  // The row is gone either way: a Storage outage must not turn the delete (or the 404 of an expired round)
+  // into a 500. What stays behind is removed by the orphan sweep in purgeExpired. Error type only, no ids.
+  try {
+    await removeRoundPhotos(sb, roundId)
+  } catch (error) {
+    console.error('deleteRound: removing photos failed', error instanceof Error ? error.name : typeof error)
+  }
 }
 

@@ -115,14 +115,23 @@ export async function saveRatingAction(
   const parsed = parseRatingForm(formData, criteria)
   if (!parsed.ok) return { fieldErrors: parsed.fieldErrors, message: parsed.message }
 
-  const saved = await saveGuestRating(getSupabase(), {
-    roundId: round.id,
-    participantId: participant.id,
-    treeId,
-    shownPosition: shown.data,
-    values: parsed.values,
-    praise: parsed.praise,
-  })
+  // Only the service call is guarded: redirect()/notFound() below end the action by throwing on purpose.
+  // A database or network failure keeps the guest (and their stars) on the page instead of the error boundary.
+  let saved: Awaited<ReturnType<typeof saveGuestRating>>
+  try {
+    saved = await saveGuestRating(getSupabase(), {
+      roundId: round.id,
+      participantId: participant.id,
+      treeId,
+      shownPosition: shown.data,
+      values: parsed.values,
+      praise: parsed.praise,
+    })
+  } catch (error) {
+    // Error type only: messages from the database can carry names or ids
+    console.error('saveGuestRating failed', error instanceof Error ? error.name : typeof error)
+    return { message: 'Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.' }
+  }
   if (!saved.ok) return ratingRefused(round.code, saved.reason, shown.data)
   refresh(round.code)
 

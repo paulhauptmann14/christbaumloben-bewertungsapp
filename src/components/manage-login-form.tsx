@@ -26,7 +26,7 @@ export function ManageLoginForm({ defaultCode }: { defaultCode?: string }) {
           defaultValue={state?.values?.code ?? defaultCode}
           autoCapitalize="characters"
           autoComplete="off"
-          maxLength={6}
+          maxLength={12}
           aria-invalid={!!errors.code}
           aria-describedby={describedBy('code', errors.code)}
           className="mt-2 h-12 lg:bg-card font-mono text-lg tracking-[0.3em] uppercase"

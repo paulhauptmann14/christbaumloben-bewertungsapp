@@ -38,7 +38,7 @@ export function JoinByCodeForm({
           autoCapitalize="characters"
           autoComplete="off"
           spellCheck={false}
-          maxLength={6}
+          maxLength={12}
           aria-invalid={!!error}
           aria-describedby={describedBy('join-code', error)}
           className="h-14 border-foreground/40 bg-card font-mono text-lg tracking-[0.35em] uppercase"

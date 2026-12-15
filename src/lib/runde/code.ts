@@ -12,6 +12,6 @@ export function generateCode(): string {
 }
 
 export function normalizeCode(input: string): string | null {
-  const code = input.trim().toUpperCase()
+  const code = input.replace(/[\s-]+/g, '').toUpperCase()
   return CODE_PATTERN.test(code) ? code : null
 }

@@ -51,7 +51,7 @@ function fakeSb(objects: string[], existingRounds: string[] = [], purged: { phot
   })
   const rpc = vi.fn(async () => ({ data: { rounds: 1, sessions: 0, photoPaths: purged.photoPaths }, error: null }))
   const storage = { from: (name: string) => (name === PHOTO_BUCKET ? { list, remove } : Promise.reject(new Error('wrong bucket'))) }
-  return { sb: { from, rpc, storage } as unknown as Sb, stored, removeCalls, list }
+  return { sb: { from, rpc, storage } as unknown as Sb, stored, removeCalls, list, remove, rounds }
 }
 
 describe('removeRoundPhotos', () => {
@@ -84,6 +84,29 @@ describe('deleteRound', () => {
     const { sb, stored } = fakeSb([f(R1, T1, 1), f(R1, T2, 2), f(R2, T1, 3)], [R1, R2])
     await deleteRound(sb, R1)
     expect([...stored]).toEqual([f(R2, T1, 3)])
+  })
+
+  it('still resolves when Storage is down: the row is gone, the cron sweep removes the leftovers', async () => {
+    const { deleteRound } = await import('./rounds')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { sb, rounds, list } = fakeSb([f(R1, T1, 1)], [R1, R2])
+    list.mockRejectedValue(new Error('storage unavailable'))
+    await expect(deleteRound(sb, R1)).resolves.toBeUndefined()
+    expect([...rounds]).toEqual([R2])
+    // Logged without the round id or paths
+    expect(error).toHaveBeenCalledTimes(1)
+    expect(JSON.stringify(error.mock.calls)).not.toContain(R1)
+    error.mockRestore()
+  })
+
+  it('still resolves when removing the objects fails', async () => {
+    const { deleteRound } = await import('./rounds')
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { sb, rounds, remove } = fakeSb([f(R1, T1, 1)], [R1])
+    remove.mockRejectedValue(new Error('storage unavailable'))
+    await expect(deleteRound(sb, R1)).resolves.toBeUndefined()
+    expect(rounds.size).toBe(0)
+    error.mockRestore()
   })
 })
 

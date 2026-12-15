@@ -15,6 +15,11 @@ describe('normalizeCode', () => {
   it('trims and uppercases', () => {
     expect(normalizeCode(' 7kx92p ')).toBe('7KX92P')
   })
+  it('ignores whitespace and hyphens inside the code', () => {
+    expect(normalizeCode('7kx 92p')).toBe('7KX92P')
+    expect(normalizeCode(' 7KX-92P ')).toBe('7KX92P')
+    expect(normalizeCode('\t7KX\u00a092P\n')).toBe('7KX92P')
+  })
   it('rejects wrong length', () => {
     expect(normalizeCode('ABCDE')).toBeNull()
     expect(normalizeCode('ABCDEFG')).toBeNull()

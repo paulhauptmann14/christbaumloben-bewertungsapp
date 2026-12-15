@@ -148,6 +148,17 @@ it('refuses trees of other rounds and malformed ids', async () => {
   expect(saveGuestRating).toHaveBeenCalledTimes(1)
 })
 
+it('keeps the guest on the page with a calm message when saving fails (db or network error)', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.mocked(saveGuestRating).mockRejectedValueOnce(new Error('fetch failed'))
+  expect(await save()).toEqual({ message: 'Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.' })
+  expect(revalidatePath).not.toHaveBeenCalled()
+  // Logged without names or ids
+  expect(error).toHaveBeenCalledTimes(1)
+  expect(JSON.stringify(error.mock.calls)).not.toMatch(/Anna|p1|t1|8GXBW5/)
+  error.mockRestore()
+})
+
 const LINK = `${TREE_ID}.abcdefghijklmnopqrstuv`
 const rejoin = (link: unknown = LINK) => rejoinAction('8gxbw5', link)
 const EXPIRES = new Date('2026-12-01T00:00:00Z')
