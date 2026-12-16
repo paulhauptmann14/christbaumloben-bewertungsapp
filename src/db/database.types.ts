@@ -50,32 +50,38 @@ export type Database = {
       rating: {
         Row: {
           beer: number | null
+          beer_name: string | null
           created_at: string
           id: string
           participant_id: string
           praise: string | null
           schnaps: number | null
+          schnaps_name: string | null
           tree_id: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           beer?: number | null
+          beer_name?: string | null
           created_at?: string
           id?: string
           participant_id: string
           praise?: string | null
           schnaps?: number | null
+          schnaps_name?: string | null
           tree_id: string
           updated_at?: string
         }
         Update: {
           beer?: number | null
+          beer_name?: string | null
           created_at?: string
           id?: string
           participant_id?: string
           praise?: string | null
           schnaps?: number | null
+          schnaps_name?: string | null
           tree_id?: string
           updated_at?: string
         }
@@ -398,10 +404,12 @@ export type Database = {
       save_rating: {
         Args: {
           p_beer?: number
+          p_beer_name?: string
           p_participant_id: string
           p_praise: string
           p_round_id: string
           p_schnaps?: number
+          p_schnaps_name?: string
           p_shown_position: number
           p_tree_id: string
           p_values: Json

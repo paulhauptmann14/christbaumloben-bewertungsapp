@@ -83,7 +83,7 @@ describe.skipIf(!enabled)('server functions against Supabase', () => {
     // Rate: first tree better than second
     const stars = (n: number) => Object.fromEntries(criteria.map((c) => [c.id, n]))
     const rate = (who: string, tree: { id: string; position: number }, n: number, praise: string | null = null) =>
-      saveGuestRating(sb, { roundId: round.id, participantId: who, treeId: tree.id, shownPosition: tree.position, values: stars(n), praise, beer: null, schnaps: null })
+      saveGuestRating(sb, { roundId: round.id, participantId: who, treeId: tree.id, shownPosition: tree.position, values: stars(n), praise, beer: null, schnaps: null, beerName: null, schnapsName: null })
     expect(await rate(anna.participant.id, first, 5, 'Traumbaum')).toEqual({ ok: true, position: 1, total: 2 })
     expect(await rate(anna.participant.id, second, 3)).toEqual({ ok: true, position: 2, total: 2 })
     expect(await rate(ben.participant.id, first, 4)).toEqual({ ok: true, position: 1, total: 2 })
@@ -100,6 +100,8 @@ describe.skipIf(!enabled)('server functions against Supabase', () => {
         praise: null,
         beer: null,
         schnaps: null,
+        beerName: null,
+        schnapsName: null,
       }),
     ).toEqual({ ok: false, reason: 'moved' })
     expect((await getRating(sb, ben.participant.id, first.id))?.values[criteria[0].id]).toBe(4)

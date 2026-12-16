@@ -127,6 +127,8 @@ export default async function TreePage({ params, searchParams }: Props) {
             initialPraise={existing?.praise ?? ''}
             initialBeer={drinks?.beer ?? null}
             initialSchnaps={drinks?.schnaps ?? null}
+            initialBeerName={existing?.beerName ?? null}
+            initialSchnapsName={existing?.schnapsName ?? null}
             isLast={position === items.length}
           />
         </TreeSwipe>

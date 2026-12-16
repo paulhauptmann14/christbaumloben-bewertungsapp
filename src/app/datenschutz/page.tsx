@@ -31,13 +31,15 @@ export default function DatenschutzPage() {
         <li>
           <strong>Von Gästen:</strong> der selbst gewählte Name, die vergebenen Sterne, freiwilliges Lob und
           freiwillige Angaben, wie viel Bier und Schnaps du bis zu einer Bewertung getrunken hast (je Bewertung eine
-          Zahl). Ein Spitzname genügt.
+          Zahl) und, ebenfalls freiwillig, wie das Bier und der Schnaps zu einem Baum hießen (Freitext, höchstens 60
+          Zeichen). Ein Spitzname genügt.
         </li>
       </ul>
       <p>
         Zweck ist allein die Durchführung der Runde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des
         Dienstes, den du aufrufst). Das Lob wird erst nach dem Ende der Runde angezeigt und dann ohne Namen. Die Getränkezahlen
-        erscheinen am Ende nur als Summen und Durchschnitte, ohne Namen; die eigenen siehst nur du.
+        erscheinen am Ende nur als Summen und Durchschnitte, ohne Namen; die eigenen siehst nur du. Die Namen von Bier
+        und Schnaps erscheinen am Ende je Baum, ebenfalls ohne deinen Namen.
       </p>
 
       <h2>Baumfotos</h2>

@@ -10,9 +10,19 @@ function line(beer: number | null, schnaps: number | null, format: (n: number) =
     .join(' · ')
 }
 
+/** "Bier: Augustiner Helles · Schnaps: Williams" – a kind without names is left out */
+function namesLine(beerNames: string[], schnapsNames: string[]): string {
+  return [
+    beerNames.length > 0 ? `Bier: ${beerNames.join(', ')}` : null,
+    schnapsNames.length > 0 ? `Schnaps: ${schnapsNames.join(', ')}` : null,
+  ]
+    .filter((part): part is string => part !== null)
+    .join(' · ')
+}
+
 /**
  * "Zurechnungsfähigkeit": what the group drank, what you drank, and the average per tree.
- * Without names – the group figures are sums and averages only.
+ * Without guest names – the group figures are sums and averages, the drinks are listed per tree only.
  */
 export function DrinksSummary({ summary }: { summary: DrinkSummary }) {
   const { total, mine, trees } = summary
@@ -21,7 +31,7 @@ export function DrinksSummary({ summary }: { summary: DrinkSummary }) {
       <h2 id="drinks-summary-heading" className="font-display text-2xl font-medium">
         Zurechnungsfähigkeit
       </h2>
-      <p className="mt-1 text-sm text-muted-foreground">Wie viel getrunken wurde – ohne Namen.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Wie viel und was getrunken wurde – ohne Namen.</p>
       <p className="mt-3 font-medium">Zusammen: {line(total.beer, total.schnaps, count)}</p>
       {mine && <p className="mt-1 text-muted-foreground">Du: {line(mine.beer, mine.schnaps, count)}</p>}
       {trees.length > 0 && (
@@ -31,10 +41,17 @@ export function DrinksSummary({ summary }: { summary: DrinkSummary }) {
               <span className="font-medium">
                 Baum #{tree.position} · {tree.name}
               </span>
-              <span className="text-muted-foreground">
-                {' '}
-                – im Schnitt {line(tree.beer, tree.schnaps, (n) => formatScore(n))}
-              </span>
+              {(tree.beer !== null || tree.schnaps !== null) && (
+                <span className="text-muted-foreground">
+                  {' '}
+                  – im Schnitt {line(tree.beer, tree.schnaps, (n) => formatScore(n))}
+                </span>
+              )}
+              {(tree.beerNames.length > 0 || tree.schnapsNames.length > 0) && (
+                <span className="mt-0.5 block break-words text-muted-foreground">
+                  {namesLine(tree.beerNames, tree.schnapsNames)}
+                </span>
+              )}
             </li>
           ))}
         </ul>

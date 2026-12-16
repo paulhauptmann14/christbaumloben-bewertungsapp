@@ -144,6 +144,9 @@ type ParsedRating =
       /** Drinks of the guest so far; null = not given */
       beer: number | null
       schnaps: number | null
+      /** Optional names of the drinks at this tree: trimmed, empty → null */
+      beerName: string | null
+      schnapsName: string | null
     }
   | { ok: false; fieldErrors: Record<string, string[]>; message: string }
 
@@ -170,8 +173,8 @@ function parseDrinks(raw: string): number | null | undefined {
 }
 
 /**
- * Form fields: `c_<criterionId>` per criterion (bonus criteria may stay empty), `praise`, `beer` and
- * `schnaps` optional.
+ * Form fields: `c_<criterionId>` per criterion (bonus criteria may stay empty), `praise`, `beer`, `schnaps`,
+ * `beerName` and `schnapsName` optional.
  */
 export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]): ParsedRating {
   const values: Record<string, number> = {}
@@ -199,6 +202,11 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
   if (beer === undefined) fieldErrors.beer = [DRINKS_ERROR]
   if (schnaps === undefined) fieldErrors.schnaps = [DRINKS_ERROR]
 
+  const beerName = formValue(fd, 'beerName').trim()
+  const schnapsName = formValue(fd, 'schnapsName').trim()
+  if (beerName.length > LIMITS.drinkName) fieldErrors.beerName = [`Maximal ${LIMITS.drinkName} Zeichen.`]
+  if (schnapsName.length > LIMITS.drinkName) fieldErrors.schnapsName = [`Maximal ${LIMITS.drinkName} Zeichen.`]
+
   if (Object.keys(fieldErrors).length > 0) {
     const messages = []
     if (missing.length > 0) messages.push(missingStarsMessage(missing))
@@ -207,5 +215,13 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
     if (messages.length === 0) messages.push('Bitte prüf deine Eingaben.')
     return { ok: false, fieldErrors, message: messages.join(' ') }
   }
-  return { ok: true, values, praise: praise === '' ? null : praise, beer: beer ?? null, schnaps: schnaps ?? null }
+  return {
+    ok: true,
+    values,
+    praise: praise === '' ? null : praise,
+    beer: beer ?? null,
+    schnaps: schnaps ?? null,
+    beerName: beerName === '' ? null : beerName,
+    schnapsName: schnapsName === '' ? null : schnapsName,
+  }
 }

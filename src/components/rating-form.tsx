@@ -6,6 +6,8 @@ import { DrinkStepper } from '@/components/drink-stepper'
 import { StarRating } from '@/components/star-rating'
 import { textLink, textLinkFocus } from '@/components/styles'
 import { Button } from '@/components/ui/button'
+import { describedBy, FieldError } from '@/components/field-error'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useUnsavedGuard } from '@/components/unsaved-guard'
@@ -26,6 +28,9 @@ type RatingFormProps = {
   /** Drinks so far: the saved counts of this tree, else the guest's last ones; null = not given */
   initialBeer?: number | null
   initialSchnaps?: number | null
+  /** Names of the drinks at THIS tree (saved ones only, never carried over from another tree) */
+  initialBeerName?: string | null
+  initialSchnapsName?: string | null
 }
 
 export function RatingForm({
@@ -36,6 +41,8 @@ export function RatingForm({
   isLast,
   initialBeer = null,
   initialSchnaps = null,
+  initialBeerName = null,
+  initialSchnapsName = null,
 }: RatingFormProps) {
   const [state, formAction, pending] = useActionState(action, undefined)
   const formRef = useRef<HTMLFormElement>(null)
@@ -52,6 +59,8 @@ export function RatingForm({
   const [praise, setPraise] = useState(initialPraise)
   const [beer, setBeer] = useState<number | null>(initialBeer)
   const [schnaps, setSchnaps] = useState<number | null>(initialSchnaps)
+  const [beerName, setBeerName] = useState(initialBeerName ?? '')
+  const [schnapsName, setSchnapsName] = useState(initialSchnapsName ?? '')
   const guard = useUnsavedGuard()
   const main = criteria.filter((c) => !c.bonus)
   const bonus = criteria.filter((c) => c.bonus)
@@ -157,6 +166,54 @@ export function RatingForm({
           Wird am Ende ohne deinen Namen allen gezeigt.
         </p>
       </div>
+
+      <section aria-labelledby="drink-names-heading" className="grid gap-4">
+        <h2 id="drink-names-heading" className="sr-only">
+          Was du hier getrunken hast
+        </h2>
+        <div>
+          <Label htmlFor="beerName" className="text-sm font-normal text-muted-foreground">
+            Welches Bier?
+          </Label>
+          <Input
+            id="beerName"
+            name="beerName"
+            type="text"
+            value={beerName}
+            onChange={(e) => {
+              guard.markDirty()
+              setBeerName(e.target.value)
+            }}
+            maxLength={LIMITS.drinkName}
+            placeholder="z. B. Augustiner Helles"
+            aria-invalid={state?.fieldErrors?.beerName ? true : undefined}
+            aria-describedby={describedBy('beerName', state?.fieldErrors?.beerName)}
+            className="mt-2 h-12 bg-card text-base"
+          />
+          <FieldError fieldId="beerName" errors={state?.fieldErrors?.beerName} />
+        </div>
+        <div>
+          <Label htmlFor="schnapsName" className="text-sm font-normal text-muted-foreground">
+            Welcher Schnaps?
+          </Label>
+          <Input
+            id="schnapsName"
+            name="schnapsName"
+            type="text"
+            value={schnapsName}
+            onChange={(e) => {
+              guard.markDirty()
+              setSchnapsName(e.target.value)
+            }}
+            maxLength={LIMITS.drinkName}
+            placeholder="z. B. Williams"
+            aria-invalid={state?.fieldErrors?.schnapsName ? true : undefined}
+            aria-describedby={describedBy('schnapsName', state?.fieldErrors?.schnapsName)}
+            className="mt-2 h-12 bg-card text-base"
+          />
+          <FieldError fieldId="schnapsName" errors={state?.fieldErrors?.schnapsName} />
+        </div>
+      </section>
 
       {state?.message && (
         <p role="alert" className="text-sm text-destructive">

@@ -61,6 +61,8 @@ it('saves and moves on to the next tree', async () => {
     praise: null,
     beer: null,
     schnaps: null,
+    beerName: null,
+    schnapsName: null,
   })
 })
 
@@ -70,6 +72,14 @@ it('passes the drink counts of the form on', async () => {
   fd.set('schnaps', '0')
   await expect(saveRatingAction('8GXBW5', TREE_ID, 1, undefined, fd)).rejects.toThrow('redirect')
   expect(saveGuestRating).toHaveBeenCalledWith({}, expect.objectContaining({ beer: 2, schnaps: 0 }))
+})
+
+it('passes the drink names of the form on', async () => {
+  const fd = form()
+  fd.set('beerName', ' Augustiner Helles ')
+  fd.set('schnapsName', 'Williams')
+  await expect(saveRatingAction('8GXBW5', TREE_ID, 1, undefined, fd)).rejects.toThrow('redirect')
+  expect(saveGuestRating).toHaveBeenCalledWith({}, expect.objectContaining({ beerName: 'Augustiner Helles', schnapsName: 'Williams' }))
 })
 
 it('moves on from the number the tree has when saved', async () => {

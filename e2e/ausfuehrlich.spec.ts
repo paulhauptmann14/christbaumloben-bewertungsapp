@@ -37,6 +37,8 @@ test('Ausführlich: Zusatzpunkte und Getränke, Ergebnis mit Aufschlüsselung un
   await extras.getByRole('radio', { name: '5 von 5 Sternen' }).click()
   await anna.getByRole('button', { name: 'Ein Bier mehr' }).click()
   await anna.getByRole('button', { name: 'Ein Bier mehr' }).click()
+  await anna.getByLabel('Welches Bier?').fill('Augustiner Helles')
+  await anna.getByLabel('Welcher Schnaps?').fill('Williams')
   await anna.getByRole('button', { name: 'Speichern & fertig' }).click()
   await expect(anna.getByText('1 von 1 bewertet')).toBeVisible()
 
@@ -44,12 +46,17 @@ test('Ausführlich: Zusatzpunkte und Getränke, Ergebnis mit Aufschlüsselung un
   await anna.getByRole('link', { name: /Baum #1/ }).first().click()
   await expect(anna.getByRole('group', { name: 'Bier' })).toContainText('2')
   await expect(anna.getByRole('group', { name: 'Schnaps' })).toContainText('–')
+  await expect(anna.getByLabel('Welches Bier?')).toHaveValue('Augustiner Helles')
+  await expect(anna.getByLabel('Welcher Schnaps?')).toHaveValue('Williams')
 
   // Ben: main criteria only – the empty bonus rows don't keep the rating from counting
   const ben = await newGuest()
   await joinAs(ben, code, 'Ben')
   await ben.getByRole('link', { name: /Baum #1/ }).first().click()
   await rateMain(ben)
+  // Same beer in another spelling: shown once at the end
+  await expect(ben.getByLabel('Welches Bier?')).toHaveValue('')
+  await ben.getByLabel('Welches Bier?').fill('augustiner helles')
   await ben.getByRole('button', { name: 'Speichern & fertig' }).click()
   await expect(ben.getByText('1 von 1 bewertet')).toBeVisible()
   await expect(ben.getByRole('link', { name: /Baum #1.*bewertet/ }).first()).toBeVisible()
@@ -70,7 +77,11 @@ test('Ausführlich: Zusatzpunkte und Getränke, Ergebnis mit Aufschlüsselung un
   await expect(drinks.getByText('Zusammen: 2 Bier · 0 Schnaps')).toBeVisible()
   await expect(drinks.getByText('Du: 2 Bier · 0 Schnaps')).toBeVisible()
   await expect(drinks).toContainText('Baum #1 · Familie Huber – im Schnitt 2,0 Bier')
+  // Rating order is random (by rating id, so it doesn't reveal authors): either spelling may come first, but only one
+  await expect(drinks).toContainText(/Bier: augustiner helles · Schnaps: Williams/i)
+  await expect(drinks.getByText(/augustiner helles/i)).toHaveCount(1)
   await expect(drinks.getByText('Anna')).toHaveCount(0)
+  await expect(drinks.getByText('Ben')).toHaveCount(0)
   // Ben didn't drink anything he told: no own line
   await ben.goto(`/runde/${code}/ergebnis`)
   await expect(ben.getByRole('region', { name: 'Zurechnungsfähigkeit' }).getByText(/^Du:/)).toHaveCount(0)

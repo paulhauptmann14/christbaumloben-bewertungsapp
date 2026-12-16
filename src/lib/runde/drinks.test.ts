@@ -7,8 +7,15 @@ const trees = [
   { id: 'b', position: 2, name: 'Familie Meier', description: null },
   { id: 'c', position: 3, name: 'Omas Baum', description: null },
 ]
-const rating = (participantId: string, treeId: string, beer?: number | null, schnaps?: number | null) => ({
-  participantId, treeId, values: { c1: 4 }, beer, schnaps,
+const rating = (
+  participantId: string,
+  treeId: string,
+  beer?: number | null,
+  schnaps?: number | null,
+  beerName?: string | null,
+  schnapsName?: string | null,
+) => ({
+  participantId, treeId, values: { c1: 4 }, beer, schnaps, beerName, schnapsName,
 })
 const input = (ratings: ResultsInput['ratings']): ResultsInput => ({
   trees,
@@ -33,14 +40,36 @@ describe('computeDrinks', () => {
       null,
     )!
     expect(d.trees).toEqual([
-      { position: 1, name: 'Familie Huber', beer: 1, schnaps: 1 },
-      { position: 2, name: 'Familie Meier', beer: 3, schnaps: 0 },
+      { position: 1, name: 'Familie Huber', beer: 1, schnaps: 1, beerNames: [], schnapsNames: [] },
+      { position: 2, name: 'Familie Meier', beer: 3, schnaps: 0, beerNames: [], schnapsNames: [] },
     ])
   })
 
   it('leaves out trees without any drink value and keeps a missing kind null', () => {
     const d = computeDrinks(input([rating('p1', 'c', 3, null)]), null)!
-    expect(d.trees).toEqual([{ position: 3, name: 'Omas Baum', beer: 3, schnaps: null }])
+    expect(d.trees).toEqual([{ position: 3, name: 'Omas Baum', beer: 3, schnaps: null, beerNames: [], schnapsNames: [] }])
+  })
+
+  it('collects distinct names per tree: trimmed, case-insensitive, first spelling, first occurrence order', () => {
+    const d = computeDrinks(
+      input([
+        rating('p1', 'a', 1, null, ' Augustiner Helles ', 'Williams'),
+        rating('p2', 'a', null, null, 'augustiner helles', 'williams'),
+        rating('p3', 'a', null, null, 'Tegernseer', '  '),
+        rating('p4', 'a', null, null, '', null),
+      ]),
+      null,
+    )!
+    expect(d.trees).toEqual([
+      { position: 1, name: 'Familie Huber', beer: 1, schnaps: null, beerNames: ['Augustiner Helles', 'Tegernseer'], schnapsNames: ['Williams'] },
+    ])
+  })
+
+  it('keeps a tree with names but no counts, and shows up when there are only names', () => {
+    const d = computeDrinks(input([rating('p1', 'b', null, null, 'Helles', null)]), 'p1')!
+    expect(d.trees).toEqual([{ position: 2, name: 'Familie Meier', beer: null, schnaps: null, beerNames: ['Helles'], schnapsNames: [] }])
+    expect(d.total).toEqual({ beer: 0, schnaps: 0 })
+    expect(d.mine).toBeNull()
   })
 
   it('sums each guest\'s highest (cumulative) count', () => {

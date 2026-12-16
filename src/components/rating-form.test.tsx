@@ -130,3 +130,49 @@ it('marks the page as unsaved when a drink count changes, but not on mount', asy
   await userEvent.click(screen.getByRole('button', { name: 'Ein Bier mehr' }))
   expect(dirty()).toBe(true)
 })
+
+it('has two optional name fields at the very bottom, prefilled and limited to 60 characters', async () => {
+  const action = vi.fn(async (): Promise<ActionState> => ({ ok: true }))
+  const { container } = render(
+    <RatingForm action={action} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} initialBeerName="Augustiner Helles" initialSchnapsName={null} />,
+  )
+  const beerName = screen.getByLabelText('Welches Bier?')
+  const schnapsName = screen.getByLabelText('Welcher Schnaps?')
+  expect(beerName).toHaveValue('Augustiner Helles')
+  expect(schnapsName).toHaveValue('')
+  expect(beerName).toHaveAttribute('maxlength', '60')
+  expect(beerName).toHaveAttribute('placeholder', 'z. B. Augustiner Helles')
+  expect(schnapsName).toHaveAttribute('placeholder', 'z. B. Williams')
+  // After the praise field
+  const order = [...container.querySelectorAll('textarea, input[type="text"]')].map((el) => el.getAttribute('name'))
+  expect(order).toEqual(['praise', 'beerName', 'schnapsName'])
+  await userEvent.type(schnapsName, 'Williams')
+  expect(fields(container.querySelector('form')!)).toMatchObject({ beerName: 'Augustiner Helles', schnapsName: 'Williams' })
+})
+
+it('marks the page as unsaved when a drink name changes, but not on mount', async () => {
+  let dirty: () => boolean = () => false
+  function Probe() {
+    dirty = useUnsavedGuard().isDirty
+    return null
+  }
+  render(
+    <UnsavedGuardProvider>
+      <Probe />
+      <RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} />
+    </UnsavedGuardProvider>,
+  )
+  expect(dirty()).toBe(false)
+  await userEvent.type(screen.getByLabelText('Welches Bier?'), 'x')
+  expect(dirty()).toBe(true)
+})
+
+it('shows the error of a name field', async () => {
+  const tooLong = vi.fn(async (): Promise<ActionState> => ({ fieldErrors: { beerName: ['Maximal 60 Zeichen.'] }, message: 'Bitte prüf deine Eingaben.' }))
+  render(<RatingForm action={tooLong} criteria={criteria} initialValues={{ a: 3, b: 3 }} initialPraise="" isLast={false} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+  const field = await screen.findByLabelText('Welches Bier?')
+  await screen.findByText('Maximal 60 Zeichen.')
+  expect(field).toHaveAccessibleDescription('Maximal 60 Zeichen.')
+  expect(field).toHaveAttribute('aria-invalid', 'true')
+})

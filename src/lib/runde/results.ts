@@ -16,6 +16,9 @@ export type ResultsInput = {
     values: Record<string, number>
     beer?: number | null
     schnaps?: number | null
+    /** Optional names of the drinks at this tree (null/absent = not given) */
+    beerName?: string | null
+    schnapsName?: string | null
   }[]
 }
 

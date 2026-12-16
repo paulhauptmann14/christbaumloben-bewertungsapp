@@ -11,6 +11,9 @@ type RatingInput = {
   /** Cumulative drinks of the guest at rating time; null = not given */
   beer: number | null
   schnaps: number | null
+  /** Optional names of the drinks at this tree */
+  beerName: string | null
+  schnapsName: string | null
 }
 
 export type GuestRatingResult =
@@ -39,6 +42,9 @@ export async function saveGuestRating(
     // Same for the drink counts (optional)
     p_beer: input.beer as number,
     p_schnaps: input.schnaps as number,
+    // And the names (null = not given)
+    p_beer_name: input.beerName as string,
+    p_schnaps_name: input.schnapsName as string,
   })
   if (error) raise(error)
   const result = data as
@@ -53,7 +59,7 @@ export async function getRating(sb: Sb, participantId: string, treeId: string) {
   const row = unwrap(
     await sb
       .from('rating')
-      .select('praise, beer, schnaps, rating_value(criterion_id, value)')
+      .select('praise, beer, schnaps, beer_name, schnaps_name, rating_value(criterion_id, value)')
       .eq('participant_id', participantId)
       .eq('tree_id', treeId)
       .maybeSingle(),
@@ -61,7 +67,14 @@ export async function getRating(sb: Sb, participantId: string, treeId: string) {
   if (!row) return null
   const values: Record<string, number> = {}
   for (const v of row.rating_value) values[v.criterion_id] = v.value
-  return { praise: row.praise, values, beer: row.beer, schnaps: row.schnaps }
+  return {
+    praise: row.praise,
+    values,
+    beer: row.beer,
+    schnaps: row.schnaps,
+    beerName: row.beer_name,
+    schnapsName: row.schnaps_name,
+  }
 }
 
 /** The guest's drinks so far (highest count of each kind over their ratings), to prefill the next tree. */

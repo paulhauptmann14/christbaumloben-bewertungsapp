@@ -99,7 +99,7 @@ describe('parseRatingForm', () => {
   ]
   it('returns values and trimmed praise', () => {
     expect(parseRatingForm(fd({ c_a: '4', c_b: '5', praise: '  Apfel ' }), criteria)).toEqual({
-      ok: true, values: { a: 4, b: 5 }, praise: 'Apfel', beer: null, schnaps: null,
+      ok: true, values: { a: 4, b: 5 }, praise: 'Apfel', beer: null, schnaps: null, beerName: null, schnapsName: null,
     })
   })
   it('maps empty praise to null', () => {
@@ -138,6 +138,22 @@ describe('parseRatingForm', () => {
   })
 })
 
+describe('parseRatingForm drink names', () => {
+  const criteria = [{ id: 'a', scaleMin: 1, scaleMax: 5 }]
+  it('trims names and maps empty to null', () => {
+    const r = parseRatingForm(fd({ c_a: '3', beerName: '  Augustiner Helles ', schnapsName: '   ' }), criteria)
+    expect(r).toMatchObject({ ok: true, beerName: 'Augustiner Helles', schnapsName: null })
+  })
+  it('rejects names over 60 characters per field', () => {
+    const r = parseRatingForm(fd({ c_a: '3', beerName: 'x'.repeat(61), schnapsName: 'y'.repeat(60) }), criteria)
+    expect(r.ok).toBe(false)
+    if (!r.ok) {
+      expect(r.fieldErrors).toEqual({ beerName: ['Maximal 60 Zeichen.'] })
+      expect(r.message).toBe('Bitte prüf deine Eingaben.')
+    }
+  })
+})
+
 describe('parseRatingForm with bonus criteria and drinks', () => {
   const criteria = [
     { id: 'a', scaleMin: 1, scaleMax: 5 },
@@ -145,7 +161,7 @@ describe('parseRatingForm with bonus criteria and drinks', () => {
   ]
   it('accepts an empty bonus field and leaves it out of the values', () => {
     expect(parseRatingForm(fd({ c_a: '4', c_x: '' }), criteria)).toEqual({
-      ok: true, values: { a: 4 }, praise: null, beer: null, schnaps: null,
+      ok: true, values: { a: 4 }, praise: null, beer: null, schnaps: null, beerName: null, schnapsName: null,
     })
     expect(parseRatingForm(fd({ c_a: '4' }), criteria)).toMatchObject({ ok: true, values: { a: 4 } })
   })

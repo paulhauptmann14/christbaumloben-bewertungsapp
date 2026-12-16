@@ -153,7 +153,7 @@ it('looks as before in rounds without bonus criteria', () => {
 })
 
 const drinks = {
-  trees: [{ position: 1, name: 'Baum 1', beer: 3, schnaps: 1.5 }],
+  trees: [{ position: 1, name: 'Baum 1', beer: 3, schnaps: 1.5, beerNames: [], schnapsNames: [] }],
   total: { beer: 23, schnaps: 9 },
   mine: { beer: 4, schnaps: 2 },
 }
@@ -175,7 +175,7 @@ it('leaves out the own line and a missing kind of drink', () => {
       results={results([tree(1, 4, 1)])}
       status="finished"
       scale="five"
-      drinks={{ trees: [{ position: 1, name: 'Baum 1', beer: 2, schnaps: null }], total: { beer: 2, schnaps: 0 }, mine: null }}
+      drinks={{ trees: [{ position: 1, name: 'Baum 1', beer: 2, schnaps: null, beerNames: [], schnapsNames: [] }], total: { beer: 2, schnaps: 0 }, mine: null }}
     />,
   )
   const region = screen.getByRole('region', { name: 'Zurechnungsfähigkeit' })

@@ -13,6 +13,8 @@ export const LIMITS = {
   treeHeightMax: 600,
   criterionName: 40,
   ratingPraise: 280,
+  /** Optional name of the beer / schnaps a guest drank at a tree */
+  drinkName: 60,
   /** Beer / schnaps counter per rating: 0..drinksMax */
   drinksMax: 99,
   pin: 12,

@@ -66,15 +66,20 @@ describe('ratings', () => {
       praise: null,
       beer: 2,
       schnaps: null,
+      beerName: 'Augustiner Helles',
+      schnapsName: null,
     })
-    expect(rpc).toHaveBeenCalledWith('save_rating', expect.objectContaining({ p_beer: 2, p_schnaps: null }))
+    expect(rpc).toHaveBeenCalledWith(
+      'save_rating',
+      expect.objectContaining({ p_beer: 2, p_schnaps: null, p_beer_name: 'Augustiner Helles', p_schnaps_name: null }),
+    )
   })
 
   it('getRating returns drinks', async () => {
-    const row = { praise: 'Schön', beer: 3, schnaps: null, rating_value: [{ criterion_id: 'a', value: 4 }] }
+    const row = { praise: 'Schön', beer: 3, schnaps: null, beer_name: 'Helles', schnaps_name: null, rating_value: [{ criterion_id: 'a', value: 4 }] }
     const { q } = query({ data: row, error: null })
     const sb = { from: () => ({ select: () => q }) } as unknown as Sb
-    expect(await getRating(sb, ids.participant, ids.tree)).toEqual({ praise: 'Schön', values: { a: 4 }, beer: 3, schnaps: null })
+    expect(await getRating(sb, ids.participant, ids.tree)).toEqual({ praise: 'Schön', values: { a: 4 }, beer: 3, schnaps: null, beerName: 'Helles', schnapsName: null })
   })
 
   it('getLastDrinks takes the highest count of each drink over the guest\'s ratings', async () => {
