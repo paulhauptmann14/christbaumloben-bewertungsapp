@@ -242,7 +242,10 @@ function Awards({ card }: { card: RankingCard }) {
 /** Follow-up images carry a smaller title – the ranking is what they are about */
 const FOLLOW_TITLE_SCALE = 0.7
 
-function Card({ card }: { card: RankingCard }) {
+/** Height of the round logo in the header row */
+const LOGO_HEIGHT = 64
+
+function Card({ card, logo }: { card: RankingCard; logo: string | null }) {
   const follow = card.kind === 'rows'
   return (
     <div
@@ -262,9 +265,20 @@ function Card({ card }: { card: RankingCard }) {
       {/* Faint fir, cropped at the top right like <CornerTree> */}
       <img src={CORNER_TREE_URI} width={420} height={420} alt="" style={{ position: 'absolute', top: -90, right: -110, opacity: 0.08 }} />
 
+      {/* Header row above the title: brand on the left, the round's own logo (PNG data URL) on the right.
+          The logo is taller than the row but pulled out by negative margins, so it takes no height away
+          from a full sheet of ten trees. Without a logo the row is exactly the one it always was. */}
       <div style={{ display: 'flex', alignItems: 'center', fontSize: 24, fontWeight: 500, color: COLORS.accent }}>
         <img src={MARK_URI} width={40} height={40} alt="" style={{ marginRight: 12 }} />
         Christbaumloben
+        {logo && (
+          <img
+            src={logo}
+            height={LOGO_HEIGHT}
+            alt=""
+            style={{ height: LOGO_HEIGHT, maxWidth: 300, objectFit: 'contain', objectPosition: 'right', margin: `-${(LOGO_HEIGHT - 40) / 2}px 0 -${(LOGO_HEIGHT - 40) / 2}px auto` }}
+          />
+        )}
       </div>
       <div
         style={{
@@ -307,9 +321,14 @@ function Card({ card }: { card: RankingCard }) {
 }
 
 /** The final ranking as a 4:5 PNG to share (Instagram/WhatsApp friendly). */
-export async function rankingImage(card: RankingCard, headers: Record<string, string>): Promise<ImageResponse> {
+/** `logo`: the round's logo as a PNG data URL, or null/absent for none. */
+export async function rankingImage(
+  card: RankingCard,
+  headers: Record<string, string>,
+  logo: string | null = null,
+): Promise<ImageResponse> {
   const [serif, sans, sansMedium] = await loadFonts()
-  return new ImageResponse(<Card card={card} />, {
+  return new ImageResponse(<Card card={card} logo={logo} />, {
     ...RANKING_IMAGE_SIZE,
     headers,
     fonts: [

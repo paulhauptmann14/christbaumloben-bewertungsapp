@@ -12,6 +12,7 @@ import { getSupabase } from '@/db/supabase'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { getSessionSecret } from '@/lib/env'
+import { roundLogoUrl } from '@/server/logo'
 import { LIMITS } from '@/lib/limits'
 import { cn } from '@/lib/utils'
 import { findRejoinParticipant } from '@/server/participants'
@@ -63,8 +64,8 @@ export default async function RejoinPage({ params }: Props) {
       <RoundIntro
         kicker="Willkommen zurück"
         title={round.name}
-       
         description={round.description}
+        logoUrl={await roundLogoUrl(getSupabase(), round)}
       >
         <p className="relative mt-6 max-w-[34ch]">
           Du machst als <strong className="font-semibold">{guest.name}</strong> weiter – mit allem, was du schon

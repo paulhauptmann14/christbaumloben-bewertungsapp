@@ -3,6 +3,7 @@ import { getRound } from '@/lib/data'
 import { rankingImage } from './ranking-image'
 import { GET } from './route'
 import { loadResults } from '@/server/results-data'
+import { downloadLogo } from '@/server/logo'
 
 vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ getRound: vi.fn() }))
@@ -10,14 +11,16 @@ vi.mock('@/server/participants', () => ({ countParticipants: vi.fn(async () => 3
 vi.mock('@/server/results-data', () => ({
   loadResults: vi.fn(async () => ({ trees: [], criteria: [] })),
 }))
+vi.mock('@/server/logo', () => ({ downloadLogo: vi.fn(async () => 'data:image/png;base64,AQID') }))
 vi.mock('./ranking-image', () => ({
   rankingImage: vi.fn(async (_card: unknown, headers: Record<string, string>) => new Response('png', { headers })),
 }))
 
 // Rendered images are kept per process – a different name per test keeps the tests apart
 let names = 0
-const round = (status: string, name = `Christbaumloben ${++names}`) => ({
+const round = (status: string, name = `Christbaumloben ${++names}`, logoPath: string | null = null) => ({
   id: 't1',
+  logoPath,
   code: '8GXBW5',
   name,
   status,
@@ -48,6 +51,7 @@ beforeEach(() => {
   vi.mocked(getRound).mockReset()
   vi.mocked(rankingImage).mockClear()
   vi.mocked(loadResults).mockClear()
+  vi.mocked(downloadLogo).mockClear()
 })
 
 it.each([
@@ -175,3 +179,50 @@ it.each(['?bild=0', '?bild=01', '?bild=abc', '?bild=', '?bild=1000', '?bild=-1']
     expect(loadResults).not.toHaveBeenCalled()
   },
 )
+
+const LOGO = 't1/logo/44444444-4444-4444-8444-444444444444.png'
+
+it('renders without a logo and downloads nothing when the round has none', async () => {
+  vi.mocked(getRound).mockResolvedValue(round('finished') as never)
+  expect((await request()).status).toBe(200)
+  expect(downloadLogo).not.toHaveBeenCalled()
+  expect(vi.mocked(rankingImage).mock.calls[0][2]).toBeNull()
+})
+
+it('puts the logo into the image and the logo path into the ETag', async () => {
+  const name = 'Christbaumloben mit Logo'
+  vi.mocked(getRound).mockResolvedValue(round('finished', name) as never)
+  const plain = await request()
+  vi.mocked(getRound).mockResolvedValue(round('finished', name, LOGO) as never)
+  const withLogo = await request()
+  expect(withLogo.status).toBe(200)
+  expect(downloadLogo).toHaveBeenCalledWith({}, LOGO)
+  expect(vi.mocked(rankingImage).mock.calls[1][2]).toBe('data:image/png;base64,AQID')
+  expect(withLogo.headers.get('etag')).not.toBe(plain.headers.get('etag'))
+
+  // A new logo (new path) is a new image, the same logo is answered with 304 without any download
+  vi.mocked(getRound).mockResolvedValue(round('finished', name, LOGO.replace('44444444', '55555555')) as never)
+  const replaced = await request('8GXBW5', { 'If-None-Match': withLogo.headers.get('etag')! })
+  expect(replaced.status).toBe(200)
+  expect(replaced.headers.get('etag')).not.toBe(withLogo.headers.get('etag'))
+  vi.mocked(getRound).mockResolvedValue(round('finished', name, LOGO) as never)
+  vi.mocked(downloadLogo).mockClear()
+  expect((await request('8GXBW5', { 'If-None-Match': withLogo.headers.get('etag')! })).status).toBe(304)
+  expect(downloadLogo).not.toHaveBeenCalled()
+})
+
+it('still makes the image when the logo cannot be downloaded, and does not pass that off as the logo version', async () => {
+  const name = 'Christbaumloben Logo kaputt'
+  vi.mocked(getRound).mockResolvedValue(round('finished', name, LOGO) as never)
+  vi.mocked(downloadLogo).mockResolvedValueOnce(null)
+  const broken = await request()
+  expect(broken.status).toBe(200)
+  expect(vi.mocked(rankingImage).mock.calls[0][2]).toBeNull()
+
+  // Next time the logo is there again: a fresh render (the degraded one was not kept), with the logo's own ETag
+  const healthy = await request('8GXBW5', { 'If-None-Match': broken.headers.get('etag')! })
+  expect(healthy.status).toBe(200)
+  expect(rankingImage).toHaveBeenCalledTimes(2)
+  expect(vi.mocked(rankingImage).mock.calls[1][2]).toBe('data:image/png;base64,AQID')
+  expect(healthy.headers.get('etag')).not.toBe(broken.headers.get('etag'))
+})

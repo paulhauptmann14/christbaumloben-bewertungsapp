@@ -11,6 +11,7 @@ import { BottomBar } from '@/components/bottom-bar'
 import { JoinForm } from '@/components/join-form'
 import { PageShell } from '@/components/page-shell'
 import { RoundDescription } from '@/components/round-description'
+import { RoundLogo } from '@/components/round-logo'
 import { marginNote, textLink } from '@/components/styles'
 import { IntroNote, RoundIntro } from '@/components/round-intro'
 import { RoundSplit } from '@/components/round-split'
@@ -24,6 +25,7 @@ import { parsePosition } from '@/lib/search-params'
 import { countDone } from '@/lib/runde/progress'
 import { NO_TREES_HINT } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
+import { roundLogoUrl } from '@/server/logo'
 import { getTreeListItems } from '@/server/participant-view'
 import { countTrees } from '@/server/trees'
 
@@ -51,14 +53,16 @@ function AddTreeLink({ code, main = false, className }: { code: string; main?: b
 function Intro({
   kicker,
   round,
+  logoUrl,
   children,
 }: {
   kicker: string
   round: { name: string; description: string | null }
+  logoUrl: string | null
   children?: ReactNode
 }) {
   return (
-    <RoundIntro kicker={kicker} title={round.name} description={round.description}>
+    <RoundIntro kicker={kicker} title={round.name} description={round.description} logoUrl={logoUrl}>
       {children}
     </RoundIntro>
   )
@@ -80,12 +84,16 @@ export default async function RoundPage({ params, searchParams }: Props) {
   // Nothing left to join or rate – with or without a seat
   if (round.status === 'finished') redirect(`/runde/${round.code}/ergebnis`)
 
-  const [participant, admin] = await Promise.all([getCurrentParticipant(round), isAdmin(round)])
+  const [participant, admin, logoUrl] = await Promise.all([
+    getCurrentParticipant(round),
+    isAdmin(round),
+    roundLogoUrl(getSupabase(), round),
+  ])
 
   if (!participant) {
     return (
       <PageShell>
-        <Intro kicker="Du bist eingeladen zu" round={round}>
+        <Intro kicker="Du bist eingeladen zu" round={round} logoUrl={logoUrl}>
           <JoinForm action={joinAction.bind(null, round.code)} />
         </Intro>
         <CodeRow code={round.code} />
@@ -97,7 +105,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
     // The host rates along – only they can start, so don't make them wait
     return (
       <PageShell>
-        <Intro kicker={`Hallo ${participant.name}`} round={round}>
+        <Intro kicker={`Hallo ${participant.name}`} round={round} logoUrl={logoUrl}>
           <IntroNote>Du bist Organisator. Starte die Runde, sobald alle da sind.</IntroNote>
         </Intro>
         <AddTreeLink code={round.code} className="mt-2" />
@@ -114,7 +122,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
     return (
       <PageShell>
         <AutoRefresh />
-        <Intro kicker={`Hallo ${participant.name}`} round={round}>
+        <Intro kicker={`Hallo ${participant.name}`} round={round} logoUrl={logoUrl}>
           <IntroNote>Du bist dabei. Sobald der Organisator startet, erscheinen hier die Bäume.</IntroNote>
           {noTrees && <IntroNote className="mt-2">{NO_TREES_HINT}</IntroNote>}
         </Intro>
@@ -143,6 +151,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
             <AdminLink code={round.code} />
           </div>
         </div>
+        <RoundLogo url={logoUrl} alt="" size="sm" className="mt-3" />
         <h1 className="mt-1 font-display text-4xl md:text-5xl leading-[1.08] font-medium tracking-tight lg:text-5xl">{round.name}</h1>
         <RoundDescription text={round.description} className="mt-2" />
         <p className="mt-2 text-sm text-muted-foreground tabular-nums">

@@ -6,6 +6,7 @@ import { AutoRefresh } from '@/components/auto-refresh'
 import { BottomBar } from '@/components/bottom-bar'
 import { PageShell } from '@/components/page-shell'
 import { RoundDescription } from '@/components/round-description'
+import { RoundLogo } from '@/components/round-logo'
 import { ResultImageLinks } from '@/components/result-image-links'
 import { ResultsSection } from '@/components/results-section'
 import { ShareResultsImage } from '@/components/share-results-image'
@@ -16,6 +17,7 @@ import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { rankingImageCount } from '@/lib/runde/ranking-card'
 import { getSupabase } from '@/db/supabase'
+import { roundLogoUrl } from '@/server/logo'
 import { countTrees } from '@/server/trees'
 import { cn } from '@/lib/utils'
 
@@ -28,10 +30,11 @@ export default async function ResultsPage({ params, searchParams }: Props) {
   const { ended } = await searchParams
   const round = await requireRound(code, '/ergebnis')
 
-  const [admin, participant, treeCount] = await Promise.all([
+  const [admin, participant, treeCount, logoUrl] = await Promise.all([
     isAdmin(round),
     getCurrentParticipant(round),
     round.status === 'finished' ? countTrees(getSupabase(), round.id) : 0,
+    roundLogoUrl(getSupabase(), round),
   ])
   const imageCount = rankingImageCount(treeCount)
 
@@ -53,6 +56,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
           <StatusPill status={round.status} />
         </div>
       </div>
+      <RoundLogo url={logoUrl} alt="" size="sm" className="mt-4" />
       <h1 className="mt-4 font-display text-4xl md:text-5xl leading-tight lg:text-5xl">{round.name}</h1>
       <RoundDescription text={round.description} className="mt-3" />
       {/* A guest who was in the middle of rating lands here via ?ended=1 */}

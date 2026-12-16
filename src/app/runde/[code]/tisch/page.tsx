@@ -7,6 +7,7 @@ import { requireRound } from '@/lib/data'
 import { computeAwards } from '@/lib/runde/awards'
 import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
+import { roundLogoUrl } from '@/server/logo'
 import { signedPhotoUrlsByTree } from '@/server/photos'
 import { loadResultsWithInput } from '@/server/results-data'
 
@@ -18,10 +19,11 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   const round = await requireRound(code, '/tisch')
 
   const joinUrl = await getJoinUrl(round.code)
-  const [qrSvg, guests, { input, results }] = await Promise.all([
+  const [qrSvg, guests, { input, results }, logoUrl] = await Promise.all([
     joinQrSvg(joinUrl),
     countParticipants(getSupabase(), round.id),
     loadResultsWithInput(getSupabase(), round.id),
+    roundLogoUrl(getSupabase(), round),
   ])
   const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
 
@@ -43,6 +45,7 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
       <TableView
         name={round.name}
         description={round.description}
+        logoUrl={logoUrl}
         code={round.code}
         status={round.status}
         joinUrl={joinUrl}

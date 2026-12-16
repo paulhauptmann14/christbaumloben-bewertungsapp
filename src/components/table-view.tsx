@@ -1,3 +1,4 @@
+import { RoundLogo } from '@/components/round-logo'
 import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { JoinQr } from '@/components/join-qr'
@@ -21,6 +22,7 @@ type TableTree = { id: string; position: number; title: string; ratingCount: num
 export function TableView({
   name,
   description,
+  logoUrl,
   code,
   status,
   joinUrl,
@@ -34,6 +36,8 @@ export function TableView({
 }: {
   name: string
   description: string | null
+  /** The round's logo (signed URL); none: nothing is shown */
+  logoUrl?: string | null
   code: string
   status: RoundStatus
   joinUrl: string
@@ -50,6 +54,7 @@ export function TableView({
     <main className={cn('mx-auto w-full pt-4 pb-16 sm:pt-8', SITE_FRAME_CLASSES.table)}>
       <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         <div className="min-w-0">
+          <RoundLogo url={logoUrl} alt="" size="lg" className="mb-3" />
           <h1 className="font-display text-4xl leading-[1.05] font-medium tracking-tight md:text-5xl lg:text-7xl">
             {name}
           </h1>

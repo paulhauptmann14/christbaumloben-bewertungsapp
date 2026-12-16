@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { RoundDescription } from '@/components/round-description'
+import { RoundLogo } from '@/components/round-logo'
 import { CornerTree } from '@/components/tree-mark'
 import { cn } from '@/lib/utils'
 
@@ -11,6 +12,7 @@ export function RoundIntro({
   title,
   kicker,
   description = null,
+  logoUrl = null,
   sentence = false,
   children,
 }: {
@@ -18,6 +20,8 @@ export function RoundIntro({
   kicker?: ReactNode
   /** The host's note under the round name */
   description?: string | null
+  /** The round's logo (signed URL), small above the greeting; none: nothing changes */
+  logoUrl?: string | null
   /** A whole sentence instead of a name: stays a size smaller on laptops */
   sentence?: boolean
   children?: ReactNode
@@ -25,11 +29,17 @@ export function RoundIntro({
   return (
     <div className="relative">
       <CornerTree />
-      {kicker !== undefined && <p className="relative pt-28 text-sm text-muted-foreground lg:pt-16">{kicker}</p>}
+      {/* The round name is the title right below, so the logo is decoration (alt "") */}
+      {logoUrl && (
+        <div className="relative pt-28 lg:pt-16">
+          <RoundLogo url={logoUrl} alt="" size="sm" />
+        </div>
+      )}
+      {kicker !== undefined && <p className={cn('relative text-sm text-muted-foreground', !logoUrl && 'pt-28 lg:pt-16', logoUrl && 'mt-4')}>{kicker}</p>}
       <h1
         className={cn(
           'relative font-display text-4xl leading-[1.08] font-medium tracking-tight md:text-5xl',
-          kicker !== undefined ? 'mt-1' : 'pt-28 lg:pt-16',
+          kicker !== undefined ? 'mt-1' : logoUrl ? 'mt-4' : 'pt-28 lg:pt-16',
           !sentence && 'lg:text-6xl lg:leading-[1.02]',
         )}
       >

@@ -1,10 +1,13 @@
 import type { Metadata } from 'next'
 import { DeleteRound } from '@/components/admin/delete-round'
+import { RoundLogoInput } from '@/components/admin/round-logo-input'
 import { SettingsForm } from '@/components/admin/settings-form'
 import { HostStatusControl } from '@/components/admin/host-status-control'
 import { marginNote } from '@/components/styles'
 import { getAdminRound } from '@/lib/data'
 import { formatDate } from '@/lib/format-date'
+import { getSupabase } from '@/db/supabase'
+import { roundLogoUrl } from '@/server/logo'
 import { RETENTION_DAYS, deletionDate } from '@/lib/runde/retention'
 
 export const metadata: Metadata = { title: 'Allgemein · Verwaltung' }
@@ -12,6 +15,7 @@ export const metadata: Metadata = { title: 'Allgemein · Verwaltung' }
 export default async function GeneralPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const round = await getAdminRound(code)
+  const logoUrl = await roundLogoUrl(getSupabase(), round)
   return (
     <div className="grid max-w-xl gap-10">
       <HostStatusControl round={round} />
@@ -20,6 +24,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ code: 
         name={round.name}
         description={round.description}
       />
+      <RoundLogoInput code={round.code} currentUrl={logoUrl} />
       <div className="grid gap-3">
         <p className={marginNote}>
           Wird am {formatDate(deletionDate(round.createdAt))} automatisch gelöscht – {RETENTION_DAYS} Tage nach dem

@@ -48,6 +48,11 @@ export default function DatenschutzPage() {
         Das Foto wird gelöscht, sobald der Baum oder die Runde gelöscht wird, spätestens {RETENTION_DAYS} Tage nach dem
         Erstellen der Runde. Auf dem Ergebnisbild zum Teilen sind keine Fotos.
       </p>
+      <p>
+        Außerdem kann der Organisator ein Logo für die Runde hochladen, freiwillig. Es wird wie ein Baumfoto verkleinert
+        und privat gespeichert und mit der Runde gelöscht. Es erscheint auf den Seiten der Runde und auf dem Ergebnisbild
+        zum Teilen.
+      </p>
 
       <h2>Wie lange</h2>
       <ul>
