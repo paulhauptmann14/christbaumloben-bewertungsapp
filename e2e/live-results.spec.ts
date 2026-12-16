@@ -28,7 +28,6 @@ test('Live-Ergebnisse aus: Gast sieht bis zum Ende nur den Hinweis, danach das P
 
   // After the end the guest's page flips by itself
   await page.goto(`/runde/${code}/admin`)
-  await page.getByRole('link', { name: 'Allgemein', exact: true }).click()
   await page.getByRole('button', { name: 'Runde beenden', exact: true }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Beenden', exact: true }).click()
   await expect(page.getByText('Beendet', { exact: true }).first()).toBeVisible()
