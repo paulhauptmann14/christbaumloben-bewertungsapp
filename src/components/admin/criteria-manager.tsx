@@ -16,8 +16,9 @@ import { Label } from '@/components/ui/label'
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import { STRUCTURE_LOCK_HINT } from '@/lib/runde/rules'
+import { cn } from '@/lib/utils'
 
-type CriterionData = { id: string; name: string; position: number }
+type CriterionData = { id: string; name: string; position: number; bonus?: boolean }
 
 function NameForm({
   action,
@@ -27,6 +28,7 @@ function NameForm({
   onDone,
   autoFocus,
   successMessage,
+  bonusOption,
 }: {
   action: FormAction
   initial?: string
@@ -37,6 +39,8 @@ function NameForm({
   autoFocus?: boolean
   /** Confirmation shown at this form after it succeeded, e.g. "„Abgang“ hinzugefügt." */
   successMessage?: (name: string) => string
+  /** Offer the "Als Zusatzpunkte" checkbox (adding only) */
+  bonusOption?: boolean
 }) {
   // The confirmation belongs to this form's own state – it never lingers on the page after other changes
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
@@ -68,7 +72,13 @@ function NameForm({
         />
         <FieldError fieldId={id} errors={state?.fieldErrors?.name} />
       </div>
-      <Button type="submit" size="lg" className="mt-7 h-12" disabled={pending}>
+      {bonusOption && (
+        <label className="flex min-h-12 basis-full cursor-pointer items-center gap-3 text-sm">
+          <input type="checkbox" name="bonus" className="size-5 shrink-0 accent-fir focus-visible:outline-2 focus-visible:outline-ring" />
+          Als Zusatzpunkte (freiwillig, +0,1 je Stern)
+        </label>
+      )}
+      <Button type="submit" size="lg" className={bonusOption ? 'h-12' : 'mt-7 h-12'} disabled={pending}>
         {submitLabel}
       </Button>
       {successMessage && (
@@ -136,6 +146,35 @@ function CriterionRow({
   )
 }
 
+function CriterionList({
+  code,
+  criteria,
+  locked,
+  className,
+}: {
+  code: string
+  criteria: CriterionData[]
+  locked: boolean
+  className?: string
+}) {
+  return (
+    <ol className={cn('grid grid-cols-1 border-t border-border', className)}>
+      {criteria.map((c, i) => (
+        <CriterionRow
+          key={c.id}
+          code={code}
+          criterion={c}
+          isFirst={i === 0}
+          isLast={i === criteria.length - 1}
+          // The last main criterion can't go: a round needs one to be rated at all
+          isOnly={criteria.length === 1 && !c.bonus}
+          locked={locked}
+        />
+      ))}
+    </ol>
+  )
+}
+
 export function CriteriaManager({
   code,
   criteria,
@@ -145,22 +184,21 @@ export function CriteriaManager({
   criteria: CriterionData[]
   locked: boolean
 }) {
+  const main = criteria.filter((c) => !c.bonus)
+  const bonus = criteria.filter((c) => c.bonus)
   return (
     <div className="grid grid-cols-1 gap-8">
       {locked && <p className={marginNote}>{STRUCTURE_LOCK_HINT}</p>}
-      <ol className="grid grid-cols-1 border-t border-border">
-        {criteria.map((c, i) => (
-          <CriterionRow
-            key={c.id}
-            code={code}
-            criterion={c}
-            isFirst={i === 0}
-            isLast={i === criteria.length - 1}
-            isOnly={criteria.length === 1}
-            locked={locked}
-          />
-        ))}
-      </ol>
+      <CriterionList code={code} criteria={main} locked={locked} />
+      {bonus.length > 0 && (
+        <section aria-labelledby="bonus-criteria-heading">
+          <h2 id="bonus-criteria-heading" className="text-sm font-medium">
+            Zusatzpunkte
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Freiwillig für Gäste, jeder Stern bringt +0,1 obendrauf.</p>
+          <CriterionList code={code} criteria={bonus} locked={locked} className="mt-2" />
+        </section>
+      )}
       {!locked && (
         <section>
           <NameForm
@@ -168,6 +206,7 @@ export function CriteriaManager({
             label="Kriterium hinzufügen"
             submitLabel="Hinzufügen"
             successMessage={(name) => `„${name}“ hinzugefügt.`}
+            bonusOption
           />
           <p className="mt-3 text-sm text-muted-foreground">
             Neue Kriterien gelten auch für bereits abgegebene Bewertungen – deine Gäste werden gebeten, sie zu ergänzen.

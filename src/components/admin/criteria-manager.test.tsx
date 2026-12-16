@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { addCriterionAction, renameCriterionAction } from '@/app/runde/[code]/admin/actions'
 import { CriteriaManager } from './criteria-manager'
@@ -16,6 +16,7 @@ const criteria = [
   { id: 'c1', name: 'Farbe', position: 1 },
   { id: 'c2', name: 'Geruch', position: 2 },
 ]
+const withBonus = [...criteria, { id: 'c3', name: 'Krippe', position: 3, bonus: true }]
 const setup = (locked = false) => render(<CriteriaManager code="8GXBW5" criteria={criteria} locked={locked} />)
 
 beforeEach(() => {
@@ -65,4 +66,28 @@ it('links the error text to the name field', async () => {
   await user.click(screen.getByRole('button', { name: 'Hinzufügen' }))
   await screen.findByText('Bitte gib einen Namen ein.')
   expect(screen.getByLabelText('Kriterium hinzufügen')).toHaveAccessibleDescription('Bitte gib einen Namen ein.')
+})
+
+it('lists bonus criteria in their own "Zusatzpunkte" section', () => {
+  render(<CriteriaManager code="8GXBW5" criteria={withBonus} locked={false} />)
+  const section = screen.getByRole('region', { name: 'Zusatzpunkte' })
+  expect(within(section).getByText('Krippe')).toBeInTheDocument()
+  expect(within(section).queryByText('Farbe')).not.toBeInTheDocument()
+  expect(screen.getByText('Farbe')).toBeInTheDocument()
+})
+
+it('has no "Zusatzpunkte" section without bonus criteria', () => {
+  setup()
+  expect(screen.queryByRole('region', { name: 'Zusatzpunkte' })).not.toBeInTheDocument()
+})
+
+it('sends the bonus checkbox with the new criterion', async () => {
+  const user = userEvent.setup()
+  setup()
+  await user.type(screen.getByLabelText('Kriterium hinzufügen'), 'Easter Egg')
+  await user.click(screen.getByLabelText('Als Zusatzpunkte (freiwillig, +0,1 je Stern)'))
+  await user.click(screen.getByRole('button', { name: 'Hinzufügen' }))
+  const fd = vi.mocked(addCriterionAction).mock.calls[0][2] as FormData
+  expect(fd.get('name')).toBe('Easter Egg')
+  expect(fd.get('bonus')).toBe('on')
 })

@@ -46,6 +46,12 @@ describe('rankingCards', () => {
     expect(card.maxScore).toBe('5,0')
   })
 
+  it('says "inkl. Zusatz" instead of the maximum when a tree earned bonus points', () => {
+    const r = results({ trees: [tree('a', 1), tree('b', 2)], ratings: [rate('a', 4), rate('b', 5)] })
+    r.trees[0] = { ...r.trees[0], bonus: 0.6, baseScore: 4.4 }
+    expect(rankingCards(r, 'five', meta)[0].maxLabel).toBe('inkl. Zusatz')
+  })
+
   it('formats title, date and footer', () => {
     const card = rankingCards(results({}), 'five', meta)[0]
     expect(card.title).toBe('Christbaumloben bei Paul')

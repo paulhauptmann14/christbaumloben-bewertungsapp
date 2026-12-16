@@ -7,17 +7,23 @@ import { cn } from '@/lib/utils'
 /** Shown in the stage line of a row that still needs stars after a failed save */
 const MISSING = 'fehlt'
 
+/** Stage line of an optional row without stars */
+const NONE = 'keine'
+
 type StarRatingProps = {
   name: string
   label: string
   value: number | null
-  onChange: (value: number) => void
   min?: number
   max?: number
   invalid?: boolean
-}
+} & (
+  | { clearable?: false; onChange: (value: number) => void }
+  // Optional rows: tapping the chosen star again (or Backspace/Delete) takes the stars back
+  | { clearable: true; onChange: (value: number | null) => void }
+)
 
-export function StarRating({ name, label, value, onChange, min = 1, max = 5, invalid }: StarRatingProps) {
+export function StarRating({ name, label, value, onChange, clearable, min = 1, max = 5, invalid }: StarRatingProps) {
   const labelId = useId()
   const stageId = useId()
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -25,7 +31,7 @@ export function StarRating({ name, label, value, onChange, min = 1, max = 5, inv
   const [pop, setPop] = useState<{ n: number; tick: number } | null>(null)
   const stage = min === 1 && max === 5 ? starLabel(value) : null
   // A missing value is named right in the reserved line – red alone doesn't say what is wrong
-  const hint = invalid && !stage ? MISSING : stage
+  const hint = invalid && !stage ? MISSING : (stage ?? (clearable ? NONE : null))
   const steps = Array.from({ length: max - min + 1 }, (_, i) => min + i)
 
   function select(next: number) {
@@ -35,7 +41,16 @@ export function StarRating({ name, label, value, onChange, min = 1, max = 5, inv
     refs.current[clamped - min]?.focus()
   }
 
+  function clear() {
+    ;(onChange as (value: number | null) => void)(null)
+  }
+
   function onKeyDown(e: KeyboardEvent) {
+    if (clearable && (e.key === 'Backspace' || e.key === 'Delete')) {
+      e.preventDefault()
+      clear()
+      return
+    }
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
       e.preventDefault()
       select((value ?? min - 1) + 1)
@@ -83,7 +98,7 @@ export function StarRating({ name, label, value, onChange, min = 1, max = 5, inv
               aria-checked={checked}
               aria-label={`${n} von ${max} Sternen`}
               tabIndex={checked || (value === null && n === min) ? 0 : -1}
-              onClick={() => select(n)}
+              onClick={() => (clearable && checked ? clear() : select(n))}
               className="grid size-12 place-items-center rounded-full outline-none transition-transform duration-100 ease-out focus-visible:ring-2 focus-visible:ring-ring active:scale-90"
             >
               <svg

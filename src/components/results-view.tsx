@@ -1,8 +1,10 @@
+import { DrinksSummary } from '@/components/drinks-summary'
 import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
 import { computeAwards } from '@/lib/runde/awards'
+import type { DrinkSummary } from '@/lib/runde/drinks'
 import type { RoundStatus } from '@/lib/runde/rules'
 import { SCALES, type Scale } from '@/lib/runde/presets'
 import { formatScaled, formatScore, type Results, type TreeResult } from '@/lib/runde/results'
@@ -14,7 +16,25 @@ function placeLabel(rank: number | null, tied: Set<number>): string {
   return `Platz ${rank}${rank !== null && tied.has(rank) ? ' · gleichauf' : ''}`
 }
 
-function TreeIdentity({ tree, revealed, delayMs, size = 'md' }: { tree: TreeResult; revealed: boolean; delayMs: number; size?: 'lg' | 'md' }) {
+/** "4,3 + 0,6 Zusatz" – only for rounds with bonus criteria and a tree that earned some */
+function bonusBreakdown(results: Results, tree: TreeResult): string | null {
+  if (!results.hasBonus || tree.baseScore === null || tree.bonus === null || tree.bonus <= 0) return null
+  return `${formatScore(tree.baseScore)} + ${formatScore(tree.bonus)} Zusatz`
+}
+
+function TreeIdentity({
+  tree,
+  revealed,
+  delayMs,
+  size = 'md',
+  breakdown,
+}: {
+  tree: TreeResult
+  revealed: boolean
+  delayMs: number
+  size?: 'lg' | 'md'
+  breakdown: string | null
+}) {
   const nameClass = cn('font-display font-medium leading-tight tracking-tight', size === 'lg' ? 'text-2xl' : 'text-lg')
   return (
     <div className="min-w-0">
@@ -27,6 +47,7 @@ function TreeIdentity({ tree, revealed, delayMs, size = 'md' }: { tree: TreeResu
         {tree.name}
       </p>
       {tree.description && <p className="text-sm text-pretty break-words text-muted-foreground">{tree.description}</p>}
+      {breakdown && <p className="mt-1 text-sm tabular-nums text-muted-foreground">{breakdown}</p>}
       <p className="mt-1 text-xs text-muted-foreground">
         {tree.ratingCount} {tree.ratingCount === 1 ? 'Bewertung' : 'Bewertungen'}
       </p>
@@ -41,12 +62,15 @@ function ScoreRing({
   revealed,
   delayMs,
   scale,
+  withBonus,
 }: {
   tree: TreeResult
   size: number
   revealed: boolean
   delayMs: number
   scale: Scale
+  /** The score includes bonus points: it can pass the maximum, so "von 5" would be wrong */
+  withBonus: boolean
 }) {
   const score = formatScaled(tree.score, scale)
   const max = SCALES[scale].max
@@ -57,11 +81,11 @@ function ScoreRing({
           <span className={cn('font-display font-medium', size > 120 ? 'text-5xl' : 'text-3xl')}>
             {score}
           </span>
-          <span className="text-[11px] text-muted-foreground">von {max}</span>
+          <span className="text-[11px] text-muted-foreground">{withBonus ? 'inkl. Zusatz' : `von ${max}`}</span>
         </span>
       </TreeRing>
       <span className="sr-only">
-        Note {score} von {max}
+        Note {score} {withBonus ? 'inklusive Zusatzpunkten' : `von ${max}`}
       </span>
     </div>
   )
@@ -137,6 +161,7 @@ export function ResultsView({
   praise,
   review,
   photos,
+  drinks,
 }: {
   results: Results
   status: RoundStatus
@@ -145,6 +170,8 @@ export function ResultsView({
   review?: Review | null
   /** Signed photo URLs by tree ID; shown on the podium */
   photos?: Record<string, string>
+  /** Drink statistics; only shown once the round is finished */
+  drinks?: DrinkSummary | null
 }) {
   const revealed = status === 'finished'
   const ranked = results.trees.filter((w) => w.rank !== null)
@@ -166,6 +193,8 @@ export function ResultsView({
     if (seen.has(w.rank!)) tied.add(w.rank!)
     seen.add(w.rank!)
   }
+  // A tree whose score includes bonus points
+  const hasExtra = (tree: TreeResult) => bonusBreakdown(results, tree) !== null
   const byPosition = [...results.trees].sort((a, b) => a.position - b.position)
 
   return (
@@ -178,10 +207,10 @@ export function ResultsView({
           {/* First place large, with the name beside it – the others deliberately smaller */}
           <li className="grid grid-cols-1 gap-4">
             <div className="flex items-center gap-5">
-              <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} />
+              <ScoreRing tree={winner} size={152} revealed={revealed} delayMs={500} scale={scale} withBonus={hasExtra(winner)} />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
-                <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" />
+                <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" breakdown={bonusBreakdown(results, winner)} />
               </div>
             </div>
             <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="max-h-72 sm:max-w-md" />
@@ -192,10 +221,10 @@ export function ResultsView({
                 <div key={tree.treeId}>
                   <p className="text-sm font-medium text-gold-ink">{placeLabel(tree.rank, tied)}</p>
                   <div className="-ml-1 mt-1">
-                    <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} />
+                    <ScoreRing tree={tree} size={92} revealed={revealed} delayMs={250 - i * 250} scale={scale} withBonus={hasExtra(tree)} />
                   </div>
                   <div className="mt-2">
-                    <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} />
+                    <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} breakdown={bonusBreakdown(results, tree)} />
                   </div>
                   <TreePhoto url={photos?.[tree.treeId]} alt={tree.name} variant="wide" className="mt-3" />
                 </div>
@@ -225,7 +254,7 @@ export function ResultsView({
                 <span className="font-display text-sm font-medium">{tree.position}</span>
               </TreeRing>
               <div className="min-w-0 flex-1">
-                <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} />
+                <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} breakdown={bonusBreakdown(results, tree)} />
               </div>
               <span className="font-display text-xl font-medium">{formatScaled(tree.score, scale)}</span>
             </li>
@@ -236,6 +265,8 @@ export function ResultsView({
       {revealed && <SpecialAwards results={results} />}
 
       {review && <ResultsReview review={review} scale={scale} />}
+
+      {revealed && drinks && <DrinksSummary summary={drinks} />}
 
       {praise && <TreePraise trees={byPosition} praise={praise} />}
 
@@ -264,6 +295,7 @@ export function ResultsView({
                   className="sticky left-0 border-t border-border bg-background py-2 pr-6 text-left font-normal"
                 >
                   {c.name}
+                  {c.bonus && <span className="ml-2 text-xs text-muted-foreground">Zusatz</span>}
                 </th>
                 {byPosition.map((w) => (
                   <td key={w.treeId} className="border-t border-border px-3 py-2 text-right">

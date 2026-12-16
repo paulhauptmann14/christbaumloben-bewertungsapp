@@ -16,9 +16,9 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await expect(page.getByText('Gesamteindruck', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Spitze' })).toHaveCount(0)
 
-  // Switch to "Mit Schnaps": preview, confirm, new criteria show up
+  // Switch to "HB-Club": preview, confirm, new criteria show up
   await page.getByRole('button', { name: 'Ändern', exact: true }).click()
-  await page.getByText('Mit Schnaps', { exact: true }).click()
+  await page.getByText('HB-Club', { exact: true }).click()
   await expect(page.getByText(/Jedes Kriterium zählt gleich viel/)).toBeVisible()
   await page.getByRole('button', { name: 'System übernehmen' }).click()
   const dialog = page.getByRole('alertdialog')
@@ -27,11 +27,15 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
 
   await expect(page.getByText('Bewertungssystem geändert.')).toBeVisible()
   await expect(page.getByRole('radio')).toHaveCount(0)
-  for (const name of ['Wuchs & Form', 'Schmuck', 'Beleuchtung', 'Spitze', 'Gesamteindruck', 'Schnaps des Hauses']) {
+  for (const name of ['Nadeldichte', 'Beleuchtung', 'Baumschmuck', 'Form & Symmetrie', 'Geruch', 'Gestaltung Baumspitze']) {
     await expect(page.getByRole('listitem').filter({ hasText: name }).first()).toBeVisible()
   }
+  // The two optional bonus criteria sit in their own section
+  const bonus = page.getByRole('region', { name: 'Zusatzpunkte' })
+  await expect(bonus.getByText('Zusätzliche Elemente (Krippe etc.)')).toBeVisible()
+  await expect(bonus.getByText('USPs & Easter Eggs')).toBeVisible()
   await expect(page.getByText(/Ergebnis von 5/)).toBeVisible()
-  await expect(page.getByText('Mit Schnaps', { exact: true })).toBeVisible()
+  await expect(page.getByText('HB-Club', { exact: true })).toBeVisible()
 
   // Cancel closes the picker without changing anything
   await page.getByRole('button', { name: 'Ändern', exact: true }).click()
@@ -44,6 +48,6 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await startRound(page)
   await page.getByRole('link', { name: 'Bewertung', exact: true }).click()
   await expect(page.getByText('Bewertungssystem:')).toBeVisible()
-  await expect(page.getByText('Mit Schnaps', { exact: true })).toBeVisible()
+  await expect(page.getByText('HB-Club', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ändern', exact: true })).toHaveCount(0)
 })

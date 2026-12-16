@@ -1,0 +1,44 @@
+import { formatScore } from '@/lib/runde/results'
+import type { DrinkSummary } from '@/lib/runde/drinks'
+
+const count = (n: number) => n.toLocaleString('de-DE')
+
+/** "3 Bier · 1 Schnaps" – a missing kind is left out */
+function line(beer: number | null, schnaps: number | null, format: (n: number) => string): string {
+  return [beer === null ? null : `${format(beer)} Bier`, schnaps === null ? null : `${format(schnaps)} Schnaps`]
+    .filter((part): part is string => part !== null)
+    .join(' · ')
+}
+
+/**
+ * "Zurechnungsfähigkeit": what the group drank, what you drank, and the average per tree.
+ * Without names – the group figures are sums and averages only.
+ */
+export function DrinksSummary({ summary }: { summary: DrinkSummary }) {
+  const { total, mine, trees } = summary
+  return (
+    <section aria-labelledby="drinks-summary-heading">
+      <h2 id="drinks-summary-heading" className="font-display text-2xl font-medium">
+        Zurechnungsfähigkeit
+      </h2>
+      <p className="mt-1 text-sm text-muted-foreground">Wie viel getrunken wurde – ohne Namen.</p>
+      <p className="mt-3 font-medium">Zusammen: {line(total.beer, total.schnaps, count)}</p>
+      {mine && <p className="mt-1 text-muted-foreground">Du: {line(mine.beer, mine.schnaps, count)}</p>}
+      {trees.length > 0 && (
+        <ul className="mt-3 grid grid-cols-1 border-t border-border">
+          {trees.map((tree) => (
+            <li key={tree.position} className="border-b border-border py-3 text-sm">
+              <span className="font-medium">
+                Baum #{tree.position} · {tree.name}
+              </span>
+              <span className="text-muted-foreground">
+                {' '}
+                – im Schnitt {line(tree.beer, tree.schnaps, (n) => formatScore(n))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

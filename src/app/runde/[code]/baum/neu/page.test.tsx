@@ -37,7 +37,7 @@ it('checks admin access itself and shows the tree form', async () => {
   await open()
   expect(getAdminRound).toHaveBeenCalledWith('8GXBW5')
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Baum #3 hinzufügen')
-  expect(screen.getByLabelText(/Name/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/Baumbesitzer/)).toBeInTheDocument()
   expect(screen.getByLabelText('Baumart')).toBeInTheDocument()
   expect(screen.getByLabelText('Höhe in cm')).toBeInTheDocument()
   expect(screen.getByLabelText('Beschreibung')).toBeInTheDocument()

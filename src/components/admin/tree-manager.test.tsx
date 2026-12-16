@@ -45,7 +45,7 @@ it('has no lock hint or info button in setup', () => {
 it('marks only the name as required in the add form, with one legend', () => {
   render(<TreeManager code="ABC123" trees={[]} locked={false} />)
   expect(screen.getAllByText('Pflichtfeld')).toHaveLength(1)
-  const name = screen.getByRole('textbox', { name: 'Name' })
+  const name = screen.getByRole('textbox', { name: 'Baumbesitzer' })
   expect(name).toBeRequired()
   expect(name).toHaveAttribute('aria-required', 'true')
   expect(screen.getByRole('textbox', { name: 'Beschreibung' })).not.toBeRequired()
@@ -53,7 +53,7 @@ it('marks only the name as required in the add form, with one legend', () => {
   const stars = document.querySelectorAll('label [data-slot="required-mark"]')
   expect(stars).toHaveLength(1)
   expect(stars[0]).toHaveAttribute('aria-hidden', 'true')
-  expect(stars[0].closest('label')).toHaveTextContent(/^Name$/)
+  expect(stars[0].closest('label')).toHaveTextContent(/^Baumbesitzer$/)
 })
 
 it('has the fields name, species, height and description', () => {
@@ -74,11 +74,11 @@ it('offers an optional description with an example, shows it in the list and pre
   await userEvent.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
   const form = screen.getByRole('button', { name: 'Speichern' }).closest('form')!
   expect(within(form).getByRole('textbox', { name: 'Beschreibung' })).toHaveValue('Dicht & gerade')
-  expect(within(form).getByRole('textbox', { name: 'Name' })).toHaveValue('Nordmanntanne')
+  expect(within(form).getByRole('textbox', { name: 'Baumbesitzer' })).toHaveValue('Nordmanntanne')
 })
 
 it('links each error text to its field', async () => {
-  const fields = { name: 'Name', species: 'Baumart', heightCm: 'Höhe in cm', description: 'Beschreibung' }
+  const fields = { name: 'Baumbesitzer', species: 'Baumart', heightCm: 'Höhe in cm', description: 'Beschreibung' }
   addTreeAction.mockResolvedValueOnce({
     fieldErrors: Object.fromEntries(Object.keys(fields).map((key) => [key, [`Fehler bei ${key}`]])),
   })
@@ -130,7 +130,7 @@ describe('photo', () => {
 
     await user.upload(screen.getByLabelText('Foto'), pick())
     expect(await screen.findByAltText('Vorschau des Baumfotos')).toBeInTheDocument()
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nordmann')
+    await user.type(screen.getByRole('textbox', { name: 'Baumbesitzer' }), 'Nordmann')
     await user.click(screen.getByRole('button', { name: 'Baum hinzufügen' }))
 
     await waitFor(() => expect(confirmPhotoAction).toHaveBeenCalledWith('ABC123', 'new-tree', 'r/t/f.jpg'))
@@ -165,7 +165,7 @@ describe('photo', () => {
     const user = userEvent.setup()
     render(<TreeManager code="ABC123" trees={[]} locked={false} />)
     await user.upload(screen.getByLabelText('Foto'), pick())
-    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Nordmann')
+    await user.type(screen.getByRole('textbox', { name: 'Baumbesitzer' }), 'Nordmann')
     await user.click(screen.getByRole('button', { name: 'Baum hinzufügen' }))
     expect(await screen.findByText(/Baum gespeichert\. Das Foto konnte nicht hochgeladen werden/)).toBeInTheDocument()
     expect(confirmPhotoAction).not.toHaveBeenCalled()
@@ -190,4 +190,9 @@ it('hides the add form once the round is finished and says why', () => {
   expect(screen.queryByRole('button', { name: 'Baum hinzufügen' })).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Foto')).not.toBeInTheDocument()
   expect(screen.getByText('Die Runde ist beendet. Neue Bäume gehen nicht mehr.')).toBeInTheDocument()
+})
+
+it('labels the name field as the tree owner, with an example', () => {
+  render(<TreeManager code="ABC123" trees={[]} locked={false} />)
+  expect(screen.getByRole('textbox', { name: 'Baumbesitzer' })).toHaveAttribute('placeholder', 'z. B. Familie Huber')
 })

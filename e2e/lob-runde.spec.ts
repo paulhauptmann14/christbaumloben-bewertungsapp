@@ -8,10 +8,9 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   page,
   newGuest,
 }) => {
-  // Create the round with the "Mit Schnaps" preset: six criteria, so special awards exist
+  // Create the round with the default preset (HB-Club): seven criteria plus two bonus ones, so special awards exist
   await page.goto('/new')
   await page.getByLabel('Name der Runde').fill('E2E Lob-Runde')
-  await page.getByText('Mit Schnaps', { exact: true }).click()
   await page.getByLabel('Deine Organisator-PIN').fill('1234')
   await page.getByRole('button', { name: 'Lob-Runde erstellen' }).click()
   await page.waitForURL(/\/runde\/[2-9A-HJ-NP-Z]{6}\/admin$/)
@@ -19,7 +18,7 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
 
   // Two trees, the first one with a photo (downscaled in the browser, uploaded straight to Storage)
   await page.getByRole('link', { name: 'Bäume', exact: true }).click()
-  await page.getByLabel('Name', { exact: true }).fill('Nordmann am Brunnen')
+  await page.getByLabel('Baumbesitzer', { exact: true }).fill('Nordmann am Brunnen')
   await page.getByLabel('Foto').setInputFiles(PHOTO)
   await expect(page.getByRole('img', { name: 'Vorschau des Baumfotos' })).toBeVisible()
   await page.getByRole('button', { name: 'Baum hinzufügen' }).click()
@@ -30,7 +29,7 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   await expect(thumb).toBeVisible({ timeout: 15_000 })
   await expect.poll(() => thumb.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 
-  await page.getByLabel('Name', { exact: true }).fill('Blaufichte vom Hof')
+  await page.getByLabel('Baumbesitzer', { exact: true }).fill('Blaufichte vom Hof')
   await page.getByRole('button', { name: 'Baum hinzufügen' }).click()
   await expect(page.getByText('Blaufichte vom Hof', { exact: true })).toBeVisible()
 
@@ -62,7 +61,7 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   await expect.poll(() => winnerPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 
   const awards = anna.getByRole('region', { name: 'Sonderpreise' })
-  await expect(awards.getByText('Bester Schnaps')).toBeVisible()
+  await expect(awards.getByText('Dichtestes Nadelkleid')).toBeVisible()
   await expect(awards.getByText('Nordmann am Brunnen').first()).toBeVisible()
 
   const praise = anna.getByRole('region', { name: 'Lob' })

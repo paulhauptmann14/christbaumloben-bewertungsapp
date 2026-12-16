@@ -29,13 +29,15 @@ export default function DatenschutzPage() {
           Bewertungskriterien und die Admin-PIN – die PIN nur verschlüsselt (als Hash), nie im Klartext.
         </li>
         <li>
-          <strong>Von Gästen:</strong> der selbst gewählte Name, die vergebenen Sterne und freiwilliges Lob. Ein
-          Spitzname genügt.
+          <strong>Von Gästen:</strong> der selbst gewählte Name, die vergebenen Sterne, freiwilliges Lob und
+          freiwillige Angaben, wie viel Bier und Schnaps du bis zu einer Bewertung getrunken hast (je Bewertung eine
+          Zahl). Ein Spitzname genügt.
         </li>
       </ul>
       <p>
         Zweck ist allein die Durchführung der Runde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des
-        Dienstes, den du aufrufst). Das Lob wird erst nach dem Ende der Runde angezeigt und dann ohne Namen.
+        Dienstes, den du aufrufst). Das Lob wird erst nach dem Ende der Runde angezeigt und dann ohne Namen. Die Getränkezahlen
+        erscheinen am Ende nur als Summen und Durchschnitte, ohne Namen; die eigenen siehst nur du.
       </p>
 
       <h2>Baumfotos</h2>
@@ -51,7 +53,7 @@ export default function DatenschutzPage() {
       <ul>
         <li>
           Jede Runde wird <strong>{RETENTION_DAYS} Tage nach dem Erstellen automatisch gelöscht</strong> – mit allen
-          Bäumen und deren Fotos, Gästen, Bewertungen und Lob.
+          Bäumen und deren Fotos, Gästen, Bewertungen, Lob und Getränkezahlen.
         </li>
         <li>Der Organisator kann die Runde oder einzelne Gäste jederzeit vorher löschen.</li>
         <li>

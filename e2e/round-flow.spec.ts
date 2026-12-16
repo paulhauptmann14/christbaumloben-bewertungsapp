@@ -25,7 +25,7 @@ test('komplette Runde', async ({ page, newGuest }) => {
     ['Tannenglanz', 'Dicht gewachsen & duftend', 'nordmann', '220'],
     ['Sternenwald', '', '', ''],
   ]) {
-    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByLabel('Baumbesitzer', { exact: true }).fill(name)
     await page.getByLabel('Baumart').selectOption(species)
     await page.getByLabel('Höhe in cm').fill(height)
     await page.getByLabel('Beschreibung', { exact: true }).fill(description)
@@ -126,7 +126,7 @@ test('Gäste kommen auch per RSC-Anfrage nicht an die Admin-Daten', async ({ pag
   const captured = page.waitForRequest((r) => r.headers()['rsc'] === '1' && r.url().includes('/admin/trees'))
   await page.getByRole('link', { name: 'Bäume', exact: true }).click()
   const request = await captured
-  await page.getByLabel('Name', { exact: true }).fill('Geheimbaum')
+  await page.getByLabel('Baumbesitzer', { exact: true }).fill('Geheimbaum')
   await page.getByRole('button', { name: 'Baum hinzufügen' }).click()
   await expect(page.getByText('Geheimbaum', { exact: true })).toBeVisible()
 
@@ -270,12 +270,12 @@ test('Sicherheits-Header, robots.txt und App-Icons', async ({ request }, testInf
 
 test('Beim Erstellen wird die Rechnung des Bewertungssystems erklärt', async ({ page }) => {
   await page.goto('/new')
-  await page.getByText('Mit Schnaps', { exact: true }).click()
+  await page.getByText('HB-Club', { exact: true }).click()
   // Folded away on /new – most hosts don't need the maths
   await expect(page.getByText(/Jedes Kriterium zählt gleich viel/)).toBeHidden()
   await page.getByText('So wird gerechnet').click()
   await expect(page.getByText(/Jedes Kriterium zählt gleich viel/)).toBeVisible()
-  await expect(page.getByText('zählt gleich', { exact: true })).toHaveCount(6)
+  await expect(page.getByText('zählt gleich', { exact: true })).toHaveCount(7)
   await page.getByText('Einfach', { exact: true }).click()
   await expect(page.getByText(/Die Note sind deine Sterne/)).toBeVisible()
 })

@@ -4,6 +4,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ActionState } from '@/lib/action-state'
 import { RatingForm } from './rating-form'
+import { UnsavedGuardProvider, useUnsavedGuard } from './unsaved-guard'
 
 beforeEach(() => {
   // jsdom has neither scrollIntoView nor matchMedia
@@ -59,4 +60,73 @@ it('skips rows that already have stars and drops "fehlt" as soon as one is set',
 
   await userEvent.click(within(screen.getByRole('radiogroup', { name: 'Geschmack' })).getByRole('radio', { name: '2 von 5 Sternen' }))
   expect(screen.queryByText('fehlt')).not.toBeInTheDocument()
+})
+
+const hbCriteria = [
+  { id: 'a', name: 'Geruch', scaleMin: 1, scaleMax: 5 },
+  { id: 'x', name: 'Zusätzliche Elemente', scaleMin: 1, scaleMax: 5, bonus: true },
+]
+
+const fields = (form: HTMLFormElement) => Object.fromEntries(new FormData(form).entries())
+
+function renderHb(props: { initialValues?: Record<string, number>; initialBeer?: number | null; initialSchnaps?: number | null } = {}) {
+  const action = vi.fn(async (): Promise<ActionState> => ({ ok: true }))
+  const { container } = render(
+    <RatingForm action={action} criteria={hbCriteria} initialValues={props.initialValues ?? {}} initialPraise="" isLast={false} initialBeer={props.initialBeer ?? null} initialSchnaps={props.initialSchnaps ?? null} />,
+  )
+  return container.querySelector('form')!
+}
+
+it('shows bonus criteria in their own optional section, empty and never marked missing', async () => {
+  renderHb({ initialValues: { a: 4 } })
+  expect(screen.getByRole('heading', { name: 'Zusatzpunkte' })).toBeVisible()
+  expect(screen.getByText('Freiwillig – jeder Stern bringt +0,1.')).toBeVisible()
+  const bonus = screen.getByRole('radiogroup', { name: 'Zusätzliche Elemente' })
+  expect(bonus).toHaveAccessibleDescription('keine')
+  await userEvent.click(within(bonus).getByRole('radio', { name: '2 von 5 Sternen' }))
+  await userEvent.click(within(bonus).getByRole('radio', { name: '2 von 5 Sternen' }))
+  expect(screen.getByRole('radiogroup', { name: 'Zusätzliche Elemente' })).toHaveAccessibleDescription('keine')
+})
+
+it('submits an empty bonus field and the main stars', () => {
+  const form = renderHb({ initialValues: { a: 4 } })
+  expect(fields(form)).toMatchObject({ c_a: '4', c_x: '' })
+})
+
+it('has no bonus section without bonus criteria', () => {
+  renderForm()
+  expect(screen.queryByRole('heading', { name: 'Zusatzpunkte' })).not.toBeInTheDocument()
+})
+
+it('shows the drink counters in every round, prefilled and submitted as hidden fields', async () => {
+  const form = renderHb({ initialBeer: 2, initialSchnaps: null })
+  expect(screen.getByRole('heading', { name: 'Getränke bisher' })).toBeVisible()
+  expect(screen.getByText('Zur Beurteilung der Zurechnungsfähigkeit: Wie viel hast du bis jetzt getrunken?')).toBeVisible()
+  expect(fields(form)).toMatchObject({ beer: '2', schnaps: '' })
+  await userEvent.click(screen.getByRole('button', { name: 'Ein Bier mehr' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Ein Schnaps mehr' }))
+  expect(fields(form)).toMatchObject({ beer: '3', schnaps: '1' })
+})
+
+it('shows the drink counters without bonus criteria too', () => {
+  renderForm()
+  expect(screen.getByRole('group', { name: 'Bier' })).toBeVisible()
+  expect(screen.getByRole('group', { name: 'Schnaps' })).toBeVisible()
+})
+
+it('marks the page as unsaved when a drink count changes, but not on mount', async () => {
+  let dirty: () => boolean = () => false
+  function Probe() {
+    dirty = useUnsavedGuard().isDirty
+    return null
+  }
+  render(
+    <UnsavedGuardProvider>
+      <Probe />
+      <RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} initialBeer={1} initialSchnaps={null} />
+    </UnsavedGuardProvider>,
+  )
+  expect(dirty()).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Ein Bier mehr' }))
+  expect(dirty()).toBe(true)
 })

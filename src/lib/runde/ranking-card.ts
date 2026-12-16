@@ -179,6 +179,8 @@ export function rankingCards(results: Results, scale: Scale, meta: RankingCardMe
   }
 
   const { max } = SCALES[scale]
+  // A score with bonus points can pass the maximum: "von 5" would be wrong
+  const withBonus = list.some((w) => (w.bonus ?? 0) > 0)
   const guests = meta.guestCount === 1 ? '1 Gast' : `${meta.guestCount} Gäste`
   const title = truncate(cardText(meta.roundName) || FALLBACK_TITLE, MAX_TITLE)
   const date = formatDate(meta.date)
@@ -211,7 +213,7 @@ export function rankingCards(results: Results, scale: Scale, meta: RankingCardMe
       podium: isFirst ? podiumTrees.map((w, j) => toTree(w, PODIUM_BUDGET[layout][j === 0 ? 0 : 1])) : [],
       rest: pageRows.map((w) => toTree(w, null)),
       awards: isFirst && podiumTrees.length > 0 ? awards : [],
-      maxLabel: `von ${max}`,
+      maxLabel: withBonus ? 'inkl. Zusatz' : `von ${max}`,
       maxScore: formatScore(max, scale),
       footer: pageCount > 1 ? `Bild ${page} von ${pageCount}${SEPARATOR}${scaleAndGuests}` : scaleAndGuests,
     }

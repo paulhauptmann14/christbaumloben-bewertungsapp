@@ -28,7 +28,7 @@ test('Bäume unterwegs: Runde ohne Bäume starten, Baum aus der Baumliste eintra
   await page.getByRole('link', { name: 'Baum hinzufügen' }).click()
   await page.waitForURL(/\/baum\/neu$/)
   await expect(page.getByRole('heading', { name: 'Baum #1 hinzufügen' })).toBeVisible()
-  await page.getByLabel('Name', { exact: true }).fill('Live-Nordmann')
+  await page.getByLabel('Baumbesitzer', { exact: true }).fill('Live-Nordmann')
   await page.getByRole('button', { name: 'Baum hinzufügen' }).click()
   await page.waitForURL(/\/baum\/1(\?|$)/)
   await expect(page.getByRole('heading', { name: 'Baum #1: Live-Nordmann' })).toBeVisible()

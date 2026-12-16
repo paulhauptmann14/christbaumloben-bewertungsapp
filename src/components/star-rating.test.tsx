@@ -56,3 +56,45 @@ it('says "fehlt" in the stage line of a row that still needs stars, and drops it
   expect(screen.queryByText('fehlt')).not.toBeInTheDocument()
   expect(screen.getByRole('radiogroup', { name: 'Geschmack' })).not.toHaveAttribute('aria-invalid')
 })
+
+function ClearableHarness() {
+  const [value, setValue] = useState<number | null>(null)
+  return (
+    <form data-testid="form">
+      <StarRating name="c_1" label="Krippe" value={value} onChange={setValue} clearable />
+    </form>
+  )
+}
+
+it('clearable: says "keine" when empty and clears by tapping the selected star again', async () => {
+  render(<ClearableHarness />)
+  expect(screen.getByRole('radiogroup', { name: 'Krippe' })).toHaveAccessibleDescription('keine')
+  await userEvent.click(screen.getByRole('radio', { name: '3 von 5 Sternen' }))
+  expect(formValue()).toBe('3')
+  expect(screen.queryByText('keine')).not.toBeInTheDocument()
+  // Another star just moves the value
+  await userEvent.click(screen.getByRole('radio', { name: '2 von 5 Sternen' }))
+  expect(formValue()).toBe('2')
+  await userEvent.click(screen.getByRole('radio', { name: '2 von 5 Sternen' }))
+  expect(formValue()).toBe('')
+  expect(screen.getByText('keine')).toBeVisible()
+})
+
+it('clearable: Backspace and Delete clear the value', async () => {
+  render(<ClearableHarness />)
+  await userEvent.click(screen.getByRole('radio', { name: '4 von 5 Sternen' }))
+  await userEvent.keyboard('{Backspace}')
+  expect(formValue()).toBe('')
+  await userEvent.click(screen.getByRole('radio', { name: '4 von 5 Sternen' }))
+  await userEvent.keyboard('{Delete}')
+  expect(formValue()).toBe('')
+})
+
+it('not clearable: tapping the selected star keeps it, Backspace does nothing, no "keine"', async () => {
+  render(<Harness />)
+  expect(screen.queryByText('keine')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('radio', { name: '4 von 5 Sternen' }))
+  await userEvent.click(screen.getByRole('radio', { name: '4 von 5 Sternen' }))
+  await userEvent.keyboard('{Backspace}')
+  expect(formValue()).toBe('4')
+})

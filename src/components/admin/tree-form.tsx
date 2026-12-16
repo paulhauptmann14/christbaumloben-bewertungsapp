@@ -116,7 +116,8 @@ export function TreeForm({
       <TextField
         formId={id}
         name="name"
-        label="Name"
+        label="Baumbesitzer"
+        placeholder="z. B. Familie Huber"
         defaultValue={values?.name ?? initial?.name}
         errors={errors.name}
         required

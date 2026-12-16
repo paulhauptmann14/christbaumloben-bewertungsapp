@@ -154,6 +154,8 @@ function Podium({ trees, awards, scale, photos }: { trees: TreeResult[]; awards:
   }
   const [winner, ...rest] = ranked
   const max = SCALES[scale].max
+  // With bonus points the score can pass the maximum: "von 5" would be wrong
+  const withBonus = ranked.some((w) => (w.bonus ?? 0) > 0)
 
   return (
     <section className="mt-10 lg:mt-14">
@@ -162,7 +164,7 @@ function Podium({ trees, awards, scale, photos }: { trees: TreeResult[]; awards:
         <TreeRing seed={winner.position} size={260} animation="soak" delayMs={300}>
           <span className="flex flex-col items-center">
             <span className="font-display text-8xl font-medium">{formatScaled(winner.score, scale)}</span>
-            <span className="text-muted-foreground">von {max}</span>
+            <span className="text-muted-foreground">{withBonus ? 'inkl. Zusatz' : `von ${max}`}</span>
           </span>
         </TreeRing>
         <div className="min-w-0">

@@ -1,5 +1,6 @@
 import { ResultsView } from '@/components/results-view'
 import { getSupabase } from '@/db/supabase'
+import { computeDrinks } from '@/lib/runde/drinks'
 import { computeReview } from '@/lib/runde/review'
 import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
 import { signedPhotoUrlsByTree } from '@/server/photos'
@@ -28,6 +29,7 @@ export async function ResultsSection({
     canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
   ])
   const review = round.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
+  const drinks = round.status === 'finished' ? computeDrinks(input, reviewFor ?? null) : null
   const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
-  return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} photos={photos} />
+  return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} photos={photos} drinks={drinks} />
 }

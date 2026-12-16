@@ -21,7 +21,7 @@ export default async function CriteriaPage({ params }: { params: Promise<{ code:
       <RatingSystem
         code={round.code}
         scale={round.scale}
-        criteria={criteria.map(({ name, weight }) => ({ name, weight }))}
+        criteria={criteria.map(({ name, weight, bonus }) => ({ name, weight, bonus }))}
         locked={!canEditStructure(round.status)}
         hasRatings={hasRatings}
       >
@@ -29,7 +29,7 @@ export default async function CriteriaPage({ params }: { params: Promise<{ code:
         <CriteriaManager
           code={round.code}
           locked={!canEditStructure(round.status)}
-          criteria={criteria.map(({ id, name, position }) => ({ id, name, position }))}
+          criteria={criteria.map(({ id, name, position, bonus }) => ({ id, name, position, bonus }))}
         />
         <section aria-labelledby="scoring-heading" className="mt-6 max-w-xl">
           <h2 id="scoring-heading" className="text-sm font-medium">

@@ -2,17 +2,20 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { BottomBar } from '@/components/bottom-bar'
+import { DrinkStepper } from '@/components/drink-stepper'
 import { StarRating } from '@/components/star-rating'
 import { textLink, textLinkFocus } from '@/components/styles'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { useUnsavedGuard } from '@/components/unsaved-guard'
 import { useRevealErrors } from '@/components/use-reveal-errors'
 import type { FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import { cn } from '@/lib/utils'
 
-type Criterion = { id: string; name: string; scaleMin: number; scaleMax: number }
+/** `bonus`: optional "Zusatzpunkte" – may stay empty */
+type Criterion = { id: string; name: string; scaleMin: number; scaleMax: number; bonus?: boolean }
 
 type RatingFormProps = {
   action: FormAction
@@ -20,9 +23,20 @@ type RatingFormProps = {
   initialValues: Record<string, number>
   initialPraise: string
   isLast: boolean
+  /** Drinks so far: the saved counts of this tree, else the guest's last ones; null = not given */
+  initialBeer?: number | null
+  initialSchnaps?: number | null
 }
 
-export function RatingForm({ action, criteria, initialValues, initialPraise, isLast }: RatingFormProps) {
+export function RatingForm({
+  action,
+  criteria,
+  initialValues,
+  initialPraise,
+  isLast,
+  initialBeer = null,
+  initialSchnaps = null,
+}: RatingFormProps) {
   const [state, formAction, pending] = useActionState(action, undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
@@ -36,11 +50,16 @@ export function RatingForm({ action, criteria, initialValues, initialPraise, isL
   }, [state])
   const [values, setValues] = useState<Record<string, number>>(initialValues)
   const [praise, setPraise] = useState(initialPraise)
+  const [beer, setBeer] = useState<number | null>(initialBeer)
+  const [schnaps, setSchnaps] = useState<number | null>(initialSchnaps)
+  const guard = useUnsavedGuard()
+  const main = criteria.filter((c) => !c.bonus)
+  const bonus = criteria.filter((c) => c.bonus)
 
   return (
     <form ref={formRef} action={formAction} noValidate className="mt-8 grid gap-8">
       <div className="border-t border-border">
-        {criteria.map((c) => (
+        {main.map((c) => (
           <StarRating
             key={c.id}
             name={`c_${c.id}`}
@@ -53,6 +72,71 @@ export function RatingForm({ action, criteria, initialValues, initialPraise, isL
           />
         ))}
       </div>
+
+      {bonus.length > 0 && (
+        <section aria-labelledby="bonus-heading">
+          <h2 id="bonus-heading" className="font-display text-xl font-medium">
+            Zusatzpunkte
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">Freiwillig – jeder Stern bringt +0,1.</p>
+          <div className="mt-2 border-t border-border">
+            {bonus.map((c) => (
+              <StarRating
+                key={c.id}
+                name={`c_${c.id}`}
+                label={c.name}
+                min={c.scaleMin}
+                max={c.scaleMax}
+                value={values[c.id] ?? null}
+                clearable
+                onChange={(v) => {
+                  // Backspace/Delete don't bubble to the swipe's click listener: mark the page unsaved here
+                  guard.markDirty()
+                  setValues((prev) => {
+                    const next = { ...prev }
+                    if (v === null) delete next[c.id]
+                    else next[c.id] = v
+                    return next
+                  })
+                }}
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="drinks-heading">
+        <h2 id="drinks-heading" className="font-display text-xl font-medium">
+          Getränke bisher
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Zur Beurteilung der Zurechnungsfähigkeit: Wie viel hast du bis jetzt getrunken?
+        </p>
+        <div className="mt-2 border-t border-border">
+          <DrinkStepper
+            name="beer"
+            label="Bier"
+            lessLabel="Ein Bier weniger"
+            moreLabel="Ein Bier mehr"
+            value={beer}
+            onChange={(v) => {
+              guard.markDirty()
+              setBeer(v)
+            }}
+          />
+          <DrinkStepper
+            name="schnaps"
+            label="Schnaps"
+            lessLabel="Ein Schnaps weniger"
+            moreLabel="Ein Schnaps mehr"
+            value={schnaps}
+            onChange={(v) => {
+              guard.markDirty()
+              setSchnaps(v)
+            }}
+          />
+        </div>
+      </section>
 
       <div>
         <Label htmlFor="praise" className="text-sm font-normal text-muted-foreground">

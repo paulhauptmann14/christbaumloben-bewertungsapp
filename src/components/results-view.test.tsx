@@ -114,3 +114,70 @@ it('joins tied award winners and shows no praise section without praise', () => 
   expect(screen.getByRole('region', { name: 'Sonderpreise' })).toHaveTextContent('Baum 1 und Baum 2')
   expect(screen.queryByRole('region', { name: 'Lob' })).not.toBeInTheDocument()
 })
+
+const bonusTree = (position: number, base: number, bonus: number, rank: number): TreeResult => ({
+  ...tree(position, base + bonus, rank),
+  baseScore: base,
+  bonus,
+})
+const bonusResults = (trees: TreeResult[]): Results => ({
+  criteria: [
+    { id: 'c1', name: 'Geschmack', weight: 1, bonus: false },
+    { id: 'c2', name: 'Krippe', weight: 1, bonus: true },
+  ],
+  hasBonus: true,
+  trees,
+})
+
+it('shows the breakdown only for trees with bonus points in a round with bonus criteria', () => {
+  render(<ResultsView results={bonusResults([bonusTree(1, 4.3, 0.6, 1), bonusTree(2, 4, 0, 2)])} status="finished" scale="five" />)
+  const podium = screen.getByRole('list', { name: 'Podest' })
+  expect(within(podium).getAllByText(/ \+ .* Zusatz$/)).toHaveLength(1)
+  expect(within(podium).getByText('4,3 + 0,6 Zusatz')).toBeInTheDocument()
+  expect(within(podium).getByText('4,9')).toBeInTheDocument()
+})
+
+it('marks bonus criteria in the table', () => {
+  render(<ResultsView results={bonusResults([bonusTree(1, 4.3, 0.6, 1)])} status="finished" scale="five" />)
+  const row = screen.getByRole('rowheader', { name: /Krippe/ })
+  expect(row).toHaveTextContent('Zusatz')
+  expect(screen.getByRole('rowheader', { name: 'Geschmack' })).not.toHaveTextContent('Zusatz')
+})
+
+it('looks as before in rounds without bonus criteria', () => {
+  view([tree(1, 4.5, 1), tree(2, 4, 2)])
+  expect(screen.queryByText(/Zusatz/)).not.toBeInTheDocument()
+  expect(screen.getAllByText('von 5').length).toBeGreaterThan(0)
+})
+
+const drinks = {
+  trees: [{ position: 1, name: 'Baum 1', beer: 3, schnaps: 1.5 }],
+  total: { beer: 23, schnaps: 9 },
+  mine: { beer: 4, schnaps: 2 },
+}
+
+it('shows the drink summary once finished, never while running', () => {
+  const { unmount } = render(<ResultsView results={results([tree(1, 4, 1)])} status="finished" scale="five" drinks={drinks} />)
+  const region = screen.getByRole('region', { name: 'Zurechnungsfähigkeit' })
+  expect(within(region).getByText('Zusammen: 23 Bier · 9 Schnaps')).toBeInTheDocument()
+  expect(within(region).getByText('Du: 4 Bier · 2 Schnaps')).toBeInTheDocument()
+  expect(region).toHaveTextContent('Baum #1 · Baum 1 – im Schnitt 3,0 Bier · 1,5 Schnaps')
+  unmount()
+  render(<ResultsView results={results([tree(1, 4, 1)])} status="active" scale="five" drinks={drinks} />)
+  expect(screen.queryByRole('region', { name: 'Zurechnungsfähigkeit' })).not.toBeInTheDocument()
+})
+
+it('leaves out the own line and a missing kind of drink', () => {
+  render(
+    <ResultsView
+      results={results([tree(1, 4, 1)])}
+      status="finished"
+      scale="five"
+      drinks={{ trees: [{ position: 1, name: 'Baum 1', beer: 2, schnaps: null }], total: { beer: 2, schnaps: 0 }, mine: null }}
+    />,
+  )
+  const region = screen.getByRole('region', { name: 'Zurechnungsfähigkeit' })
+  expect(region).not.toHaveTextContent('Du:')
+  expect(region).toHaveTextContent('im Schnitt 2,0 Bier')
+  expect(region).not.toHaveTextContent('2,0 Bier ·')
+})

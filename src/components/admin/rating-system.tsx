@@ -10,7 +10,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { detectPreset, PRESETS, ratingSystemLabel, type PresetKey, type Scale } from '@/lib/runde/presets'
 import { cn } from '@/lib/utils'
 
-type CriterionShape = { name: string; weight: number }
+type CriterionShape = { name: string; weight: number; bonus?: boolean }
 
 
 /** The picker plus "System übernehmen" with a confirmation: the chosen system replaces all criteria. */

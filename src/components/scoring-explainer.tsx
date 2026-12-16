@@ -12,7 +12,7 @@ export function ScoringExplainer({
   className,
 }: {
   scale: Scale
-  criteria: readonly { name: string; weight: number }[]
+  criteria: readonly { name: string; weight: number; bonus?: boolean }[]
   className?: string
 }) {
   const s = scoring(scale, criteria)
@@ -31,7 +31,7 @@ export function ScoringExplainer({
       </ul>
 
       <div className="mt-3 grid gap-2 text-sm text-muted-foreground">
-        {criteria.length === 1 ? (
+        {s.criteria.length === 1 ? (
           <p>Die Note sind deine Sterne, danach wird über alle Gäste gemittelt. Ergebnis von 5.</p>
         ) : (
           <p>
@@ -41,10 +41,20 @@ export function ScoringExplainer({
             danach wird über alle Gäste gemittelt. Ergebnis von 5.
           </p>
         )}
+        {s.bonus && (
+          <p>
+            Zusatzpunkte sind freiwillig: Jeder Stern bei {s.bonus.names.map((n) => `„${n}“`).join(' und ')} bringt +
+            {bonusPoints(s.bonus.perStar)} obendrauf, höchstens +{bonusPoints(s.bonus.max)}. Dadurch kann die Note über{' '}
+            {s.max} liegen.
+          </p>
+        )}
       </div>
     </div>
   )
 }
+
+/** "0,1" / "1,0" */
+const bonusPoints = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 function Row({ label, value, width, muted }: { label: string; value: string; width: number; muted?: boolean }) {
   return (

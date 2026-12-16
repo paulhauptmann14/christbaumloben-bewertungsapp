@@ -20,7 +20,7 @@ import { canRate } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 import { listCriteria } from '@/server/criteria'
 import { getTreeListItems } from '@/server/participant-view'
-import { getRating } from '@/server/ratings'
+import { getLastDrinks, getRating } from '@/server/ratings'
 import { getTreeByPosition } from '@/server/trees'
 
 // The number in the tab title
@@ -54,6 +54,8 @@ export default async function TreePage({ params, searchParams }: Props) {
     getTreeListItems(getSupabase(), round, participant.id),
     getRating(getSupabase(), participant.id, tree.id),
   ])
+  // Drinks are cumulative: a new rating starts at the guest's last count, a saved one keeps its own
+  const drinks = existing ?? (await getLastDrinks(getSupabase(), participant.id))
   const { title, facts, description } = treeTitle(tree)
   const savedPosition = parsePosition(saved)
   // Where we came from (saved or swiped) decides the direction the tree arrives from
@@ -120,9 +122,11 @@ export default async function TreePage({ params, searchParams }: Props) {
           <RatingForm
             key={tree.id}
             action={saveRatingAction.bind(null, round.code, tree.id, tree.position)}
-            criteria={criteria.map(({ id, name, scaleMin, scaleMax }) => ({ id, name, scaleMin, scaleMax }))}
+            criteria={criteria.map(({ id, name, scaleMin, scaleMax, bonus }) => ({ id, name, scaleMin, scaleMax, bonus }))}
             initialValues={existing?.values ?? {}}
             initialPraise={existing?.praise ?? ''}
+            initialBeer={drinks?.beer ?? null}
+            initialSchnaps={drinks?.schnaps ?? null}
             isLast={position === items.length}
           />
         </TreeSwipe>

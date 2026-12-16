@@ -13,14 +13,14 @@ import { RoundDetailsFields } from '@/components/round-details-fields'
 import { useRevealErrors } from '@/components/use-reveal-errors'
 import { LIMITS } from '@/lib/limits'
 import { RETENTION_DAYS } from '@/lib/runde/retention'
-import type { PresetKey } from '@/lib/runde/presets'
+import { DEFAULT_PRESET, type PresetKey } from '@/lib/runde/presets'
 
 export function CreateRoundForm() {
   const [state, action, pending] = useActionState(createRoundAction, undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   const errors = state?.fieldErrors ?? {}
-  const preset = (state?.values?.preset ?? 'classic') as PresetKey
+  const preset = (state?.values?.preset ?? DEFAULT_PRESET) as PresetKey
 
   return (
     <form ref={formRef} action={action} noValidate className="grid gap-8">
@@ -36,7 +36,7 @@ export function CreateRoundForm() {
       <PresetPicker
         hint="Gäste vergeben pro Kriterium 1–5 Sterne. Die Kriterien kannst du danach noch anpassen."
         defaultValue={preset}
-        recommended="classic"
+        recommended={DEFAULT_PRESET}
         collapseExplainer
         errors={errors.preset}
       />

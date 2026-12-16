@@ -5,10 +5,14 @@ export function roundCode(page: Page): string {
   return page.url().match(/\/runde\/([2-9A-HJ-NP-Z]{6})\//)![1]
 }
 
-/** Creates a round with PIN 1234 and the default settings; ends on its admin page. */
-export async function createRound(page: Page, name: string): Promise<string> {
+/**
+ * Creates a round with PIN 1234; ends on its admin page. Picks the rating system explicitly (default "Klassisch":
+ * five plain star rows) – the app's own default is HB-Club, which has bonus rows and drink counters.
+ */
+export async function createRound(page: Page, name: string, preset = 'Klassisch'): Promise<string> {
   await page.goto('/new')
   await page.getByLabel('Name der Runde').fill(name)
+  await page.getByText(preset, { exact: true }).click()
   await page.getByLabel('Deine Organisator-PIN').fill('1234')
   await page.getByRole('button', { name: 'Lob-Runde erstellen' }).click()
   await page.waitForURL(/\/admin$/)
@@ -19,7 +23,7 @@ export async function createRound(page: Page, name: string): Promise<string> {
 export async function addTrees(page: Page, names: string[]) {
   await page.getByRole('link', { name: 'Bäume', exact: true }).click()
   for (const name of names) {
-    await page.getByLabel('Name', { exact: true }).fill(name)
+    await page.getByLabel('Baumbesitzer', { exact: true }).fill(name)
     await page.getByRole('button', { name: 'Baum hinzufügen' }).click()
     await expect(page.getByText(name, { exact: true })).toBeVisible()
   }
