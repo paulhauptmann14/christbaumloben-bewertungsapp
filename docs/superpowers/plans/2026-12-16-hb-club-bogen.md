@@ -89,3 +89,26 @@
 - `npm test`, `npx tsc --noEmit`, `npm run lint`, `npm run build` green; `npm run e2e` after the controller applied the migration.
 - Visual check 375 px and 1366 px, light and dark.
 - Update local `AGENTS.md` (presets, bonus, drinks).
+
+---
+
+## Addendum (2026-12-16): preset renamed, round logo
+
+Paul: the preset must not be called "HB-Club" → it is **"Ausführlich"** (key `detailed`, done in 2f384c0). Then: "für eine Lobrunde ein Logo hinzufügen (optional)" – design approved ("Ja, so bauen"):
+
+- Upload in Verwaltung › Allgemein: field "Logo (optional)" with preview, "Ändern", "Entfernen"; allowed in every status.
+- Browser downscales to max 512 px long edge and keeps **PNG** (transparency); EXIF gone via canvas. Unreadable → "Logo konnte nicht gelesen werden …".
+- Private bucket `tree-photos`, path `<roundId>/logo/<uuid>.png`; column `round.logo_path text` (migration `20261218020000_round_logo.sql`, additive). Deleted with the round (already: everything below `<roundId>/`).
+- Shown: small above the round name on the join/pre-round view, tree list and results page; large on the Tisch-Ansicht; on the share image above the title. Without a logo everything looks as before.
+- Datenschutz: one sentence about the optional logo; bump `PRIVACY_POLICY_DATE` only if not already today.
+
+### Task 4: Round logo
+
+**Interfaces – Produces:**
+- `src/server/logo.ts`: `createLogoUpload(sb, roundId): Promise<{ path; token; signedUrl }>` (path `<roundId>/logo/<uuid>.png`), `confirmLogo(sb, roundId, path)` (checks own path with a strict regex, existence, sets `round.logo_path`, removes the previous object quietly), `clearLogo(sb, roundId)` (unsets and removes the object). Reuse `PHOTO_BUCKET`, `removePhotosQuietly`, `signedPhotoUrls` from `photos.ts`. Path checks unit-tested like `photos.test.ts`.
+- `src/lib/photo/downscale.ts`: allow output type/size parameters (`downscale(file, maxEdge, quality, type = 'image/jpeg')`), logo uses `512` and `'image/png'`.
+- Admin actions (each calls `getAdminRound`, validates input): `createLogoUploadAction`, `confirmLogoAction(path)`, `clearLogoAction`.
+- `Round` type gets `logoPath: string | null`; pages resolve a signed URL via `signedPhotoUrls` (failure → no logo, page works).
+- `<RoundLogo url alt size>` component (plain `<img>`, `object-contain`, fixed box, `alt` = "Logo von {Rundenname}" when no visible name next to it, else "").
+- Share image (`ergebnis/image`): logo above the title when present – fetch the bytes server-side (Storage `download`) and pass as data URL to `ImageResponse`; failure → image without logo. Keep ETag correct (include `logo_path` in it).
+- Tests: logo server (path check, confirm/clear), downscale type param, admin form component (preview, remove), page/component renders nothing without logo, ranking card/image includes logo only when given, E2E `e2e/round-logo.spec.ts` (upload `e2e/fixtures/logo.png` – create a small transparent PNG fixture – see it on admin, tree list, results, then remove it).
