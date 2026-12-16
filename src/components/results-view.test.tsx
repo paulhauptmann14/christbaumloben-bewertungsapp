@@ -11,13 +11,15 @@ const tree = (position: number, score: number | null, rank: number | null): Tree
   label: `Baum #${position}`,
   name: `Baum ${position}`,
   score,
+  baseScore: null,
+  bonus: null,
   rank,
   ratingCount: score === null ? 0 : 2,
   criterionAverages: { c1: score },
   description: null,
 })
 
-const results = (trees: TreeResult[]): Results => ({ criteria: [{ id: 'c1', name: 'Geschmack', weight: 1 }], trees })
+const results = (trees: TreeResult[]): Results => ({ criteria: [{ id: 'c1', name: 'Geschmack', weight: 1, bonus: false }], hasBonus: false, trees })
 
 const view = (trees: TreeResult[], praise?: Record<string, string[]>) =>
   render(<ResultsView results={results(trees)} status="finished" scale="five" praise={praise} />)
@@ -80,9 +82,10 @@ it('shows no review summary without a review', () => {
 
 const awardResults = (): Results => ({
   criteria: [
-    { id: 'c1', name: 'Schmuck', weight: 1 },
-    { id: 'c2', name: 'Gesamteindruck', weight: 1 },
+    { id: 'c1', name: 'Schmuck', weight: 1, bonus: false },
+    { id: 'c2', name: 'Gesamteindruck', weight: 1, bonus: false },
   ],
+  hasBonus: false,
   trees: [
     { ...tree(1, 4.5, 1), criterionAverages: { c1: 4.25, c2: 5 } },
     { ...tree(2, 4, 2), criterionAverages: { c1: 3, c2: 4 } },

@@ -1,9 +1,17 @@
 import type { Sb } from '@/db/supabase'
 import { ratingState, type RingState } from '@/lib/runde/progress'
 import { countCriteria } from './criteria'
-import { raise, unwrap } from './errors'
+import { raise, unwrap, unwrapRequired } from './errors'
 
-type RatingInput = { participantId: string; treeId: string; values: Record<string, number>; praise: string | null }
+type RatingInput = {
+  participantId: string
+  treeId: string
+  values: Record<string, number>
+  praise: string | null
+  /** Cumulative drinks of the guest at rating time; null = not given */
+  beer: number | null
+  schnaps: number | null
+}
 
 export type GuestRatingResult =
   /** total: number of trees now, to send the guest on to the next one */
@@ -28,6 +36,9 @@ export async function saveGuestRating(
     // The generated type has no null; the function takes it (praise is optional)
     p_praise: input.praise as string,
     p_values: input.values,
+    // Same for the drink counts (optional)
+    p_beer: input.beer as number,
+    p_schnaps: input.schnaps as number,
   })
   if (error) raise(error)
   const result = data as
@@ -42,7 +53,7 @@ export async function getRating(sb: Sb, participantId: string, treeId: string) {
   const row = unwrap(
     await sb
       .from('rating')
-      .select('praise, rating_value(criterion_id, value)')
+      .select('praise, beer, schnaps, rating_value(criterion_id, value)')
       .eq('participant_id', participantId)
       .eq('tree_id', treeId)
       .maybeSingle(),
@@ -50,7 +61,24 @@ export async function getRating(sb: Sb, participantId: string, treeId: string) {
   if (!row) return null
   const values: Record<string, number> = {}
   for (const v of row.rating_value) values[v.criterion_id] = v.value
-  return { praise: row.praise, values }
+  return { praise: row.praise, values, beer: row.beer, schnaps: row.schnaps }
+}
+
+/** The drink counts of the guest's most recently saved rating that has any, to prefill the next tree. */
+export async function getLastDrinks(
+  sb: Sb,
+  participantId: string,
+): Promise<{ beer: number | null; schnaps: number | null } | null> {
+  const rows = unwrapRequired(
+    await sb
+      .from('rating')
+      .select('beer, schnaps')
+      .eq('participant_id', participantId)
+      .or('beer.not.is.null,schnaps.not.is.null')
+      .order('updated_at', { ascending: false })
+      .limit(1),
+  )
+  return rows[0] ? { beer: rows[0].beer, schnaps: rows[0].schnaps } : null
 }
 
 /** Values of deleted criteria go away via cascade – the count is enough to check completeness. */

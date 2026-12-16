@@ -21,9 +21,9 @@ it('shows a check mark on the selected card only', async () => {
   const checks = () => container.querySelectorAll('[data-slot="preset-check"]')
   expect(checks()).toHaveLength(1)
   expect(checks()[0].closest('label')).toHaveTextContent('Klassisch')
-  await user.click(screen.getByText('Mit Schnaps', { exact: true }))
+  await user.click(screen.getByText('HB-Club', { exact: true }))
   expect(checks()).toHaveLength(1)
-  expect(checks()[0].closest('label')).toHaveTextContent('Mit Schnaps')
+  expect(checks()[0].closest('label')).toHaveTextContent('HB-Club')
 })
 
 it('collapses the scoring explanation into a details element when asked', () => {

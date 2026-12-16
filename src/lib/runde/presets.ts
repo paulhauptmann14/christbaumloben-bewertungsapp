@@ -7,15 +7,18 @@ export const SCALES: Record<Scale, { base: number; max: number; decimals: number
   five: { base: 0, max: 5, decimals: 1 },
 }
 
-export const PRESET_KEYS = ['simple', 'classic', 'schnaps'] as const
+export const PRESET_KEYS = ['hb', 'simple', 'classic'] as const
 export type PresetKey = (typeof PRESET_KEYS)[number]
+
+/** `bonus`: optional "Zusatzpunkte" – each star adds a bit on top of the main score */
+type PresetCriterion = { name: string; weight: number; bonus?: true }
 
 type Preset = {
   label: string
   hint: string
   scale: Scale
   /** weight = how much the criterion counts; only the ratio between criteria matters */
-  criteria: readonly { name: string; weight: number }[]
+  criteria: readonly PresetCriterion[]
 }
 
 const CLASSIC_CRITERIA = [
@@ -26,8 +29,29 @@ const CLASSIC_CRITERIA = [
   { name: 'Gesamteindruck', weight: 1 },
 ] as const
 
+const HB_CRITERIA = [
+  { name: 'Nadeldichte', weight: 1 },
+  { name: 'Beleuchtung', weight: 1 },
+  { name: 'Baumschmuck', weight: 1 },
+  { name: 'Form & Symmetrie', weight: 1 },
+  { name: 'Größe im Verhältnis zum Raum', weight: 1 },
+  { name: 'Geruch', weight: 1 },
+  { name: 'Gestaltung Baumspitze', weight: 1 },
+  { name: 'Zusätzliche Elemente (Krippe etc.)', weight: 1, bonus: true },
+  { name: 'USPs & Easter Eggs', weight: 1, bonus: true },
+] as const
+
+/** Preset used when a round is created */
+export const DEFAULT_PRESET: PresetKey = 'hb'
+
 /** Starting values only – criteria are copied into each round on creation. */
 export const PRESETS: Record<PresetKey, Preset> = {
+  hb: {
+    label: 'HB-Club',
+    hint: '7 Kriterien vom HB-Club-Bogen, dazu freiwillige Zusatzpunkte.',
+    scale: 'five',
+    criteria: HB_CRITERIA,
+  },
   simple: {
     label: 'Einfach',
     hint: 'Nur ein Gesamteindruck – für viele Bäume an einem Abend.',
@@ -40,27 +64,23 @@ export const PRESETS: Record<PresetKey, Preset> = {
     scale: 'five',
     criteria: CLASSIC_CRITERIA,
   },
-  schnaps: {
-    label: 'Mit Schnaps',
-    hint: 'Wie Klassisch, dazu der Schnaps des Hauses – denn der gehört beim Loben dazu.',
-    scale: 'five',
-    criteria: [...CLASSIC_CRITERIA, { name: 'Schnaps des Hauses', weight: 1 }],
-  },
 }
 
 export const SCALE_LABELS: Record<Scale, string> = {
   five: '5-Sterne-Skala',
 }
 
-type CriterionShape = { name: string; weight: number }
+type CriterionShape = { name: string; weight: number; bonus?: boolean }
 
-/** Same scale and the same criteria (names and weights, in any order) as the preset? */
+/** Same scale and the same criteria (names, weights and bonus flag, in any order) as the preset? */
 export function matchesPreset(key: PresetKey, scale: Scale, criteria: readonly CriterionShape[]): boolean {
   const preset = PRESETS[key]
   return (
     preset.scale === scale &&
     preset.criteria.length === criteria.length &&
-    preset.criteria.every((c) => criteria.some((x) => x.name === c.name && x.weight === c.weight))
+    preset.criteria.every((c) =>
+      criteria.some((x) => x.name === c.name && x.weight === c.weight && (x.bonus ?? false) === ('bonus' in c && c.bonus === true)),
+    )
   )
 }
 

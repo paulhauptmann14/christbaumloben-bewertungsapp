@@ -29,15 +29,15 @@ beforeEach(() => {
 })
 
 it('checks admin access first, applies the preset and refreshes', async () => {
-  expect(await applyPresetAction('8GXBW5', undefined, form('schnaps'))).toEqual({ ok: true })
+  expect(await applyPresetAction('8GXBW5', undefined, form('hb'))).toEqual({ ok: true })
   expect(getAdminRound).toHaveBeenCalledWith('8GXBW5')
-  expect(applyPreset).toHaveBeenCalledWith({}, 't1', 'schnaps')
+  expect(applyPreset).toHaveBeenCalledWith({}, 't1', 'hb')
   expect(revalidatePath).toHaveBeenCalledWith('/runde/8GXBW5', 'layout')
 })
 
 it('does nothing without admin access', async () => {
   vi.mocked(getAdminRound).mockRejectedValue(new Error('redirect'))
-  await expect(applyPresetAction('8GXBW5', undefined, form('schnaps'))).rejects.toThrow('redirect')
+  await expect(applyPresetAction('8GXBW5', undefined, form('hb'))).rejects.toThrow('redirect')
   expect(applyPreset).not.toHaveBeenCalled()
 })
 

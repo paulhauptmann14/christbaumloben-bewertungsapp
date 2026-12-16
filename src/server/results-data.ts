@@ -16,7 +16,7 @@ export async function loadResultsInput(sb: Sb, roundId: string): Promise<Results
 
   return {
     trees: treeRows,
-    criteria: criteriaRows.map(({ id, name, position, weight }) => ({ id, name, position, weight })),
+    criteria: criteriaRows.map(({ id, name, position, weight, bonus }) => ({ id, name, position, weight, bonus })),
     ratings: ratingsRes.data as ResultsInput['ratings'],
   }
 }

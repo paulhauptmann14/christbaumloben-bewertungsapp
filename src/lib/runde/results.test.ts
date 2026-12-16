@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeResults, formatScaled, formatScore, toScale, type ResultsInput } from './results'
+import { BONUS_PER_STAR, completePersonScores, computeResults, formatScaled, formatScore, toScale, type ResultsInput } from './results'
 
 const tree = (id: string, position: number, name = `Baum ${id}`) => ({
   id, position, name,
@@ -100,4 +100,87 @@ describe('formatScore', () => {
 it('formats a star average as the score of the rating system', () => {
   expect(formatScaled(4, 'five')).toBe('4,0')
   expect(formatScaled(null, 'five')).toBe('–')
+})
+
+describe('bonus criteria', () => {
+  const withBonus = [
+    { id: 'c1', name: 'Nadeldichte', position: 1, weight: 1 },
+    { id: 'c2', name: 'Beleuchtung', position: 2, weight: 1 },
+    { id: 'b1', name: 'Krippe', position: 3, weight: 1, bonus: true },
+    { id: 'b2', name: 'Easter Egg', position: 4, weight: 1, bonus: true },
+  ]
+  const two = input({
+    trees: [tree('a', 1)],
+    criteria: withBonus,
+    ratings: [
+      { participantId: 'p1', treeId: 'a', values: { c1: 4, c2: 4, b1: 3, b2: 2 } },
+      { participantId: 'p2', treeId: 'a', values: { c1: 5, c2: 5 } },
+    ],
+  })
+
+  it('adds 0,1 per bonus star to the main mean, per person, then averages', () => {
+    const r = computeResults(two)
+    // p1: 4 + 0.5 = 4.5; p2: 5 + 0 = 5 → 4.75
+    expect(r.trees[0].baseScore).toBeCloseTo(4.5)
+    expect(r.trees[0].bonus).toBeCloseTo(0.25)
+    expect(r.trees[0].score).toBeCloseTo(4.75)
+    expect(r.hasBonus).toBe(true)
+    expect(BONUS_PER_STAR).toBe(0.1)
+  })
+
+  it('a rating without any bonus value is complete (bonus 0)', () => {
+    const scores = completePersonScores(two)
+    expect(scores).toHaveLength(2)
+    expect(scores[1]).toMatchObject({ participantId: 'p2', base: 5, bonus: 0, score: 5 })
+    expect(scores[0].bonus).toBeCloseTo(0.5)
+  })
+
+  it('needs every main criterion, never a bonus one', () => {
+    const r = computeResults(
+      input({
+        trees: [tree('a', 1)],
+        criteria: withBonus,
+        ratings: [{ participantId: 'p1', treeId: 'a', values: { c1: 4, b1: 5, b2: 5 } }],
+      }),
+    )
+    expect(r.trees[0].ratingCount).toBe(0)
+    expect(r.trees[0].score).toBeNull()
+    expect(r.trees[0].bonus).toBeNull()
+  })
+
+  it('averages bonus criteria with missing values as 0', () => {
+    const r = computeResults(two)
+    expect(r.trees[0].criterionAverages).toEqual({ c1: 4.5, c2: 4.5, b1: 1.5, b2: 1 })
+    expect(r.criteria.map((c) => c.bonus)).toEqual([false, false, true, true])
+  })
+
+  it('ranks by the sum and allows totals above 5', () => {
+    const r = computeResults(
+      input({
+        trees: [tree('a', 1), tree('b', 2)],
+        criteria: withBonus,
+        ratings: [
+          { participantId: 'p1', treeId: 'a', values: { c1: 5, c2: 5, b1: 5, b2: 5 } },
+          { participantId: 'p1', treeId: 'b', values: { c1: 5, c2: 5 } },
+        ],
+      }),
+    )
+    expect(r.trees.map((t) => [t.position, t.rank])).toEqual([[1, 1], [2, 2]])
+    expect(r.trees[0].score).toBeCloseTo(6)
+  })
+
+  it('leaves bonus and baseScore null for rounds without bonus criteria', () => {
+    const r = computeResults(
+      input({ trees: [tree('a', 1)], ratings: [{ participantId: 'p1', treeId: 'a', values: { c1: 4, c2: 4 } }] }),
+    )
+    expect(r.hasBonus).toBe(false)
+    expect(r.trees[0].bonus).toBeNull()
+    expect(r.trees[0].baseScore).toBeNull()
+    expect(r.trees[0].score).toBe(4)
+  })
+
+  it('is incomplete when there is no main criterion', () => {
+    const only = [{ id: 'b1', name: 'Krippe', position: 1, weight: 1, bonus: true }]
+    expect(completePersonScores({ criteria: only, ratings: [{ participantId: 'p', treeId: 'a', values: { b1: 3 } }] })).toEqual([])
+  })
 })

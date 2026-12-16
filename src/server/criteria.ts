@@ -15,6 +15,8 @@ export type Criterion = {
   scaleMax: number
   weight: number
   position: number
+  /** Optional "Zusatzpunkte": each star adds a bit on top of the main score; not needed for a complete rating */
+  bonus: boolean
 }
 
 export const toCriterion = (row: CriterionRow): Criterion => ({
@@ -25,6 +27,7 @@ export const toCriterion = (row: CriterionRow): Criterion => ({
   scaleMax: 5,
   weight: row.weight,
   position: row.position,
+  bonus: row.bonus,
 })
 
 export async function listCriteria(sb: Sb, roundId: string): Promise<Criterion[]> {
@@ -34,13 +37,24 @@ export async function listCriteria(sb: Sb, roundId: string): Promise<Criterion[]
   return rows.map(toCriterion)
 }
 
+/** Main criteria only: bonus criteria are optional and don't count for a complete rating. */
 export async function countCriteria(sb: Sb, roundId: string): Promise<number> {
-  return countOf(await sb.from('rating_criteria').select('id', { count: 'exact', head: true }).eq('round_id', roundId))
+  return countOf(
+    await sb
+      .from('rating_criteria')
+      .select('id', { count: 'exact', head: true })
+      .eq('round_id', roundId)
+      .eq('bonus', false),
+  )
 }
 
-/** A preset's criteria as the JSON the SQL functions take (names and weights; positions follow the order). */
+/** A preset's criteria as the JSON the SQL functions take (names, weights, bonus flag; positions follow the order). */
 export const presetCriteriaJson = (preset: PresetKey): Json =>
-  PRESETS[preset].criteria.map(({ name, weight }) => ({ name, weight }))
+  PRESETS[preset].criteria.map((c) => ({
+    name: c.name,
+    weight: c.weight,
+    bonus: 'bonus' in c && c.bonus === true,
+  }))
 
 /** Ratings of all guests of the round – while there are any, the rating system can't be switched. */
 export async function countRoundRatings(sb: Sb, roundId: string): Promise<number> {
@@ -69,8 +83,10 @@ export async function applyPreset(
   return result.ok ? { ok: true } : { ok: false, reason: result.reason }
 }
 
-export async function addCriterion(sb: Sb, roundId: string, name: string): Promise<Criterion> {
-  return toCriterion(unwrapRequired(await sb.rpc('add_criterion', { p_round_id: roundId, p_name: name })))
+export async function addCriterion(sb: Sb, roundId: string, name: string, bonus = false): Promise<Criterion> {
+  return toCriterion(
+    unwrapRequired(await sb.rpc('add_criterion', { p_round_id: roundId, p_name: name, p_bonus: bonus })),
+  )
 }
 
 export async function renameCriterion(sb: Sb, roundId: string, criterionId: string, name: string) {

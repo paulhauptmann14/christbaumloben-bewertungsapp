@@ -9,13 +9,16 @@ const tree = (id: string, ratingCount: number, averages: Record<string, number |
   name: `Baum ${id}`,
   description: null,
   score: 4,
+  baseScore: null,
+  bonus: null,
   rank: 1,
   ratingCount,
   criterionAverages: averages,
 })
 
-const results = (criteria: string[], trees: TreeResult[]): Results => ({
-  criteria: criteria.map((name, i) => ({ id: `c${i + 1}`, name, weight: 1 })),
+const results = (criteria: string[], trees: TreeResult[], bonusNames: string[] = []): Results => ({
+  criteria: criteria.map((name, i) => ({ id: `c${i + 1}`, name, weight: 1, bonus: bonusNames.includes(name) })),
+  hasBonus: bonusNames.length > 0,
   trees,
 })
 
@@ -63,5 +66,46 @@ describe('computeAwards', () => {
   it('follows the criteria order of the round', () => {
     const r = results(['Spitze', 'Schmuck'], [tree('t1', 2, { c1: 3, c2: 5 })])
     expect(computeAwards(r).map((a) => a.criterionId)).toEqual(['c1', 'c2'])
+  })
+})
+
+describe('HB-Club awards', () => {
+  const main = [
+    'Nadeldichte',
+    'Beleuchtung',
+    'Baumschmuck',
+    'Form & Symmetrie',
+    'Größe im Verhältnis zum Raum',
+    'Geruch',
+    'Gestaltung Baumspitze',
+  ]
+  const bonus = ['Zusätzliche Elemente (Krippe etc.)', 'USPs & Easter Eggs']
+
+  it('titles the HB-Club criteria', () => {
+    const names = [...main, ...bonus]
+    const averages = Object.fromEntries(names.map((_, i) => [`c${i + 1}`, 4]))
+    const awards = computeAwards(results(names, [tree('t1', 2, averages)], bonus))
+    expect(awards.map((a) => a.title)).toEqual([
+      'Dichtestes Nadelkleid',
+      'Hellster Glanz',
+      'Schönster Schmuck',
+      'Beste Form',
+      'Perfekt im Raum',
+      'Bester Duft',
+      'Schönste Spitze',
+      'Schönste Extras',
+      'Bestes Easter Egg',
+    ])
+  })
+
+  it('gives no bonus award when the best average is 0', () => {
+    const names = ['Nadeldichte', ...bonus]
+    const r = results(names, [tree('t1', 2, { c1: 4, c2: 0, c3: 0 }), tree('t2', 2, { c1: 3, c2: 0, c3: 0.5 })], bonus)
+    expect(computeAwards(r).map((a) => a.title)).toEqual(['Dichtestes Nadelkleid', 'Bestes Easter Egg'])
+  })
+
+  it('still gives a main award for an average of 0', () => {
+    const r = results(['Nadeldichte'], [tree('t1', 2, { c1: 0 })])
+    expect(computeAwards(r)).toHaveLength(1)
   })
 })

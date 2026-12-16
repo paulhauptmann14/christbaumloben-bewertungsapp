@@ -7,6 +7,7 @@ import {
   joinSchema,
   settingsSchema,
   parseRatingForm,
+  criterionAddSchema,
   treeInputSchema,
   ratingPraiseSchema,
 } from './validation'
@@ -98,7 +99,7 @@ describe('parseRatingForm', () => {
   ]
   it('returns values and trimmed praise', () => {
     expect(parseRatingForm(fd({ c_a: '4', c_b: '5', praise: '  Apfel ' }), criteria)).toEqual({
-      ok: true, values: { a: 4, b: 5 }, praise: 'Apfel',
+      ok: true, values: { a: 4, b: 5 }, praise: 'Apfel', beer: null, schnaps: null,
     })
   })
   it('maps empty praise to null', () => {
@@ -134,6 +135,52 @@ describe('parseRatingForm', () => {
     const r = parseRatingForm(fd({ c_a: '1', c_b: '2', praise: 'x'.repeat(281) }), criteria)
     if (!r.ok) expect(r.message).toBe('Das Lob ist zu lang. Maximal 280 Zeichen.')
     else throw new Error('expected failure')
+  })
+})
+
+describe('parseRatingForm with bonus criteria and drinks', () => {
+  const criteria = [
+    { id: 'a', scaleMin: 1, scaleMax: 5 },
+    { id: 'x', scaleMin: 1, scaleMax: 5, bonus: true },
+  ]
+  it('accepts an empty bonus field and leaves it out of the values', () => {
+    expect(parseRatingForm(fd({ c_a: '4', c_x: '' }), criteria)).toEqual({
+      ok: true, values: { a: 4 }, praise: null, beer: null, schnaps: null,
+    })
+    expect(parseRatingForm(fd({ c_a: '4' }), criteria)).toMatchObject({ ok: true, values: { a: 4 } })
+  })
+  it('keeps a given bonus value', () => {
+    expect(parseRatingForm(fd({ c_a: '4', c_x: '3' }), criteria)).toMatchObject({ ok: true, values: { a: 4, x: 3 } })
+  })
+  it('refuses an invalid bonus value', () => {
+    const r = parseRatingForm(fd({ c_a: '4', c_x: '6' }), criteria)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(Object.keys(r.fieldErrors)).toEqual(['c_x'])
+  })
+  it('still requires main criteria', () => {
+    expect(parseRatingForm(fd({ c_x: '3' }), criteria).ok).toBe(false)
+  })
+  it('parses beer and schnaps (empty → null, 0..99)', () => {
+    expect(parseRatingForm(fd({ c_a: '4', beer: '3', schnaps: '0' }), criteria)).toMatchObject({ beer: 3, schnaps: 0 })
+    expect(parseRatingForm(fd({ c_a: '4', beer: '', schnaps: '99' }), criteria)).toMatchObject({ beer: null, schnaps: 99 })
+  })
+  it('refuses drinks outside 0..99 or not whole numbers', () => {
+    for (const bad of ['100', '-1', '1.5', 'viel']) {
+      const r = parseRatingForm(fd({ c_a: '4', beer: bad }), criteria)
+      expect(r.ok).toBe(false)
+      if (!r.ok) expect(r.fieldErrors.beer).toEqual(['Bitte gib eine Zahl von 0 bis 99 ein.'])
+    }
+    const r = parseRatingForm(fd({ c_a: '4', schnaps: '100' }), criteria)
+    if (!r.ok) expect(r.fieldErrors.schnaps).toEqual(['Bitte gib eine Zahl von 0 bis 99 ein.'])
+    else throw new Error('expected failure')
+  })
+})
+
+describe('criterionAddSchema', () => {
+  it('reads the bonus checkbox', () => {
+    expect(criterionAddSchema.parse({ name: ' Extra ', bonus: 'on' })).toEqual({ name: 'Extra', bonus: true })
+    expect(criterionAddSchema.parse({ name: 'Duft' })).toEqual({ name: 'Duft', bonus: false })
+    expect(criterionAddSchema.safeParse({ name: '' }).success).toBe(false)
   })
 })
 

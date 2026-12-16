@@ -1,23 +1,40 @@
 import { describe, expect, it } from 'vitest'
-import { PRESET_KEYS, PRESETS, detectPreset, matchesPreset, ratingSystemLabel } from './presets'
+import { DEFAULT_PRESET, PRESET_KEYS, PRESETS, detectPreset, matchesPreset, ratingSystemLabel } from './presets'
 
 const names = (key: (typeof PRESET_KEYS)[number]) => PRESETS[key].criteria.map((c) => c.name)
 const asRows = (key: (typeof PRESET_KEYS)[number]) => PRESETS[key].criteria.map((c) => ({ ...c }))
 
-it('offers simple, classic and schnaps, all rated out of five', () => {
-  expect(PRESET_KEYS).toEqual(['simple', 'classic', 'schnaps'])
+it('offers hb, simple and classic, all rated out of five', () => {
+  expect(PRESET_KEYS).toEqual(['hb', 'simple', 'classic'])
   for (const key of PRESET_KEYS) expect(PRESETS[key].scale).toBe('five')
+  expect(PRESETS.hb.label).toBe('HB-Club')
+  expect(PRESETS.hb.hint).toBe('7 Kriterien vom HB-Club-Bogen, dazu freiwillige Zusatzpunkte.')
   expect(PRESETS.simple.label).toBe('Einfach')
   expect(PRESETS.classic.label).toBe('Klassisch')
-  expect(PRESETS.schnaps.label).toBe('Mit Schnaps')
+  expect(DEFAULT_PRESET).toBe('hb')
 })
 
 it('lists the criteria of each preset with equal weights', () => {
   expect(names('simple')).toEqual(['Gesamteindruck'])
   expect(names('classic')).toEqual(['Wuchs & Form', 'Schmuck', 'Beleuchtung', 'Spitze', 'Gesamteindruck'])
-  expect(PRESETS.schnaps.criteria.at(-1)?.name).toBe('Schnaps des Hauses')
-  expect(names('schnaps').slice(0, 5)).toEqual(names('classic'))
   for (const key of PRESET_KEYS) expect(PRESETS[key].criteria.every((c) => c.weight === 1)).toBe(true)
+})
+
+it('HB-Club has 7 main criteria and 2 bonus criteria', () => {
+  const main = PRESETS.hb.criteria.filter((c) => !('bonus' in c && c.bonus))
+  const bonus = PRESETS.hb.criteria.filter((c) => 'bonus' in c && c.bonus)
+  expect(main.map((c) => c.name)).toEqual([
+    'Nadeldichte',
+    'Beleuchtung',
+    'Baumschmuck',
+    'Form & Symmetrie',
+    'Größe im Verhältnis zum Raum',
+    'Geruch',
+    'Gestaltung Baumspitze',
+  ])
+  expect(bonus.map((c) => c.name)).toEqual(['Zusätzliche Elemente (Krippe etc.)', 'USPs & Easter Eggs'])
+  // bonus entries come after the main ones
+  expect(PRESETS.hb.criteria.slice(-2)).toEqual(bonus)
 })
 
 describe('detecting the current rating system', () => {
@@ -25,9 +42,11 @@ describe('detecting the current rating system', () => {
     for (const key of PRESET_KEYS) expect(detectPreset('five', asRows(key))).toBe(key)
   })
 
-  it('tells classic and schnaps apart although one extends the other', () => {
-    expect(detectPreset('five', asRows('classic'))).toBe('classic')
-    expect(detectPreset('five', asRows('schnaps'))).toBe('schnaps')
+  it('tells presets apart by the bonus flag', () => {
+    expect(detectPreset('five', asRows('hb'))).toBe('hb')
+    const noBonus = asRows('hb').map(({ name, weight }) => ({ name, weight }))
+    expect(detectPreset('five', noBonus)).toBeNull()
+    expect(matchesPreset('hb', 'five', asRows('hb').map((c) => ({ ...c, bonus: 'bonus' in c ? c.bonus : false })))).toBe(true)
   })
 
   it('treats renamed, reweighted or added criteria as custom (order does not matter)', () => {
@@ -39,7 +58,7 @@ describe('detecting the current rating system', () => {
   })
 
   it('names the system for display', () => {
-    expect(ratingSystemLabel('five', asRows('schnaps'))).toBe('Mit Schnaps')
+    expect(ratingSystemLabel('five', asRows('hb'))).toBe('HB-Club')
     expect(ratingSystemLabel('five', asRows('simple'))).toBe('Einfach')
     expect(ratingSystemLabel('five', [{ name: 'Eigen', weight: 1 }])).toBe('Eigene Kriterien')
     expect(ratingSystemLabel('five', [])).toBe('Eigene Kriterien')

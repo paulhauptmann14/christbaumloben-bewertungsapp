@@ -49,27 +49,33 @@ export type Database = {
       }
       rating: {
         Row: {
+          beer: number | null
           created_at: string
           id: string
           participant_id: string
           praise: string | null
+          schnaps: number | null
           tree_id: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          beer?: number | null
           created_at?: string
           id?: string
           participant_id: string
           praise?: string | null
+          schnaps?: number | null
           tree_id: string
           updated_at?: string
         }
         Update: {
+          beer?: number | null
           created_at?: string
           id?: string
           participant_id?: string
           praise?: string | null
+          schnaps?: number | null
           tree_id?: string
           updated_at?: string
         }
@@ -92,6 +98,7 @@ export type Database = {
       }
       rating_criteria: {
         Row: {
+          bonus: boolean
           id: string
           name: string
           position: number
@@ -100,6 +107,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bonus?: boolean
           id?: string
           name: string
           position: number
@@ -107,6 +115,7 @@ export type Database = {
           weight?: number
         }
         Update: {
+          bonus?: boolean
           id?: string
           name?: string
           position?: number
@@ -281,8 +290,9 @@ export type Database = {
     }
     Functions: {
       add_criterion: {
-        Args: { p_name: string; p_round_id: string }
+        Args: { p_bonus?: boolean; p_name: string; p_round_id: string }
         Returns: {
+          bonus: boolean
           id: string
           name: string
           position: number
@@ -383,9 +393,11 @@ export type Database = {
       reset_pin_attempts: { Args: { p_round_id: string }; Returns: undefined }
       save_rating: {
         Args: {
+          p_beer?: number
           p_participant_id: string
           p_praise: string
           p_round_id: string
+          p_schnaps?: number
           p_shown_position: number
           p_tree_id: string
           p_values: Json

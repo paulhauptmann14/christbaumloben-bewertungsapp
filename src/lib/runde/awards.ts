@@ -13,6 +13,15 @@ export const AWARD_TITLES: Record<string, string> = {
   Beleuchtung: 'Hellster Glanz',
   Spitze: 'Schönste Spitze',
   'Schnaps des Hauses': 'Bester Schnaps',
+  // HB-Club sheet
+  Nadeldichte: 'Dichtestes Nadelkleid',
+  Baumschmuck: 'Schönster Schmuck',
+  'Form & Symmetrie': 'Beste Form',
+  'Größe im Verhältnis zum Raum': 'Perfekt im Raum',
+  Geruch: 'Bester Duft',
+  'Gestaltung Baumspitze': 'Schönste Spitze',
+  'Zusätzliche Elemente (Krippe etc.)': 'Schönste Extras',
+  'USPs & Easter Eggs': 'Bestes Easter Egg',
 }
 
 export type Award = { criterionId: string; title: string; treeIds: string[]; average: number }
@@ -23,7 +32,8 @@ const TITLES_BY_NAME = new Map(Object.entries(AWARD_TITLES).map(([name, title]) 
 /**
  * One special award per criterion (except "Gesamteindruck"): the tree(s) with the highest average,
  * counting only trees with at least MIN_AWARD_RATINGS ratings. A tie shares the award; a criterion
- * without an eligible tree has none. In the order of the criteria.
+ * without an eligible tree has none. A bonus criterion only gives an award when the best average is above 0
+ * (its averages count missing values as 0). In the order of the criteria.
  */
 export function computeAwards(results: Results): Award[] {
   const eligible = results.trees.filter((t) => t.ratingCount >= MIN_AWARD_RATINGS)
@@ -35,6 +45,7 @@ export function computeAwards(results: Results): Award[] {
     })
     if (scored.length === 0) return []
     const best = Math.max(...scored.map((s) => s.average))
+    if (criterion.bonus && best < EPSILON) return []
     const winners = scored.filter((s) => best - s.average < EPSILON).sort((a, b) => a.position - b.position)
     return [
       {

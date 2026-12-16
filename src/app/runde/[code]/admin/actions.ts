@@ -10,6 +10,7 @@ import type { ActionState } from '@/lib/action-state'
 import { getAdminRound } from '@/lib/data'
 import { normalizeCode } from '@/lib/runde/code'
 import {
+  criterionAddSchema,
   criterionNameSchema,
   directionSchema,
   formValue,
@@ -159,10 +160,10 @@ export async function moveTreeAction(code: string, treeId: string, direction: Di
 export async function addCriterionAction(code: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const round = await getAdminRound(code)
   const raw = { name: formValue(fd, 'name') }
-  const parsed = criterionNameSchema.safeParse(raw)
+  const parsed = criterionAddSchema.safeParse({ ...raw, bonus: formValue(fd, 'bonus') })
   if (!parsed.success) return invalid(parsed.error, raw)
   try {
-    await addCriterion(getSupabase(), round.id, parsed.data.name)
+    await addCriterion(getSupabase(), round.id, parsed.data.name, parsed.data.bonus)
   } catch (error) {
     if (error instanceof StructureLockedError) return { message: error.message, values: raw }
     throw error

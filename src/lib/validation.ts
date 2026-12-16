@@ -119,6 +119,14 @@ export const criterionNameSchema = z.object({
     .max(LIMITS.criterionName, `Maximal ${LIMITS.criterionName} Zeichen.`),
 })
 
+/** Add form: the name plus the checkbox "Als Zusatzpunkte" ('on' = bonus criterion). */
+export const criterionAddSchema = criterionNameSchema.extend({
+  bonus: z
+    .string()
+    .optional()
+    .transform((v) => v === 'on'),
+})
+
 /** Bound arguments of server actions come from the client – always validate. */
 export const idSchema = z.uuid()
 export const directionSchema = z.enum(['up', 'down'])
@@ -127,9 +135,16 @@ export const positionSchema = z.number().int().min(1)
 export type Direction = z.infer<typeof directionSchema>
 export const statusSchema = z.enum(STATUS_KEYS)
 
-type RatingCriterionScale = { id: string; name?: string; scaleMin: number; scaleMax: number }
+type RatingCriterionScale = { id: string; name?: string; scaleMin: number; scaleMax: number; bonus?: boolean }
 type ParsedRating =
-  | { ok: true; values: Record<string, number>; praise: string | null }
+  | {
+      ok: true
+      values: Record<string, number>
+      praise: string | null
+      /** Drinks of the guest so far; null = not given */
+      beer: number | null
+      schnaps: number | null
+    }
   | { ok: false; fieldErrors: Record<string, string[]>; message: string }
 
 /** "Geschmack" / "Geruch und Geschmack" / "Geruch, Farbe und Geschmack" */
@@ -143,7 +158,21 @@ function missingStarsMessage(names: string[]): string {
   return `Bei ${joinNames(names)} fehlen noch Sterne.`
 }
 
-/** Form fields: `c_<criterionId>` per criterion, `praise` optional. */
+const DRINKS_ERROR = `Bitte gib eine Zahl von 0 bis ${LIMITS.drinksMax} ein.`
+
+/** '' → null, a whole number 0..drinksMax → the number, anything else → undefined (invalid) */
+function parseDrinks(raw: string): number | null | undefined {
+  const text = raw.trim()
+  if (text === '') return null
+  if (!/^\d+$/.test(text)) return undefined
+  const n = Number(text)
+  return n <= LIMITS.drinksMax ? n : undefined
+}
+
+/**
+ * Form fields: `c_<criterionId>` per criterion (bonus criteria may stay empty), `praise`, `beer` and
+ * `schnaps` optional.
+ */
 export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]): ParsedRating {
   const values: Record<string, number> = {}
   const fieldErrors: Record<string, string[]> = {}
@@ -151,10 +180,12 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
 
   for (const c of criteria) {
     const raw = formValue(fd, `c_${c.id}`)
+    // An empty bonus field means "no stars" – left out of the values, not an error
+    if (c.bonus && raw === '') continue
     const value = Number(raw)
     if (raw === '' || !Number.isInteger(value) || value < c.scaleMin || value > c.scaleMax) {
       fieldErrors[`c_${c.id}`] = ['Bitte vergib Sterne.']
-      missing.push(c.name ?? '')
+      if (!c.bonus) missing.push(c.name ?? '')
     } else {
       values[c.id] = value
     }
@@ -163,11 +194,18 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
   const praise = formValue(fd, 'praise').trim()
   if (praise.length > LIMITS.ratingPraise) fieldErrors.praise = [`Maximal ${LIMITS.ratingPraise} Zeichen.`]
 
+  const beer = parseDrinks(formValue(fd, 'beer'))
+  const schnaps = parseDrinks(formValue(fd, 'schnaps'))
+  if (beer === undefined) fieldErrors.beer = [DRINKS_ERROR]
+  if (schnaps === undefined) fieldErrors.schnaps = [DRINKS_ERROR]
+
   if (Object.keys(fieldErrors).length > 0) {
     const messages = []
     if (missing.length > 0) messages.push(missingStarsMessage(missing))
     if (fieldErrors.praise) messages.push(`Das Lob ist zu lang. Maximal ${LIMITS.ratingPraise} Zeichen.`)
+    if (fieldErrors.beer || fieldErrors.schnaps) messages.push(DRINKS_ERROR)
+    if (messages.length === 0) messages.push('Bitte prüf deine Eingaben.')
     return { ok: false, fieldErrors, message: messages.join(' ') }
   }
-  return { ok: true, values, praise: praise === '' ? null : praise }
+  return { ok: true, values, praise: praise === '' ? null : praise, beer: beer ?? null, schnaps: schnaps ?? null }
 }

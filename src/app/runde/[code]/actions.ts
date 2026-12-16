@@ -126,6 +126,8 @@ export async function saveRatingAction(
       shownPosition: shown.data,
       values: parsed.values,
       praise: parsed.praise,
+      beer: parsed.beer,
+      schnaps: parsed.schnaps,
     })
   } catch (error) {
     // Error type only: messages from the database can carry names or ids

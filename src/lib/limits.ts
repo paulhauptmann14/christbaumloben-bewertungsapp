@@ -13,6 +13,8 @@ export const LIMITS = {
   treeHeightMax: 600,
   criterionName: 40,
   ratingPraise: 280,
+  /** Beer / schnaps counter per rating: 0..drinksMax */
+  drinksMax: 99,
   pin: 12,
   /** Rejoin link token as bound from the client (UUID + '.' + 22 characters, with headroom) */
   rejoinLink: 100,
