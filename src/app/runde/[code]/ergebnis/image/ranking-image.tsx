@@ -262,8 +262,10 @@ function Card({ card, logo }: { card: RankingCard; logo: string | null }) {
         overflow: 'hidden',
       }}
     >
-      {/* Faint fir, cropped at the top right like <CornerTree> */}
-      <img src={CORNER_TREE_URI} width={420} height={420} alt="" style={{ position: 'absolute', top: -90, right: -110, opacity: 0.08 }} />
+      {/* Faint fir, cropped at the top right like <CornerTree> – left out when the round's logo sits there */}
+      {!logo && (
+        <img src={CORNER_TREE_URI} width={420} height={420} alt="" style={{ position: 'absolute', top: -90, right: -110, opacity: 0.08 }} />
+      )}
 
       {/* Header row above the title: brand on the left, the round's own logo (PNG data URL) on the right.
           The logo is taller than the row but pulled out by negative margins, so it takes no height away
