@@ -80,3 +80,10 @@ it('a failed upload shows an error and keeps the old state', async () => {
   expect(confirmLogoAction).not.toHaveBeenCalled()
   expect(screen.queryByRole('img')).toBeNull()
 })
+
+it('keeps the hidden file input 1 px wide (no full-width box that pushes the page sideways)', () => {
+  render(<RoundLogoInput code="8GXBW5" currentUrl={null} />)
+  const input = screen.getByLabelText('Logo (optional)')
+  expect(input).toHaveClass('sr-only')
+  expect(input).not.toHaveClass('w-full')
+})

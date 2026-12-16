@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { clearLogoAction, confirmLogoAction, createLogoUploadAction } from '@/app/runde/[code]/admin/actions'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { downscale } from '@/lib/photo/downscale'
 
@@ -86,8 +85,9 @@ export function RoundLogoInput({ code, currentUrl }: { code: string; currentUrl:
   return (
     <div>
       <Label htmlFor={id}>Logo (optional)</Label>
-      {/* The buttons are the visible controls; the input stays for assistive tech and tests */}
-      <Input
+      {/* The buttons are the visible controls; the input stays for assistive tech and tests. A plain input:
+          the shared <Input> adds w-full, which beats sr-only's 1 px and makes the page scroll sideways */}
+      <input
         ref={inputRef}
         id={id}
         type="file"
