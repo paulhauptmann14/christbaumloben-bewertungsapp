@@ -7,7 +7,7 @@ export const SCALES: Record<Scale, { base: number; max: number; decimals: number
   five: { base: 0, max: 5, decimals: 1 },
 }
 
-export const PRESET_KEYS = ['hb', 'simple', 'classic'] as const
+export const PRESET_KEYS = ['detailed', 'simple', 'classic'] as const
 export type PresetKey = (typeof PRESET_KEYS)[number]
 
 /** `bonus`: optional "Zusatzpunkte" – each star adds a bit on top of the main score */
@@ -29,7 +29,7 @@ const CLASSIC_CRITERIA = [
   { name: 'Gesamteindruck', weight: 1 },
 ] as const
 
-const HB_CRITERIA = [
+const DETAILED_CRITERIA = [
   { name: 'Nadeldichte', weight: 1 },
   { name: 'Beleuchtung', weight: 1 },
   { name: 'Baumschmuck', weight: 1 },
@@ -42,15 +42,15 @@ const HB_CRITERIA = [
 ] as const
 
 /** Preset used when a round is created */
-export const DEFAULT_PRESET: PresetKey = 'hb'
+export const DEFAULT_PRESET: PresetKey = 'detailed'
 
 /** Starting values only – criteria are copied into each round on creation. */
 export const PRESETS: Record<PresetKey, Preset> = {
-  hb: {
-    label: 'HB-Club',
-    hint: '7 Kriterien vom HB-Club-Bogen, dazu freiwillige Zusatzpunkte.',
+  detailed: {
+    label: 'Ausführlich',
+    hint: 'Sieben Kriterien von Nadeldichte bis Baumspitze, dazu freiwillige Zusatzpunkte.',
     scale: 'five',
-    criteria: HB_CRITERIA,
+    criteria: DETAILED_CRITERIA,
   },
   simple: {
     label: 'Einfach',

@@ -48,7 +48,7 @@ describe('criteria', () => {
 
   it('puts bonus (false when absent) into the preset JSON', () => {
     expect((presetCriteriaJson('classic') as unknown[])[0]).toEqual({ name: 'Wuchs & Form', weight: 1, bonus: false })
-    const hb = presetCriteriaJson('hb') as { name: string; bonus: boolean }[]
+    const hb = presetCriteriaJson('detailed') as { name: string; bonus: boolean }[]
     expect(hb.filter((c) => c.bonus).map((c) => c.name)).toEqual(['Zusätzliche Elemente (Krippe etc.)', 'USPs & Easter Eggs'])
   })
 })

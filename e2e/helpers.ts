@@ -7,7 +7,7 @@ export function roundCode(page: Page): string {
 
 /**
  * Creates a round with PIN 1234; ends on its admin page. Picks the rating system explicitly (default "Klassisch":
- * five plain star rows) – the app's own default is HB-Club, which has bonus rows and drink counters.
+ * five plain star rows) – the app's own default is Ausführlich, which has bonus rows and drink counters.
  */
 export async function createRound(page: Page, name: string, preset = 'Klassisch'): Promise<string> {
   await page.goto('/new')

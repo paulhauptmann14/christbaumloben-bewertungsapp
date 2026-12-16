@@ -69,7 +69,7 @@ describe('computeAwards', () => {
   })
 })
 
-describe('HB-Club awards', () => {
+describe('Ausführlich awards', () => {
   const main = [
     'Nadeldichte',
     'Beleuchtung',
@@ -81,7 +81,7 @@ describe('HB-Club awards', () => {
   ]
   const bonus = ['Zusätzliche Elemente (Krippe etc.)', 'USPs & Easter Eggs']
 
-  it('titles the HB-Club criteria', () => {
+  it('titles the Ausführlich criteria', () => {
     const names = [...main, ...bonus]
     const averages = Object.fromEntries(names.map((_, i) => [`c${i + 1}`, 4]))
     const awards = computeAwards(results(names, [tree('t1', 2, averages)], bonus))

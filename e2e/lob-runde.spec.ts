@@ -8,7 +8,7 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   page,
   newGuest,
 }) => {
-  // Create the round with the default preset (HB-Club): seven criteria plus two bonus ones, so special awards exist
+  // Create the round with the default preset (Ausführlich): seven criteria plus two bonus ones, so special awards exist
   await page.goto('/new')
   await page.getByLabel('Name der Runde').fill('E2E Lob-Runde')
   await page.getByLabel('Deine Organisator-PIN').fill('1234')

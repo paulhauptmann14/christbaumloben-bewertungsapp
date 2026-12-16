@@ -13,7 +13,7 @@ export const AWARD_TITLES: Record<string, string> = {
   Beleuchtung: 'Hellster Glanz',
   Spitze: 'Schönste Spitze',
   'Schnaps des Hauses': 'Bester Schnaps',
-  // HB-Club sheet
+  // detailed preset
   Nadeldichte: 'Dichtestes Nadelkleid',
   Baumschmuck: 'Schönster Schmuck',
   'Form & Symmetrie': 'Beste Form',

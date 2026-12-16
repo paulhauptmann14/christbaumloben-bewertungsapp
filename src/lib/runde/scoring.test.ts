@@ -16,7 +16,7 @@ describe('scoring', () => {
   })
 
   it('shares the points over the main criteria only and describes the bonus', () => {
-    const s = scoring('five', PRESETS.hb.criteria)
+    const s = scoring('five', PRESETS.detailed.criteria)
     expect(s.criteria).toHaveLength(7)
     expect(s.criteria.every((c) => c.share === 1 / 7)).toBe(true)
     expect(s.bonus).toEqual({

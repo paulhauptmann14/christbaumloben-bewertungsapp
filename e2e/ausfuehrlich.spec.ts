@@ -11,11 +11,11 @@ async function rateMain(page: Page) {
   }
 }
 
-test('HB-Club-Bogen: Zusatzpunkte und Getränke, Ergebnis mit Aufschlüsselung und Zurechnungsfähigkeit', async ({ page, newGuest }) => {
-  // HB-Club is the preselected and recommended system
+test('Ausführlich: Zusatzpunkte und Getränke, Ergebnis mit Aufschlüsselung und Zurechnungsfähigkeit', async ({ page, newGuest }) => {
+  // Ausführlich is the preselected and recommended system
   await page.goto('/new')
-  await expect(page.getByRole('radio', { name: /^HB-Club.*Empfohlen/ })).toBeChecked()
-  await page.getByLabel('Name der Runde').fill('E2E HB-Club')
+  await expect(page.getByRole('radio', { name: /^Ausführlich.*Empfohlen/ })).toBeChecked()
+  await page.getByLabel('Name der Runde').fill('E2E Ausführlich')
   await page.getByLabel('Deine Organisator-PIN').fill('1234')
   await page.getByRole('button', { name: 'Lob-Runde erstellen' }).click()
   await page.waitForURL(/\/admin$/)

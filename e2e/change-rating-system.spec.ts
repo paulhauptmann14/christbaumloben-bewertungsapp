@@ -16,9 +16,9 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await expect(page.getByText('Gesamteindruck', { exact: true }).first()).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'Spitze' })).toHaveCount(0)
 
-  // Switch to "HB-Club": preview, confirm, new criteria show up
+  // Switch to "Ausführlich": preview, confirm, new criteria show up
   await page.getByRole('button', { name: 'Ändern', exact: true }).click()
-  await page.getByText('HB-Club', { exact: true }).click()
+  await page.getByText('Ausführlich', { exact: true }).click()
   await expect(page.getByText(/Jedes Kriterium zählt gleich viel/)).toBeVisible()
   await page.getByRole('button', { name: 'System übernehmen' }).click()
   const dialog = page.getByRole('alertdialog')
@@ -35,7 +35,7 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await expect(bonus.getByText('Zusätzliche Elemente (Krippe etc.)')).toBeVisible()
   await expect(bonus.getByText('USPs & Easter Eggs')).toBeVisible()
   await expect(page.getByText(/Ergebnis von 5/)).toBeVisible()
-  await expect(page.getByText('HB-Club', { exact: true })).toBeVisible()
+  await expect(page.getByText('Ausführlich', { exact: true })).toBeVisible()
 
   // Cancel closes the picker without changing anything
   await page.getByRole('button', { name: 'Ändern', exact: true }).click()
@@ -48,6 +48,6 @@ test('Bewertungssystem lässt sich in der Vorbereitung wechseln, danach nicht me
   await startRound(page)
   await page.getByRole('link', { name: 'Bewertung', exact: true }).click()
   await expect(page.getByText('Bewertungssystem:')).toBeVisible()
-  await expect(page.getByText('HB-Club', { exact: true })).toBeVisible()
+  await expect(page.getByText('Ausführlich', { exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Ändern', exact: true })).toHaveCount(0)
 })

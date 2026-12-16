@@ -270,7 +270,7 @@ test('Sicherheits-Header, robots.txt und App-Icons', async ({ request }, testInf
 
 test('Beim Erstellen wird die Rechnung des Bewertungssystems erklärt', async ({ page }) => {
   await page.goto('/new')
-  await page.getByText('HB-Club', { exact: true }).click()
+  await page.getByText('Ausführlich', { exact: true }).click()
   // Folded away on /new – most hosts don't need the maths
   await expect(page.getByText(/Jedes Kriterium zählt gleich viel/)).toBeHidden()
   await page.getByText('So wird gerechnet').click()

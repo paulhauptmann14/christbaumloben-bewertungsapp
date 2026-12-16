@@ -6,7 +6,7 @@ test('PIN ist beim Erstellen sichtbar, danach sagt „Teilen“, was als Nächst
   const pin = page.getByLabel('Deine Organisator-PIN')
   await expect(pin).toHaveAttribute('type', 'text')
   await expect(pin).toHaveAccessibleDescription(/sie lässt sich nicht zurücksetzen/)
-  await expect(page.getByRole('radio', { name: /^HB-Club.*Empfohlen/ })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /^Ausführlich.*Empfohlen/ })).toBeChecked()
 
   await page.getByLabel('Name der Runde').fill('E2E Orientierung')
   await pin.fill('1234')
