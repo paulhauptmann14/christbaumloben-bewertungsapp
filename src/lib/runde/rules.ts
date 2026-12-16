@@ -33,6 +33,13 @@ export const RATING_SYSTEM_LOCKED_HINT =
 export const canJoin = (status: RoundStatus) => status !== 'finished'
 export const canRate = (status: RoundStatus) => status === 'active'
 export const canSeeResults = (status: RoundStatus, isAdmin: boolean) => isAdmin || status !== 'setup'
+/**
+ * Whether guests get the ranking now: always once finished, before that only while the organizer
+ * keeps live results on. The organizer's own results tab ignores this.
+ */
+export const canSeeLiveResults = (round: { status: RoundStatus; liveResults: boolean }) =>
+  round.status === 'finished' || round.liveResults
+export const LIVE_RESULTS_HIDDEN_HINT = 'Das Ergebnis gibt es am Ende.'
 /** Praise only at the end – before that they would influence the other guests. */
 export const canSeePraise = (status: RoundStatus) => status === 'finished'
 

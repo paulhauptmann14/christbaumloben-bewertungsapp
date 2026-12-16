@@ -72,7 +72,7 @@ export function AdminGuide({ code }: { code: string }) {
       <Step title="3. Loben">
         <p>
           Mit „Runde starten“ können alle bewerten. Dafür braucht es mindestens ein Kriterium ohne Zusatzpunkte. Die
-          Rangliste läuft für alle live mit. Sonderpreise, Lob und Getränke erscheinen erst nach dem Ende, die
+          Rangliste läuft für alle live mit – außer du schaltest unter Allgemein „Live-Ergebnisse für Gäste“ aus: Dann sehen Gäste die Rangliste erst, wenn du die Runde beendest, und bis dahin nur den Hinweis „Das Ergebnis gibt es am Ende.“ Du selbst siehst sie unter {tab('/results', 'Ergebnisse')} immer, den Schalter kannst du jederzeit umlegen. Sonderpreise, Lob und Getränke erscheinen erst nach dem Ende, die
           Tisch-Ansicht zeigt bis dahin nur, wie weit alle sind.
         </p>
         <p>

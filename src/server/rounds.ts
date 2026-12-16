@@ -19,6 +19,8 @@ export type Round = {
   /** Storage path of the optional round logo (`<roundId>/logo/<uuid>.png`) */
   logoPath: string | null
   status: RoundStatus
+  /** Guests see the ranking while the round runs (off: only after it ends); the organizer always does */
+  liveResults: boolean
   /** Stars are fixed 1–5 since the Christbaumloben; the column is gone, the value stays for the callers */
   scale: Scale
   adminPinHash: string
@@ -35,6 +37,7 @@ export const toRound = (row: RoundRow): Round => ({
   description: row.description,
   logoPath: row.logo_path,
   status: row.status,
+  liveResults: row.live_results,
   scale: 'five',
   adminPinHash: row.admin_pin_hash,
   pinFailedAttempts: row.pin_failed_attempts,
@@ -163,6 +166,10 @@ export async function updateRoundDetails(
   details: { name: string; description: string | null },
 ): Promise<void> {
   check(await sb.from('round').update({ name: details.name, description: details.description }).eq('id', roundId))
+}
+
+export async function setLiveResults(sb: Sb, roundId: string, enabled: boolean): Promise<void> {
+  check(await sb.from('round').update({ live_results: enabled }).eq('id', roundId))
 }
 
 export async function setRoundStatus(

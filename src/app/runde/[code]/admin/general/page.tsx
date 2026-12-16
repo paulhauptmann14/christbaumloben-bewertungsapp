@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { DeleteRound } from '@/components/admin/delete-round'
+import { LiveResultsSwitch } from '@/components/admin/live-results-switch'
 import { RoundLogoInput } from '@/components/admin/round-logo-input'
 import { SettingsForm } from '@/components/admin/settings-form'
 import { HostStatusControl } from '@/components/admin/host-status-control'
@@ -24,6 +25,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ code: 
         name={round.name}
         description={round.description}
       />
+      <LiveResultsSwitch code={round.code} enabled={round.liveResults} />
       <RoundLogoInput code={round.code} currentUrl={logoUrl} />
       <div className="grid gap-3">
         <p className={marginNote}>

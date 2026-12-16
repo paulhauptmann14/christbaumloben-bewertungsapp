@@ -16,6 +16,7 @@ import {
   formValue,
   idSchema,
   invalid,
+  liveResultsSchema,
   settingsSchema,
   statusSchema,
   type Direction,
@@ -26,7 +27,7 @@ import { canAddTree, TREE_ROUND_FINISHED_HINT } from '@/lib/runde/rules'
 import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriterion } from '@/server/criteria'
 import { RoundFinishedError, StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
-import { deleteRound, updateRoundDetails, setRoundStatus } from '@/server/rounds'
+import { deleteRound, updateRoundDetails, setLiveResults, setRoundStatus } from '@/server/rounds'
 import { clearLogo, confirmLogo, createLogoUpload } from '@/server/logo'
 import { clearPhoto, confirmPhoto, createPhotoUpload, removePhotosQuietly } from '@/server/photos'
 import { addTree, deleteTree, moveTree, updateTree } from '@/server/trees'
@@ -49,6 +50,16 @@ export async function updateSettingsAction(code: string, _prev: ActionState, fd:
   const parsed = settingsSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
   await updateRoundDetails(getSupabase(), round.id, parsed.data)
+  refresh(round.code)
+  return { ok: true, message: 'Gespeichert.' }
+}
+
+/** Allowed in every status; guests pick it up with their next refresh. */
+export async function setLiveResultsAction(code: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  const parsed = liveResultsSchema.safeParse(fd.get('enabled'))
+  if (!parsed.success) return INVALID
+  await setLiveResults(getSupabase(), round.id, parsed.data === 'true')
   refresh(round.code)
   return { ok: true, message: 'Gespeichert.' }
 }

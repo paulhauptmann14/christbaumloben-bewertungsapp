@@ -4,6 +4,7 @@ import {
   canEditStructure,
   canJoin,
   canRate,
+  canSeeLiveResults,
   canSeePraise,
   canSeeResults,
   canTransition,
@@ -77,5 +78,22 @@ describe('canEditStructure', () => {
     expect(canEditStructure('setup')).toBe(true)
     expect(canEditStructure('active')).toBe(false)
     expect(canEditStructure('finished')).toBe(false)
+  })
+})
+
+describe('canSeeLiveResults', () => {
+  it('shows the ranking while running when live results are on', () => {
+    expect(canSeeLiveResults({ status: 'active', liveResults: true })).toBe(true)
+    expect(canSeeLiveResults({ status: 'setup', liveResults: true })).toBe(true)
+  })
+
+  it('hides it from guests until the end when live results are off', () => {
+    expect(canSeeLiveResults({ status: 'setup', liveResults: false })).toBe(false)
+    expect(canSeeLiveResults({ status: 'active', liveResults: false })).toBe(false)
+  })
+
+  it('shows it once finished, whatever the switch says', () => {
+    expect(canSeeLiveResults({ status: 'finished', liveResults: false })).toBe(true)
+    expect(canSeeLiveResults({ status: 'finished', liveResults: true })).toBe(true)
   })
 })

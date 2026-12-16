@@ -133,6 +133,8 @@ export const directionSchema = z.enum(['up', 'down'])
 /** A tree number as shown to the guest ("Baum #n") */
 export const positionSchema = z.number().int().min(1)
 export type Direction = z.infer<typeof directionSchema>
+/** Form value of the live-results switch */
+export const liveResultsSchema = z.enum(['true', 'false'])
 export const statusSchema = z.enum(STATUS_KEYS)
 
 type RatingCriterionScale = { id: string; name?: string; scaleMin: number; scaleMax: number; bonus?: boolean }

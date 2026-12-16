@@ -15,6 +15,7 @@ import { backLink, marginNote } from '@/components/styles'
 import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
+import { canSeeLiveResults, LIVE_RESULTS_HIDDEN_HINT } from '@/lib/runde/rules'
 import { rankingImageCount } from '@/lib/runde/ranking-card'
 import { getSupabase } from '@/db/supabase'
 import { roundLogoUrl } from '@/server/logo'
@@ -75,7 +76,14 @@ export default async function ResultsPage({ params, searchParams }: Props) {
           <ResultImageLinks code={round.code} imageCount={imageCount} className="mt-4 lg:mt-2" />
         </>
       )}
-      <ResultsSection round={round} isAdmin={admin} reviewFor={participant?.id ?? null} />
+      {/* Live results off: nothing is loaded, so nothing can leak – the page keeps polling and flips at the end */}
+      {canSeeLiveResults(round) ? (
+        <ResultsSection round={round} isAdmin={admin} reviewFor={participant?.id ?? null} />
+      ) : (
+        <p role="status" className={cn(marginNote, 'mt-10')}>
+          {LIVE_RESULTS_HIDDEN_HINT}
+        </p>
+      )}
     </PageShell>
   )
 }
