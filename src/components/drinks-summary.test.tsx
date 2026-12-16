@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { DrinksSummary } from './drinks-summary'
 
-const base = { total: { beer: 0, schnaps: 0 }, mine: null }
+const base = { total: null, mine: null }
 
 it('shows the distinct names below the averages', () => {
   render(
@@ -38,4 +38,13 @@ it('leaves out a kind without names and shows a tree that has names only', () =>
 it('has no names line without names', () => {
   render(<DrinksSummary summary={{ ...base, trees: [{ position: 1, name: 'A', beer: 1, schnaps: null, beerNames: [], schnapsNames: [] }] }} />)
   expect(screen.getByRole('region')).not.toHaveTextContent('Bier:')
+})
+
+it('leaves out the total line when nobody counted drinks', () => {
+  render(
+    <DrinksSummary
+      summary={{ ...base, trees: [{ position: 1, name: 'Omas Baum', beer: null, schnaps: null, beerNames: ['Helles'], schnapsNames: [] }] }}
+    />,
+  )
+  expect(screen.queryByText(/Zusammen/)).not.toBeInTheDocument()
 })

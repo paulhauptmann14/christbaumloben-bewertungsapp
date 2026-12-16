@@ -68,7 +68,8 @@ describe('computeDrinks', () => {
   it('keeps a tree with names but no counts, and shows up when there are only names', () => {
     const d = computeDrinks(input([rating('p1', 'b', null, null, 'Helles', null)]), 'p1')!
     expect(d.trees).toEqual([{ position: 2, name: 'Familie Meier', beer: null, schnaps: null, beerNames: ['Helles'], schnapsNames: [] }])
-    expect(d.total).toEqual({ beer: 0, schnaps: 0 })
+    // Nobody counted anything: no "Zusammen: 0 Bier · 0 Schnaps"
+    expect(d.total).toBeNull()
     expect(d.mine).toBeNull()
   })
 

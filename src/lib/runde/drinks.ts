@@ -14,7 +14,8 @@ export type DrinkSummary = {
     schnapsNames: string[]
   }[]
   /** Sum over all guests of each guest's highest count (the counts are cumulative) */
-  total: { beer: number; schnaps: number }
+  /** Null when nobody counted drinks (only names were given) */
+  total: { beer: number; schnaps: number } | null
   /** The viewer's own highest counts; null for no viewer or a viewer without any drink value */
   mine: { beer: number; schnaps: number } | null
 }
@@ -72,10 +73,13 @@ export function computeDrinks(input: ResultsInput, viewerId: string | null): Dri
   const peak = (id: string, kind: 'beer' | 'schnaps') =>
     maxOrNull(given(ratings.filter((r) => r.participantId === id).map((r) => r[kind])))
   const guests = [...new Set(ratings.map((r) => r.participantId))]
-  const total = {
-    beer: guests.reduce((sum, id) => sum + (peak(id, 'beer') ?? 0), 0),
-    schnaps: guests.reduce((sum, id) => sum + (peak(id, 'schnaps') ?? 0), 0),
-  }
+  const counted = ratings.some((r) => r.beer != null || r.schnaps != null)
+  const total = counted
+    ? {
+        beer: guests.reduce((sum, id) => sum + (peak(id, 'beer') ?? 0), 0),
+        schnaps: guests.reduce((sum, id) => sum + (peak(id, 'schnaps') ?? 0), 0),
+      }
+    : null
 
   let mine: DrinkSummary['mine'] = null
   if (viewerId !== null) {

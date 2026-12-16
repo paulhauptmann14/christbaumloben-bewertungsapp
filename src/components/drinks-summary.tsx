@@ -32,7 +32,7 @@ export function DrinksSummary({ summary }: { summary: DrinkSummary }) {
         Zurechnungsfähigkeit
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">Wie viel und was getrunken wurde – ohne Namen.</p>
-      <p className="mt-3 font-medium">Zusammen: {line(total.beer, total.schnaps, count)}</p>
+      {total && <p className="mt-3 font-medium">Zusammen: {line(total.beer, total.schnaps, count)}</p>}
       {mine && <p className="mt-1 text-muted-foreground">Du: {line(mine.beer, mine.schnaps, count)}</p>}
       {trees.length > 0 && (
         <ul className="mt-3 grid grid-cols-1 border-t border-border">
