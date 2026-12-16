@@ -27,6 +27,7 @@ import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriter
 import { RoundFinishedError, StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
 import { deleteRound, updateRoundDetails, setRoundStatus } from '@/server/rounds'
+import { clearLogo, confirmLogo, createLogoUpload } from '@/server/logo'
 import { clearPhoto, confirmPhoto, createPhotoUpload, removePhotosQuietly } from '@/server/photos'
 import { addTree, deleteTree, moveTree, updateTree } from '@/server/trees'
 
@@ -146,6 +147,38 @@ export async function removePhotoAction(code: string, treeId: string): Promise<A
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(treeId).success) return INVALID
   await clearPhoto(getSupabase(), round.id, treeId)
+  refresh(round.code)
+  return { ok: true }
+}
+
+const LOGO_FAILED = 'Das Logo konnte nicht hochgeladen werden. Versuch es noch einmal.'
+
+/** Step 1 of a logo upload: a signed URL the browser PUTs the downscaled PNG to. Allowed in every status. */
+export async function createLogoUploadAction(code: string): Promise<PhotoUpload> {
+  const round = await getAdminRound(code)
+  try {
+    return { ok: true, ...(await createLogoUpload(getSupabase(), round.id)) }
+  } catch {
+    return { ok: false, message: LOGO_FAILED }
+  }
+}
+
+/** Step 3: the upload is done, the object becomes the round's logo (the service checks the path). */
+export async function confirmLogoAction(code: string, path: string): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  if (typeof path !== 'string') return INVALID
+  try {
+    await confirmLogo(getSupabase(), round.id, path)
+  } catch {
+    return { message: LOGO_FAILED }
+  }
+  refresh(round.code)
+  return { ok: true }
+}
+
+export async function clearLogoAction(code: string): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  await clearLogo(getSupabase(), round.id)
   refresh(round.code)
   return { ok: true }
 }

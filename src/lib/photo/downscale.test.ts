@@ -94,4 +94,12 @@ describe('downscale', () => {
     mockBrowser({ source: { width: 1000, height: 1000 }, toBlobNull: true })
     await expect(downscale(file())).rejects.toBeInstanceOf(PhotoReadError)
   })
+
+  it('encodes in the requested type and size (logo: PNG, 512 px)', async () => {
+    const { canvases, toBlob } = mockBrowser({ source: { width: 2000, height: 1000 } })
+    const blob = await downscale(file(), 512, 0.8, 'image/png')
+    expect(canvases[0]).toMatchObject({ width: 512, height: 256 })
+    expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png', 0.8)
+    expect(blob.type).toBe('image/png')
+  })
 })

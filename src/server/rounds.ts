@@ -16,6 +16,8 @@ export type Round = {
   code: string
   name: string
   description: string | null
+  /** Storage path of the optional round logo (`<roundId>/logo/<uuid>.png`) */
+  logoPath: string | null
   status: RoundStatus
   /** Stars are fixed 1–5 since the Christbaumloben; the column is gone, the value stays for the callers */
   scale: Scale
@@ -31,6 +33,7 @@ export const toRound = (row: RoundRow): Round => ({
   code: row.code,
   name: row.name,
   description: row.description,
+  logoPath: row.logo_path,
   status: row.status,
   scale: 'five',
   adminPinHash: row.admin_pin_hash,

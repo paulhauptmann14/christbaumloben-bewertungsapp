@@ -176,6 +176,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          logo_path: string | null
           name: string
           pin_failed_attempts: number
           pin_lock_count: number
@@ -189,6 +190,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          logo_path?: string | null
           name: string
           pin_failed_attempts?: number
           pin_lock_count?: number
@@ -201,6 +203,7 @@ export type Database = {
           created_at?: string
           description?: string | null
           id?: string
+          logo_path?: string | null
           name?: string
           pin_failed_attempts?: number
           pin_lock_count?: number
@@ -351,6 +354,7 @@ export type Database = {
           created_at: string
           description: string | null
           id: string
+          logo_path: string | null
           name: string
           pin_failed_attempts: number
           pin_lock_count: number

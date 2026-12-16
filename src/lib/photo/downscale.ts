@@ -20,12 +20,17 @@ export function fitWithin(width: number, height: number, maxEdge: number): { wid
 }
 
 /**
- * Browser only: decodes the photo, scales it so the long edge is at most `maxEdge` px and re-encodes it as JPEG.
+ * Browser only: decodes the photo, scales it so the long edge is at most `maxEdge` px and re-encodes it as JPEG (or PNG for logos, which keeps transparency).
  * Drawing onto a canvas drops all metadata (GPS position, camera, time); the camera's rotation is applied by the
  * decoder (`createImageBitmap` honours EXIF orientation). Throws `PhotoReadError` when the file can't be decoded
  * or encoded, or the result still exceeds the 5 MB bucket limit.
  */
-export async function downscale(file: File, maxEdge = 1600, quality = 0.8): Promise<Blob> {
+export async function downscale(
+  file: File,
+  maxEdge = 1600,
+  quality = 0.8,
+  type: 'image/jpeg' | 'image/png' = 'image/jpeg',
+): Promise<Blob> {
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
@@ -40,7 +45,7 @@ export async function downscale(file: File, maxEdge = 1600, quality = 0.8): Prom
     const context = canvas.getContext('2d')
     if (!context) throw new PhotoReadError()
     context.drawImage(bitmap, 0, 0, width, height)
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
     if (!blob || blob.size > MAX_PHOTO_BYTES) throw new PhotoReadError()
     return blob
   } finally {
