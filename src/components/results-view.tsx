@@ -309,7 +309,7 @@ export function ResultsView({
                 scope="row"
                 className="sticky left-0 border-t border-border bg-background py-2 pr-6 text-left font-semibold"
               >
-                Note (von {SCALES[scale].max})
+                {results.hasBonus ? 'Note (inkl. Zusatz)' : `Note (von ${SCALES[scale].max})`}
               </th>
               {byPosition.map((w) => (
                 <td

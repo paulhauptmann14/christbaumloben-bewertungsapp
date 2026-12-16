@@ -142,12 +142,14 @@ it('marks bonus criteria in the table', () => {
   const row = screen.getByRole('rowheader', { name: /Krippe/ })
   expect(row).toHaveTextContent('Zusatz')
   expect(screen.getByRole('rowheader', { name: 'Geschmack' })).not.toHaveTextContent('Zusatz')
+  expect(screen.getByRole('rowheader', { name: 'Note (inkl. Zusatz)' })).toBeInTheDocument()
 })
 
 it('looks as before in rounds without bonus criteria', () => {
   view([tree(1, 4.5, 1), tree(2, 4, 2)])
   expect(screen.queryByText(/Zusatz/)).not.toBeInTheDocument()
   expect(screen.getAllByText('von 5').length).toBeGreaterThan(0)
+  expect(screen.getByRole('rowheader', { name: 'Note (von 5)' })).toBeInTheDocument()
 })
 
 const drinks = {
