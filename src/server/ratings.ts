@@ -64,21 +64,25 @@ export async function getRating(sb: Sb, participantId: string, treeId: string) {
   return { praise: row.praise, values, beer: row.beer, schnaps: row.schnaps }
 }
 
-/** The drink counts of the guest's most recently saved rating that has any, to prefill the next tree. */
+/** The guest's drinks so far (highest count of each kind over their ratings), to prefill the next tree. */
 export async function getLastDrinks(
   sb: Sb,
   participantId: string,
 ): Promise<{ beer: number | null; schnaps: number | null } | null> {
+  // Counts are cumulative, so the highest one is the latest state – even after re-saving an earlier tree
   const rows = unwrapRequired(
     await sb
       .from('rating')
       .select('beer, schnaps')
       .eq('participant_id', participantId)
-      .or('beer.not.is.null,schnaps.not.is.null')
-      .order('updated_at', { ascending: false })
-      .limit(1),
+      .or('beer.not.is.null,schnaps.not.is.null'),
   )
-  return rows[0] ? { beer: rows[0].beer, schnaps: rows[0].schnaps } : null
+  if (rows.length === 0) return null
+  const highest = (xs: (number | null)[]) => {
+    const given = xs.filter((x): x is number => x !== null)
+    return given.length > 0 ? Math.max(...given) : null
+  }
+  return { beer: highest(rows.map((r) => r.beer)), schnaps: highest(rows.map((r) => r.schnaps)) }
 }
 
 /** Values of deleted criteria go away via cascade – the count is enough to check completeness. */

@@ -15,7 +15,7 @@ const PUBLIC_FUNCTIONS = `
 describe('privileges', () => {
   it('functions are not executable by anon', async () => {
     const fns = await rows<{ sig: string }>(db, PUBLIC_FUNCTIONS)
-    expect(fns.length).toBe(17)
+    expect(fns.length).toBe(18)
     for (const { sig } of fns) {
       for (const role of ['anon', 'authenticated']) {
         const [r] = await rows<{ ok: boolean }>(db, `select has_function_privilege('${role}', '${sig}', 'execute') as ok`)

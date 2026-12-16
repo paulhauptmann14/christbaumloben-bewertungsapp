@@ -77,13 +77,16 @@ describe('ratings', () => {
     expect(await getRating(sb, ids.participant, ids.tree)).toEqual({ praise: 'Schön', values: { a: 4 }, beer: 3, schnaps: null })
   })
 
-  it('getLastDrinks returns the latest rating that has drinks, or null', async () => {
-    const hit = query({ data: [{ beer: 3, schnaps: 1 }], error: null })
+  it('getLastDrinks takes the highest count of each drink over the guest\'s ratings', async () => {
+    // Re-saving an earlier tree must not lower the carried-over count; a missing kind doesn't hide an earlier one
+    const hit = query({ data: [{ beer: 2, schnaps: null }, { beer: 5, schnaps: 3 }, { beer: null, schnaps: 1 }], error: null })
     const sbHit = { from: () => ({ select: () => hit.q }) } as unknown as Sb
-    expect(await getLastDrinks(sbHit, ids.participant)).toEqual({ beer: 3, schnaps: 1 })
+    expect(await getLastDrinks(sbHit, ids.participant)).toEqual({ beer: 5, schnaps: 3 })
     expect(hit.calls).toContainEqual(['eq', ['participant_id', ids.participant]])
-    expect(hit.calls).toContainEqual(['order', ['updated_at', { ascending: false }]])
-    expect(hit.calls).toContainEqual(['limit', [1]])
+
+    const onlyBeer = query({ data: [{ beer: 2, schnaps: null }], error: null })
+    const sbBeer = { from: () => ({ select: () => onlyBeer.q }) } as unknown as Sb
+    expect(await getLastDrinks(sbBeer, ids.participant)).toEqual({ beer: 2, schnaps: null })
 
     const none = query({ data: [], error: null })
     const sbNone = { from: () => ({ select: () => none.q }) } as unknown as Sb
