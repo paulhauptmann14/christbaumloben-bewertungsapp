@@ -1,0 +1,119 @@
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+import { marginNote, textLinkFocus } from '@/components/styles'
+import { MIN_AWARD_RATINGS } from '@/lib/runde/awards'
+import { RETENTION_DAYS } from '@/lib/runde/retention'
+import { cn } from '@/lib/utils'
+
+/** Link inside running text – inline, so no 48 px box (WCAG exempts links within a sentence) */
+const inlineLink = cn(
+  'font-medium underline decoration-border decoration-2 underline-offset-4 hover:decoration-fir',
+  textLinkFocus,
+)
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-border pt-6">
+      <h2 className="font-display text-2xl font-medium">{title}</h2>
+      <div className="mt-3 grid gap-3 text-[15px] leading-relaxed">{children}</div>
+    </section>
+  )
+}
+
+/** How a Lob-Runde works for the organizer, in the order of the evening. Static text with links to the tabs. */
+export function AdminGuide({ code }: { code: string }) {
+  const base = `/runde/${code}/admin`
+  const tab = (path: string, label: string) => (
+    <Link href={base + path} className={inlineLink}>
+      {label}
+    </Link>
+  )
+
+  return (
+    <div className="grid max-w-2xl gap-8">
+      <p className="text-muted-foreground">
+        So läuft ein Abend mit der App – vom Eintragen der Bäume bis zum Siegerbild. Alles hier kannst du jederzeit
+        wieder nachlesen.
+      </p>
+
+      <Step title="1. Vorbereiten">
+        <p>
+          Unter {tab('/general', 'Allgemein')} stehen Name und Beschreibung der Runde. Dort lädst du auch ein Logo hoch
+          (freiwillig) – am schönsten als PNG mit durchsichtigem Hintergrund. Es erscheint über dem Rundennamen, in der
+          Tisch-Ansicht und auf dem Bild zum Teilen.
+        </p>
+        <p>
+          Unter {tab('/criteria', 'Bewertung')} wählst du das Bewertungssystem: „Ausführlich“ mit sieben Kriterien und
+          Zusatzpunkten, „Klassisch“ oder „Einfach“. Du kannst Kriterien auch umbenennen, verschieben, löschen oder
+          eigene anlegen. Zusatzpunkte sind für Gäste freiwillig, jeder Stern bringt +0,1 auf die Note. Kriterien
+          hinzufügen und löschen geht nur in der Vorbereitung, das System wechseln nur, solange noch niemand bewertet
+          hat.
+        </p>
+        <p>
+          Unter {tab('/trees', 'Bäume')} trägst du die Bäume ein: Baumbesitzer, auf Wunsch Baumart, Höhe, Foto und
+          eine kurze Beschreibung. Du musst nicht alle vorher kennen – weitere Bäume kannst du während der Runde
+          hinzufügen.
+        </p>
+      </Step>
+
+      <Step title="2. Gäste einladen">
+        <p>
+          Unter {tab('', 'Teilen')} findest du QR-Code, Code und Link. Gäste scannen oder tippen den Code und geben nur
+          einen Namen ein – ohne Konto, ohne App. Beitreten geht schon in der Vorbereitung, bewerten erst nach dem
+          Start.
+        </p>
+        <p>
+          Die Tisch-Ansicht (ebenfalls unter Teilen) ist für ein iPad oder einen Fernseher: Sie zeigt den Fortschritt
+          und am Ende das Ergebnis, ohne dass jemand beitreten muss.
+        </p>
+        <p>Du willst selbst mitloben? Tipp oben auf „Zur Runde“ und tritt wie ein Gast bei.</p>
+      </Step>
+
+      <Step title="3. Loben">
+        <p>
+          Mit „Runde starten“ können alle bewerten. Dafür braucht es mindestens ein Kriterium ohne Zusatzpunkte. Die
+          Rangliste läuft für alle live mit. Sonderpreise, Lob und Getränke erscheinen erst nach dem Ende, die
+          Tisch-Ansicht zeigt bis dahin nur, wie weit alle sind.
+        </p>
+        <p>
+          Neuer Baum unterwegs: In der Baumliste der Runde auf „Baum hinzufügen“ tippen. Er kommt hinten dran und taucht
+          bei allen nach wenigen Sekunden auf. Die Reihenfolge änderst du unter Bäume – Bewertungen bleiben dabei beim
+          richtigen Baum.
+        </p>
+        <p>
+          Unter {tab('/participants', 'Teilnehmer')} siehst du, wer wie weit ist. Hat jemand das Handy gewechselt,
+          schick ihm seinen Rückkehr-Link. „Link sperren“ macht einen alten Link ungültig, „Entfernen“ löscht den Gast
+          samt seinen Bewertungen.
+        </p>
+        <p>
+          Musst du etwas an Kriterien oder Bäumen ändern, holst du die Runde mit „Zurück in Vorbereitung“ kurz zurück.
+          Solange können Gäste nicht bewerten.
+        </p>
+      </Step>
+
+      <Step title="4. Auflösen">
+        <p>
+          „Runde beenden“ zeigt allen das Ergebnis: Podest, Sonderpreise je Kriterium (nur Bäume mit mindestens{' '}
+          {MIN_AWARD_RATINGS} Bewertungen), das Lob ohne Namen und die Zurechnungsfähigkeit mit Bier und Schnaps.
+          Danach lassen sich keine Bäume mehr hinzufügen. Hast du zu früh beendet, kannst du die Runde wieder öffnen.
+        </p>
+        <p>
+          Auf der Ergebnisseite gibt es das Siegerbild zum Herunterladen und Teilen – ab elf Bäumen verteilt auf mehrere
+          Bilder.
+        </p>
+      </Step>
+
+      <Step title="Gut zu wissen">
+        <p>
+          Merk dir Code und PIN. Auf diesem Gerät bleibst du 7 Tage angemeldet. Von einem anderen Gerät kommst du über
+          „Runde verwalten“ auf der Startseite oder „Für Organisator“ in der Runde wieder hinein. Nach zu vielen falschen
+          PINs ist die Anmeldung kurz gesperrt.
+        </p>
+        <p className={marginNote}>
+          Die Runde wird {RETENTION_DAYS} Tage nach dem Erstellen automatisch gelöscht – mit Bäumen, Fotos, Logo, Gästen
+          und Bewertungen. Früher löschen kannst du sie unter Allgemein.
+        </p>
+      </Step>
+    </div>
+  )
+}

@@ -10,6 +10,7 @@ const TABS = [
   { path: '/criteria', label: 'Bewertung' },
   { path: '/participants', label: 'Teilnehmer' },
   { path: '/results', label: 'Ergebnisse' },
+  { path: '/guide', label: 'Anleitung' },
 ]
 
 export function AdminNav({ code }: { code: string }) {
