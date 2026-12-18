@@ -98,3 +98,11 @@ it('not clearable: tapping the selected star keeps it, Backspace does nothing, n
   await userEvent.keyboard('{Backspace}')
   expect(formValue()).toBe('4')
 })
+
+it('lays every row out the same on phones: name on top, stars below (side by side only from sm)', () => {
+  render(<StarRating name="c1" label="Größe im Verhältnis zum Raum" value={null} clearable onChange={() => {}} />)
+  const row = screen.getByRole('radiogroup', { name: 'Größe im Verhältnis zum Raum' }).parentElement!
+  // No flex-wrap: whether the stars wrapped used to depend on the label's length
+  expect(row).not.toHaveClass('flex-wrap')
+  expect(row).toHaveClass('grid-cols-1', 'sm:grid-cols-[minmax(0,1fr)_auto]')
+})

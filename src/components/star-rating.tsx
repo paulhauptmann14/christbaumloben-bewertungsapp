@@ -61,8 +61,9 @@ export function StarRating({ name, label, value, onChange, clearable, min = 1, m
   }
 
   return (
-    // One row of the round sheet: criterion left, stars right, fine rule below
-    <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-border py-1">
+    // One row of the round sheet, fine rule below. Phones: criterion on top, the five stars spread over the full
+    // width below – the same for every row, however long the name. From sm: criterion left, stars right.
+    <div className="grid grid-cols-1 gap-x-3 border-b border-border py-1 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <span className="grid">
         <span id={labelId} className={cn('text-[15px]', invalid && 'text-destructive')}>
           {label}
@@ -82,7 +83,7 @@ export function StarRating({ name, label, value, onChange, clearable, min = 1, m
         aria-describedby={hint ? stageId : undefined}
         aria-invalid={invalid || undefined}
         onKeyDown={onKeyDown}
-        className="-mr-2 flex"
+        className="-mx-2.5 flex justify-between sm:mx-0 sm:-mr-2 sm:justify-start"
       >
         {steps.map((n) => {
           const filled = value !== null && n <= value
