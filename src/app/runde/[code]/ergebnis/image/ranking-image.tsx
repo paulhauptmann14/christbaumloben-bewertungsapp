@@ -293,11 +293,13 @@ function Card({ card, logo }: { card: RankingCard; logo: string | null }) {
           // Clear of the corner tree
           maxWidth: 800,
           lineClamp: 2,
+          // Never squeezed: on a full first image (stacked podium + awards) the gaps give way, not the title
+          flexShrink: 0,
         }}
       >
         {card.title}
       </div>
-      <div style={{ display: 'flex', fontSize: 26, color: COLORS.mutedForeground, marginTop: 14 }}>
+      <div style={{ display: 'flex', flexShrink: 0, fontSize: 26, color: COLORS.mutedForeground, marginTop: 14 }}>
         {follow ? card.rangeLabel : card.date}
       </div>
 
