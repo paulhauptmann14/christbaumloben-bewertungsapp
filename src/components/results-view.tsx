@@ -1,5 +1,5 @@
 import { DrinksSummary } from '@/components/drinks-summary'
-import { TreePhoto } from '@/components/tree-photo'
+import { PhotoStrip, type StripPhoto } from '@/components/photo-strip'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ScoringExplainer } from '@/components/scoring-explainer'
@@ -168,8 +168,8 @@ export function ResultsView({
   scale: Scale
   praise?: Record<string, string[]>
   review?: Review | null
-  /** Signed photo URLs by tree ID; shown on the podium */
-  photos?: Record<string, string>
+  /** Photos by tree ID, oldest (title photo) first; shown on the podium */
+  photos?: Record<string, readonly StripPhoto[]>
   /** Drink statistics; only shown once the round is finished */
   drinks?: DrinkSummary | null
 }) {
@@ -213,7 +213,7 @@ export function ResultsView({
                 <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" breakdown={bonusBreakdown(results, winner)} />
               </div>
             </div>
-            <TreePhoto url={photos?.[winner.treeId]} alt={winner.name} variant="wide" className="max-h-72 sm:max-w-md" />
+            <PhotoStrip photos={photos?.[winner.treeId] ?? []} treeName={winner.name} className="sm:max-w-md" />
           </li>
           {runnersUp.length > 0 && (
             <li className="grid grid-cols-2 gap-6 sm:max-w-md md:max-w-none">
@@ -226,7 +226,7 @@ export function ResultsView({
                   <div className="mt-2">
                     <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} breakdown={bonusBreakdown(results, tree)} />
                   </div>
-                  <TreePhoto url={photos?.[tree.treeId]} alt={tree.name} variant="wide" className="mt-3" />
+                  <PhotoStrip photos={photos?.[tree.treeId] ?? []} treeName={tree.name} className="mt-3" />
                 </div>
               ))}
             </li>

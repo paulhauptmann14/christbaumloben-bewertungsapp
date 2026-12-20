@@ -81,7 +81,8 @@ export function TreeSwipe({
 
   function onPointerDown(e: React.PointerEvent) {
     if (e.pointerType === 'mouse' || !e.isPrimary) return
-    if ((e.target as Element).closest('textarea, input, select')) return
+    // Fields, and horizontal scroll areas of their own (a tree's photos) keep their gestures
+    if ((e.target as Element).closest('textarea, input, select, [data-swipe-ignore]')) return
     if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return
     // Grab from wherever the content currently is – a running spring stops right there
     cancelAnimationFrame(frame.current)

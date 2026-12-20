@@ -11,9 +11,10 @@ import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import type { TreeLike } from '@/lib/runde/display'
 import { SPECIES_LABELS, TREE_SPECIES } from '@/lib/runde/species'
+import type { TreeGallery } from '@/lib/photo/gallery'
 
-/** `photoUrl`: signed URL of the tree's photo (null/absent: none) */
-export type TreeRowData = { id: string; photoUrl?: string | null } & TreeLike
+/** `photoUrl`: signed URL of the tree's title photo (null/absent: none); `gallery`: all its photos */
+export type TreeRowData = { id: string; photoUrl?: string | null; gallery?: TreeGallery } & TreeLike
 
 /** Text input with label and error; every id derives from `${formId}-${name}`. */
 function TextField({
@@ -83,7 +84,8 @@ export function TreeForm({
   const errors = state?.fieldErrors ?? {}
   const values = state?.values
 
-  // The photo is handled after the tree itself is saved (a new tree has no ID before that)
+  // A new tree's first photo is uploaded after the tree itself is saved (it has no ID before that).
+  // An existing tree's photos are managed in its gallery, not in this form.
   const [photo, setPhoto] = useState<PhotoChoice>(KEEP_PHOTO)
   const [reading, setReading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -101,7 +103,7 @@ export function TreeForm({
         setUploading(false)
         setPhoto(KEEP_PHOTO)
         if (message) {
-          setPhotoError(`${initial ? 'Änderungen' : 'Baum'} gespeichert. ${message}`)
+          setPhotoError(`Baum gespeichert. ${message}`)
           return
         }
       }
@@ -163,14 +165,15 @@ export function TreeForm({
         errors={errors.description}
         maxLength={LIMITS.treeDescription}
       />
-      <TreePhotoInput
-        id={`${id}-photo`}
-        currentUrl={initial?.photoUrl}
-        choice={photo}
-        onChange={setPhoto}
-        onReadingChange={setReading}
-        error={photoError}
-      />
+      {!initial && (
+        <TreePhotoInput
+          id={`${id}-photo`}
+          choice={photo}
+          onChange={setPhoto}
+          onReadingChange={setReading}
+          error={photoError}
+        />
+      )}
       <div className="flex gap-2">
         <Button type="submit" size="lg" className="h-12" disabled={pending || reading || uploading}>
           {submitLabel}

@@ -1,15 +1,24 @@
 'use client'
 
 import { useState } from 'react'
-import { addTreeAction, deleteTreeAction, moveTreeAction, updateTreeAction } from '@/app/runde/[code]/admin/actions'
+import {
+  addTreeAction,
+  confirmPhotoAction,
+  createPhotoUploadAction,
+  deletePhotoAction,
+  deleteTreeAction,
+  moveTreeAction,
+  updateTreeAction,
+} from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
 import { TreeForm, type TreeRowData } from '@/components/admin/tree-form'
 import { TreePhoto } from '@/components/tree-photo'
+import { TreePhotoGallery } from '@/components/tree-photo-gallery'
 import { TreeRing } from '@/components/tree-ring'
 import { InfoPopover } from '@/components/info-popover'
 import { marginNote } from '@/components/styles'
 import { treeFacts } from '@/lib/runde/display'
-import { TREE_LOCK_HINT, TREE_REORDER_INFO, TREE_ROUND_FINISHED_HINT } from '@/lib/runde/rules'
+import { photoCountLabel, TREE_LOCK_HINT, TREE_REORDER_INFO, TREE_ROUND_FINISHED_HINT } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 
 function TreeRow({
@@ -18,12 +27,14 @@ function TreeRow({
   isFirst,
   isLast,
   locked,
+  canAddPhotos,
 }: {
   code: string
   tree: TreeRowData
   isFirst: boolean
   isLast: boolean
   locked: boolean
+  canAddPhotos: boolean
 }) {
   const [editing, setEditing] = useState(false)
 
@@ -38,6 +49,8 @@ function TreeRow({
           <p className="truncate font-medium">{tree.name}</p>
           {treeFacts(tree) && <p className="truncate text-sm text-muted-foreground">{treeFacts(tree)}</p>}
           {tree.description && <p className="truncate text-sm text-muted-foreground">{tree.description}</p>}
+          {/* Guests add photos, too: the organizer sees how many there are without opening the tree */}
+          {!!tree.gallery?.count && <p className="truncate text-sm text-muted-foreground">{photoCountLabel(tree.gallery.count)}</p>}
         </div>
         <RowActions
           label={`Baum #${tree.position}`}
@@ -60,7 +73,19 @@ function TreeRow({
         />
       </div>
       {editing && (
-        <div className="mt-3 pb-2">
+        <div className="mt-3 grid grid-cols-1 gap-6 pb-2">
+          <TreePhotoGallery
+            label="Fotos"
+            treeName={tree.name}
+            gallery={tree.gallery ?? { count: 0, photos: [] }}
+            canAdd={canAddPhotos}
+            upload={{
+              create: () => createPhotoUploadAction(code, tree.id),
+              confirm: (path) => confirmPhotoAction(code, tree.id, path),
+            }}
+            remove={(photoId) => deletePhotoAction(code, photoId)}
+            className="max-w-md"
+          />
           <TreeForm
             code={code}
             action={updateTreeAction.bind(null, code, tree.id)}
@@ -79,12 +104,15 @@ export function TreeManager({
   trees,
   locked,
   canAdd = true,
+  canAddPhotos = canAdd,
 }: {
   code: string
   trees: TreeRowData[]
   locked: boolean
   /** false once the round is finished: no new trees, the form gives way to a hint */
   canAdd?: boolean
+  /** false once the round is finished: photos can still be deleted, but not added */
+  canAddPhotos?: boolean
 }) {
   return (
     <div className="grid grid-cols-1 gap-8">
@@ -108,6 +136,7 @@ export function TreeManager({
               isFirst={i === 0}
               isLast={i === trees.length - 1}
               locked={locked}
+              canAddPhotos={canAddPhotos}
             />
           ))}
         </ol>

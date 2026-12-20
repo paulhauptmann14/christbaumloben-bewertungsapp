@@ -8,7 +8,7 @@ import { computeAwards } from '@/lib/runde/awards'
 import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
 import { roundLogoUrl } from '@/server/logo'
-import { signedPhotoUrlsByTree } from '@/server/photos'
+import { titlePhotoUrls } from '@/server/tree-photos'
 import { loadResultsWithInput } from '@/server/results-data'
 
 export const metadata: Metadata = { title: 'Tisch-Ansicht' }
@@ -19,13 +19,14 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   const round = await requireRound(code, '/tisch')
 
   const joinUrl = await getJoinUrl(round.code)
-  const [qrSvg, guests, { input, results }, logoUrl] = await Promise.all([
+  // Title photos only (each tree's oldest) – the table view shows no galleries
+  const [qrSvg, guests, { results }, logoUrl, photos] = await Promise.all([
     joinQrSvg(joinUrl),
     countParticipants(getSupabase(), round.id),
     loadResultsWithInput(getSupabase(), round.id),
     roundLogoUrl(getSupabase(), round),
+    titlePhotoUrls(getSupabase(), round.id),
   ])
-  const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
 
   // Special awards only at the end, like the podium
   const nameOf = new Map(results.trees.map((w) => [w.treeId, w.name]))

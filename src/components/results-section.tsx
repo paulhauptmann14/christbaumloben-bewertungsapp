@@ -3,9 +3,9 @@ import { getSupabase } from '@/db/supabase'
 import { computeDrinks } from '@/lib/runde/drinks'
 import { computeReview } from '@/lib/runde/review'
 import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
-import { signedPhotoUrlsByTree } from '@/server/photos'
 import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
 import type { Round } from '@/server/rounds'
+import { photoGalleries } from '@/server/tree-photos'
 
 /**
  * `reviewFor`: undefined = no review (admin area), null = group part only (not a guest),
@@ -23,13 +23,15 @@ export async function ResultsSection({
   if (!canSeeResults(round.status, isAdmin)) {
     return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald die Runde läuft.</p>
   }
-  const [{ input, results }, praise] = await Promise.all([
+  const [{ input, results }, praise, galleries] = await Promise.all([
     loadResultsWithInput(getSupabase(), round.id),
     // Praise aren't loaded at all before the end
     canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
+    // Shown only, nothing to delete here
+    photoGalleries(getSupabase(), round.id, { isAdmin: false, participantId: null }),
   ])
   const review = round.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
   const drinks = round.status === 'finished' ? computeDrinks(input, reviewFor ?? null) : null
-  const photos = await signedPhotoUrlsByTree(getSupabase(), input.trees)
+  const photos = Object.fromEntries(Object.entries(galleries).map(([treeId, gallery]) => [treeId, gallery.photos]))
   return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} photos={photos} drinks={drinks} />
 }

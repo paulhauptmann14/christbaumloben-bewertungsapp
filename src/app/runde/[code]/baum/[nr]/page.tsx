@@ -1,26 +1,28 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { saveRatingAction } from '../../actions'
+import { confirmGuestPhotoAction, createGuestPhotoUploadAction, deleteGuestPhotoAction, saveRatingAction } from '../../actions'
 import { AdminLink } from '@/components/admin-link'
-import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { RatingForm } from '@/components/rating-form'
 import { backLink, marginNote } from '@/components/styles'
 import { RoundSplit } from '@/components/round-split'
 import { GuardedLink, UnsavedGuardProvider } from '@/components/unsaved-guard'
 import { TreeList, TreeRingStrip } from '@/components/tree-list'
+import { TreePhotoGallery } from '@/components/tree-photo-gallery'
 import { TreeSwipe } from '@/components/tree-swipe'
 import { getSupabase } from '@/db/supabase'
+import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { parsePosition } from '@/lib/search-params'
 import { treeTitle } from '@/lib/runde/display'
 import { countDone } from '@/lib/runde/progress'
-import { canRate } from '@/lib/runde/rules'
+import { canAddPhoto, canRate } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 import { listCriteria } from '@/server/criteria'
 import { getTreeListItems } from '@/server/participant-view'
 import { getLastDrinks, getRating } from '@/server/ratings'
+import { photoGalleries } from '@/server/tree-photos'
 import { getTreeByPosition } from '@/server/trees'
 
 // The number in the tab title
@@ -39,10 +41,11 @@ export default async function TreePage({ params, searchParams }: Props) {
   const round = await requireRound(code, `/baum/${position}`)
 
   // Tree and criteria only need the round: load them alongside the session check, not after it
-  const [participant, tree, criteria] = await Promise.all([
+  const [participant, tree, criteria, admin] = await Promise.all([
     getCurrentParticipant(round),
     getTreeByPosition(getSupabase(), round.id, position),
     listCriteria(getSupabase(), round.id),
+    isAdmin(round),
   ])
   if (!participant) redirect(`/runde/${round.code}`)
   // ?ended=1 lets the results page explain why the guest landed there
@@ -50,10 +53,13 @@ export default async function TreePage({ params, searchParams }: Props) {
   if (!canRate(round.status)) redirect(`/runde/${round.code}`)
   if (!tree) notFound()
 
-  const [items, existing] = await Promise.all([
+  const [items, existing, galleries] = await Promise.all([
     getTreeListItems(getSupabase(), round, participant.id),
     getRating(getSupabase(), participant.id, tree.id),
+    // Only this tree's photos; the organizer may delete all of them, a guest their own
+    photoGalleries(getSupabase(), round.id, { isAdmin: admin, participantId: participant.id }, tree.id),
   ])
+  const gallery = galleries[tree.id] ?? { count: 0, photos: [] }
   // Drinks are cumulative: a new rating starts at the guest's last count, a saved one keeps its own
   const drinks = existing ?? (await getLastDrinks(getSupabase(), participant.id))
   const { title, facts, description } = treeTitle(tree)
@@ -112,11 +118,16 @@ export default async function TreePage({ params, searchParams }: Props) {
             </div>
           </header>
 
-          <TreePhoto
-            url={items.find((item) => item.position === position)?.photoUrl}
-            alt={title}
-            variant="wide"
-            className="mt-6 max-h-80 lg:max-w-xl"
+          <TreePhotoGallery
+            treeName={title}
+            gallery={gallery}
+            canAdd={canAddPhoto(round.status)}
+            upload={{
+              create: createGuestPhotoUploadAction.bind(null, round.code, tree.id),
+              confirm: confirmGuestPhotoAction.bind(null, round.code, tree.id),
+            }}
+            remove={deleteGuestPhotoAction.bind(null, round.code)}
+            className="mt-6 lg:max-w-md"
           />
 
           <RatingForm

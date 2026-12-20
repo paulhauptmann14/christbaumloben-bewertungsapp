@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event'
 const addTreeAction = vi.fn()
 const createPhotoUploadAction = vi.fn()
 const confirmPhotoAction = vi.fn()
-const removePhotoAction = vi.fn()
+const deletePhotoAction = vi.fn()
 const downscale = vi.fn()
 vi.mock('@/app/runde/[code]/admin/actions', () => ({
   addTreeAction: { bind: () => (...args: unknown[]) => addTreeAction(...args) },
@@ -15,7 +15,7 @@ vi.mock('@/app/runde/[code]/admin/actions', () => ({
   updateTreeAction: vi.fn(),
   createPhotoUploadAction: (...args: unknown[]) => createPhotoUploadAction(...args),
   confirmPhotoAction: (...args: unknown[]) => confirmPhotoAction(...args),
-  removePhotoAction: (...args: unknown[]) => removePhotoAction(...args),
+  deletePhotoAction: (...args: unknown[]) => deletePhotoAction(...args),
 }))
 vi.mock('@/lib/photo/downscale', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/photo/downscale')>()),
@@ -172,16 +172,58 @@ describe('photo', () => {
     vi.unstubAllGlobals()
   })
 
-  it('shows the current photo in the list and offers to remove it when editing', async () => {
-    removePhotoAction.mockResolvedValue({ ok: true })
-    const tree = { id: 'id-1', position: 1, name: 'Nordmann', description: null, species: null, heightCm: null, photoUrl: 'https://x.supabase.co/sign/a.jpg?token=t' }
+  const photos = (canDelete = true) => ({
+    count: 2,
+    photos: [
+      { id: 'p1', url: 'https://x.supabase.co/sign/a.jpg?token=t', canDelete },
+      { id: 'p2', url: 'https://x.supabase.co/sign/b.jpg?token=t', canDelete },
+    ],
+  })
+  const withPhotos = { id: 'id-1', position: 1, name: 'Nordmann', description: null, species: null, heightCm: null, photoUrl: 'https://x.supabase.co/sign/a.jpg?token=t', gallery: photos() }
+
+  it('shows the title photo and the number of photos in the list, the gallery when editing', async () => {
     const user = userEvent.setup()
-    const { container } = render(<TreeManager code="ABC123" trees={[tree]} locked={false} />)
-    expect(container.querySelector('li img')).toHaveAttribute('src', tree.photoUrl)
+    const { container } = render(<TreeManager code="ABC123" trees={[withPhotos]} locked={false} />)
+    expect(container.querySelector('li img')).toHaveAttribute('src', withPhotos.photoUrl)
+    expect(screen.getByText('2 von 3 Fotos')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
-    await user.click(screen.getByRole('button', { name: 'Foto entfernen' }))
-    expect(screen.getByText('Das Foto wird beim Speichern entfernt.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Foto behalten' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Fotos von Nordmann' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Foto hinzufügen' })).toBeInTheDocument()
+    // The edit form itself has no photo field any more
+    const form = screen.getByRole('button', { name: 'Speichern' }).closest('form')!
+    expect(within(form).queryByLabelText('Foto')).toBeNull()
+  })
+
+  it('lets the organizer delete any photo by its id', async () => {
+    deletePhotoAction.mockResolvedValue({ ok: true })
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[withPhotos]} locked />)
+    await user.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
+    await user.click(screen.getByRole('button', { name: 'Foto 2 löschen' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Löschen' }))
+    await waitFor(() => expect(deletePhotoAction).toHaveBeenCalledWith('ABC123', 'p2'))
+  })
+
+  it('adds further photos to an existing tree right away', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 200 })))
+    downscale.mockResolvedValue(jpeg)
+    createPhotoUploadAction.mockResolvedValue({ ok: true, path: 'r/t/f.jpg', token: 'tok', signedUrl: 'https://x.supabase.co/upload?token=tok' })
+    confirmPhotoAction.mockResolvedValue({ ok: true })
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[withPhotos]} locked={false} />)
+    await user.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
+    await user.upload(screen.getByLabelText('Foto auswählen'), pick())
+    await waitFor(() => expect(confirmPhotoAction).toHaveBeenCalledWith('ABC123', 'id-1', 'r/t/f.jpg'))
+    expect(createPhotoUploadAction).toHaveBeenCalledWith('ABC123', 'id-1')
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps deleting possible after the end, but not adding', async () => {
+    const user = userEvent.setup()
+    render(<TreeManager code="ABC123" trees={[withPhotos]} locked canAdd={false} />)
+    await user.click(screen.getByRole('button', { name: 'Baum #1 bearbeiten' }))
+    expect(screen.queryByRole('button', { name: 'Foto hinzufügen' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Foto 1 löschen' })).toBeInTheDocument()
   })
 })
 

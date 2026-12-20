@@ -20,7 +20,7 @@ vi.mock('@/app/runde/[code]/admin/actions', () => ({
   addTreeAction: vi.fn(),
   createPhotoUploadAction: vi.fn(),
   confirmPhotoAction: vi.fn(),
-  removePhotoAction: vi.fn(),
+  deletePhotoAction: vi.fn(),
 }))
 
 const round = (status = 'active') => ({ id: 't1', code: '8GXBW5', name: 'Runde', status })
