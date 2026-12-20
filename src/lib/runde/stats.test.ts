@@ -90,42 +90,6 @@ describe('computeStats – juror titles', () => {
   })
 })
 
-describe('computeStats – fastest guest', () => {
-  it('is the guest whose last missing tree was rated first', () => {
-    const s = stats([
-      r('anna', 'a', 3, 1),
-      r('anna', 'b', 3, 5),
-      r('anna', 'c', 3, 30),
-      // Ben finished at 20:20, then changed an early rating – the change doesn't count
-      r('ben', 'a', 3, 2, { updatedAt: '2026-12-20T21:00:00.000Z' }),
-      r('ben', 'b', 3, 10),
-      r('ben', 'c', 3, 20),
-      // Cleo was quickest, but never rated tree c
-      r('cleo', 'a', 3, 3),
-      r('cleo', 'b', 3, 4),
-    ])
-    expect(title(s, 'fastest')).toEqual({
-      key: 'fastest',
-      title: 'Am schnellsten fertig',
-      names: ['Ben'],
-      value: Date.parse('2026-12-20T20:20:00.000Z'),
-    })
-  })
-
-  it('needs complete ratings and timestamps, and is absent when nobody finished', () => {
-    const s = stats([r('anna', 'a', 3, 1), r('anna', 'b', 3, 2), r('anna', 'c', 3, 3, { values: { c1: 3 } })])
-    expect(title(s, 'fastest')).toBeUndefined()
-    const noTimes = stats(trees.map((t) => ({ participantId: 'anna', treeId: t.id, values: { c1: 3, c2: 3 } })))
-    expect(title(noTimes, 'fastest')).toBeUndefined()
-  })
-
-  it('shares the title at the same moment', () => {
-    const one = [{ id: 'a', position: 1, name: 'A', description: null }]
-    const s = stats([r('ben', 'a', 3, 7), r('anna', 'a', 2, 7)], one)
-    expect(title(s, 'fastest')?.names).toEqual(['Anna', 'Ben'])
-  })
-})
-
 describe('computeStats – thirstiest guest', () => {
   it('adds each guest’s highest beer and schnaps count (the counts are cumulative)', () => {
     const s = stats([
@@ -178,29 +142,6 @@ describe('computeStats – tree titles', () => {
     expect(title(even, 'discussed')).toBeUndefined()
   })
 
-  it('names the beeriest tree by the beer drunk there (counts are cumulative, so the guest\'s previous count is subtracted)', () => {
-    const s = stats([
-      // Anna: 3 at Huber, then 1 more at Meier; Ben: 2 at Huber, then 1 more at Meier
-      r('anna', 'a', 3, 0, { beer: 3 }),
-      r('ben', 'a', 3, 1, { beer: 2 }),
-      r('anna', 'b', 3, 10, { beer: 4 }),
-      r('ben', 'b', 3, 11, { beer: 3 }),
-      r('anna', 'c', 3, 20, { schnaps: 9 }),
-    ])
-    // Huber: (3 + 2) / 2 = 2,5 – Meier would win with the raw cumulative counts (3,5), but only 1 was drunk there
-    expect(title(s, 'beeriest')).toEqual({
-      key: 'beeriest',
-      title: 'Bierigster Baum',
-      trees: [{ position: 1, name: 'Familie Huber' }],
-      value: 2.5,
-    })
-    expect(title(stats([r('anna', 'a', 3, 0, { schnaps: 2 })]), 'beeriest')).toBeUndefined()
-  })
-
-  it('never counts a lower count than before as negative beer', () => {
-    const s = stats([r('anna', 'a', 3, 0, { beer: 4 }), r('anna', 'b', 3, 10, { beer: 2 })])
-    expect(title(s, 'beeriest')).toMatchObject({ trees: [{ position: 1, name: 'Familie Huber' }], value: 4 })
-  })
 })
 
 describe('computeStats – charts', () => {
@@ -275,4 +216,17 @@ describe('computeStats – charts', () => {
     expect(s.drinksTimeline).toBeNull()
     expect(s.ratingCount).toBe(0)
   })
+})
+
+it('has no title for the fastest guest or the beeriest tree (the owner dropped them)', () => {
+  const s = stats([
+    r('anna', 'a', 2, 0, { beer: 3 }),
+    r('anna', 'b', 3, 5, { beer: 4 }),
+    r('ben', 'a', 5, 1, { beer: 1 }),
+    r('ben', 'b', 4, 6, { beer: 2 }),
+  ])
+  const keys = [...s.guestTitles, ...s.treeTitles].map((t) => t.key)
+  expect(keys).not.toContain('fastest')
+  expect(keys).not.toContain('beeriest')
+  expect(keys).toEqual(expect.arrayContaining(['strictest', 'generous', 'thirstiest']))
 })

@@ -44,9 +44,8 @@ export default function DatenschutzPage() {
       </p>
       <p>
         <strong>Statistiken mit Namen:</strong> Nach dem Ende einer Runde zeigt die Ergebnisseite Statistiken. Dabei
-        können Gastnamen mit Titeln wie „Strengster Juror“, „Großzügigster Juror“, „Am schnellsten fertig“ oder
-        „Durstigster Gast“ erscheinen – berechnet aus den Sternen, den Zeitpunkten der Bewertungen und den
-        Getränkezahlen. Sehen kann das jeder, der den Code oder Link der Runde hat. Einzelne Noten anderer Gäste zeigt
+        können Gastnamen mit Titeln wie „Strengster Juror“, „Großzügigster Juror“ oder „Durstigster Gast“
+        erscheinen – berechnet aus den Sternen und den Getränkezahlen. Sehen kann das jeder, der den Code oder Link der Runde hat. Einzelne Noten anderer Gäste zeigt
         die App weiterhin nicht. Darauf weist die App schon beim Beitreten hin.
       </p>
 

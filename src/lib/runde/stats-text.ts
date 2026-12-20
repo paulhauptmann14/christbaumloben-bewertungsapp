@@ -30,14 +30,10 @@ export function titleDetail(title: GuestTitle | TreeTitle): string {
     case 'strictest':
     case 'generous':
       return `Ø ${formatScore(title.value)} Sterne`
-    case 'fastest':
-      return `fertig um ${formatTime(title.value)} Uhr`
     case 'thirstiest':
       return title.value === 1 ? '1 Getränk' : `${count(title.value)} Getränke`
     case 'discussed':
     case 'unanimous':
       return `Noten ${formatScore(title.value)} auseinander`
-    case 'beeriest':
-      return `Ø ${formatScore(title.value)} Bier pro Gast hier getrunken`
   }
 }

@@ -32,10 +32,8 @@ it('has no drinks summary without a timeline', () => {
 
 it('writes the detail line of each title', () => {
   expect(titleDetail({ key: 'strictest', title: '', names: [], value: 2.46 })).toBe('Ø 2,5 Sterne')
-  expect(titleDetail({ key: 'fastest', title: '', names: [], value: Date.parse('2026-12-20T20:20:00Z') })).toBe('fertig um 21:20 Uhr')
   expect(titleDetail({ key: 'thirstiest', title: '', names: [], value: 1 })).toBe('1 Getränk')
   expect(titleDetail({ key: 'thirstiest', title: '', names: [], value: 7 })).toBe('7 Getränke')
   expect(titleDetail({ key: 'discussed', title: '', trees: [], value: 4 })).toBe('Noten 4,0 auseinander')
   expect(titleDetail({ key: 'unanimous', title: '', trees: [], value: 0 })).toBe('Noten 0,0 auseinander')
-  expect(titleDetail({ key: 'beeriest', title: '', trees: [], value: 2.5 })).toBe('Ø 2,5 Bier pro Gast hier getrunken')
 })

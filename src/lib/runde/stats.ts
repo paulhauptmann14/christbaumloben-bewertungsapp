@@ -6,16 +6,15 @@ export const MIN_JUROR_RATINGS = 2
 export const MIN_SPREAD_RATINGS = 2
 const EPSILON = 1e-9
 
-export type GuestTitleKey = 'strictest' | 'generous' | 'fastest' | 'thirstiest'
-export type TreeTitleKey = 'discussed' | 'unanimous' | 'beeriest'
+export type GuestTitleKey = 'strictest' | 'generous' | 'thirstiest'
+export type TreeTitleKey = 'discussed' | 'unanimous'
 
 /**
  * A title with guest names (the owner allows names here – only for these titles, never per-guest values).
- * `value`: strictest/generous = the guest's mean (1–5, bonus left out), fastest = finishing time in ms,
- * thirstiest = drinks in total.
+ * `value`: strictest/generous = the guest's mean (1–5, bonus left out), thirstiest = drinks in total.
  */
 export type GuestTitle = { key: GuestTitleKey; title: string; names: string[]; value: number }
-/** A title for trees, without any guest. `value`: spread of the scores, or the average beer count. */
+/** A title for trees, without any guest. `value`: spread of the scores. */
 export type TreeTitle = { key: TreeTitleKey; title: string; trees: { position: number; name: string }[]; value: number }
 
 export type Stats = {
@@ -36,13 +35,11 @@ export type Stats = {
 export const GUEST_TITLES: Record<GuestTitleKey, string> = {
   strictest: 'Strengster Juror',
   generous: 'Großzügigster Juror',
-  fastest: 'Am schnellsten fertig',
   thirstiest: 'Durstigster Gast',
 }
 export const TREE_TITLES: Record<TreeTitleKey, string> = {
   discussed: 'Am meisten diskutiert',
   unanimous: 'Einigster Baum',
-  beeriest: 'Bierigster Baum',
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
@@ -84,21 +81,6 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
     ? [...guestTitle('strictest', extremes(jurors, 'min')), ...guestTitle('generous', extremes(jurors, 'max'))]
     : []
 
-  // Fastest: complete ratings for every tree; finished when the last of them was first saved
-  const treeIds = new Set(input.trees.map((t) => t.id))
-  const createdOf = new Map(
-    input.ratings.map((r) => [`${r.participantId}:${r.treeId}`, time(r.createdAt)] as const),
-  )
-  const finishers =
-    treeIds.size === 0
-      ? []
-      : guestIds.flatMap((id) => {
-          const done = complete.filter((c) => c.participantId === id && treeIds.has(c.treeId))
-          if (new Set(done.map((c) => c.treeId)).size < treeIds.size) return []
-          const finished = Math.max(...done.map((c) => createdOf.get(`${id}:${c.treeId}`) ?? NaN))
-          return Number.isFinite(finished) ? [{ id, value: finished }] : []
-        })
-
   // Thirstiest: each guest's highest beer + highest schnaps count (they are cumulative)
   const peak = (id: string, kind: 'beer' | 'schnaps') =>
     Math.max(0, ...input.ratings.filter((r) => r.participantId === id && typeof r[kind] === 'number').map((r) => r[kind]!))
@@ -130,25 +112,6 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
     ? [...treeTitle('discussed', extremes(spreads, 'max')), ...treeTitle('unanimous', extremes(spreads, 'min'))]
     : []
 
-  // Beeriest: average beer drunk AT the tree. The counts are cumulative ("so far"), so each rating's count minus
-  // the guest's highest count from their earlier ratings – otherwise the last trees of the evening always win.
-  const drunkHere = new Map<(typeof input.ratings)[number], number>()
-  for (const id of new Set(input.ratings.map((r) => r.participantId))) {
-    const own = input.ratings
-      .filter((r) => r.participantId === id && typeof r.beer === 'number')
-      .sort((a, b) => time(a.createdAt) - time(b.createdAt))
-    let before = 0
-    for (const r of own) {
-      drunkHere.set(r, Math.max(0, r.beer! - before))
-      before = Math.max(before, r.beer!)
-    }
-  }
-  const beers = input.trees.flatMap((t) => {
-    const counts = input.ratings.filter((r) => r.treeId === t.id && drunkHere.has(r)).map((r) => drunkHere.get(r)!)
-    return counts.length > 0 ? [{ id: t.id, value: mean(counts) }] : []
-  })
-  const beeriest = extremes(beers, 'max').filter((b) => b.value > 0)
-
   // Charts
   const starDistribution = [1, 2, 3, 4, 5].map((stars) => ({
     stars,
@@ -166,8 +129,8 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
   })
 
   return {
-    guestTitles: [...juror, ...guestTitle('fastest', extremes(finishers, 'min')), ...guestTitle('thirstiest', thirstiest)],
-    treeTitles: [...spread, ...treeTitle('beeriest', beeriest)],
+    guestTitles: [...juror, ...guestTitle('thirstiest', thirstiest)],
+    treeTitles: spread,
     ratingCount: complete.length,
     starDistribution,
     criterionAverages,
