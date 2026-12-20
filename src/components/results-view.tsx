@@ -3,6 +3,7 @@ import { PhotoStrip, type StripPhoto } from '@/components/photo-strip'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ResultsStats } from '@/components/results-stats'
+import { ShareTreeCard } from '@/components/share-tree-card'
 import { ScoringExplainer } from '@/components/scoring-explainer'
 import { computeAwards } from '@/lib/runde/awards'
 import type { DrinkSummary } from '@/lib/runde/drinks'
@@ -165,6 +166,7 @@ export function ResultsView({
   photos,
   drinks,
   stats,
+  treeCardCode,
 }: {
   results: Results
   status: RoundStatus
@@ -177,6 +179,8 @@ export function ResultsView({
   drinks?: DrinkSummary | null
   /** "Zahlen & Diagramme" (with guest names); only passed on the finished results page */
   stats?: Stats | null
+  /** Round code for the "Steckbrief teilen" buttons; only passed once the round is finished */
+  treeCardCode?: string
 }) {
   const revealed = status === 'finished'
   const ranked = results.trees.filter((w) => w.rank !== null)
@@ -201,6 +205,8 @@ export function ResultsView({
   // A tree whose score includes bonus points
   const hasExtra = (tree: TreeResult) => bonusBreakdown(results, tree) !== null
   const byPosition = [...results.trees].sort((a, b) => a.position - b.position)
+  const shareCard = (tree: TreeResult) =>
+    revealed && treeCardCode ? <ShareTreeCard code={treeCardCode} position={tree.position} treeName={tree.name} /> : null
 
   return (
     <div className="mt-10 grid grid-cols-1 gap-12">
@@ -216,6 +222,7 @@ export function ResultsView({
               <div className="min-w-0">
                 <p className="text-sm font-medium text-gold-ink">{placeLabel(winner.rank, tied)}</p>
                 <TreeIdentity tree={winner} revealed={revealed} delayMs={900} size="lg" breakdown={bonusBreakdown(results, winner)} />
+                {shareCard(winner)}
               </div>
             </div>
             <PhotoStrip photos={photos?.[winner.treeId] ?? []} treeName={winner.name} className="sm:max-w-md" />
@@ -230,6 +237,7 @@ export function ResultsView({
                   </div>
                   <div className="mt-2">
                     <TreeIdentity tree={tree} revealed={revealed} delayMs={650 - i * 250} breakdown={bonusBreakdown(results, tree)} />
+                    {shareCard(tree)}
                   </div>
                   <PhotoStrip photos={photos?.[tree.treeId] ?? []} treeName={tree.name} className="mt-3" />
                 </div>
@@ -260,6 +268,7 @@ export function ResultsView({
               </TreeRing>
               <div className="min-w-0 flex-1">
                 <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} breakdown={bonusBreakdown(results, tree)} />
+                {shareCard(tree)}
               </div>
               <span className="font-display text-xl font-medium">{formatScaled(tree.score, scale)}</span>
             </li>

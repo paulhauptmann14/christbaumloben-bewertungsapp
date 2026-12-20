@@ -155,3 +155,23 @@ export async function photoGalleries(
   }
   return galleries
 }
+
+/** Storage path of a tree's title photo (its oldest), or null – for the Steckbrief image. */
+export async function titlePhotoPath(sb: Sb, roundId: string, treeId: string): Promise<string | null> {
+  return (await listTreePhotoRows(sb, roundId, treeId))[0]?.path ?? null
+}
+
+/**
+ * A photo as a JPEG data URL for an image rendered on the server (ImageResponse can't fetch private URLs).
+ * The photo is decoration there: any failure gives null and the image is made without it.
+ */
+export async function downloadPhotoDataUrl(sb: Sb, path: string): Promise<string | null> {
+  try {
+    const { data, error } = await sb.storage.from(PHOTO_BUCKET).download(path)
+    if (error || !data) return null
+    return `data:image/jpeg;base64,${Buffer.from(await data.arrayBuffer()).toString('base64')}`
+  } catch {
+    console.error('tree-photos: could not download a title photo for the Steckbrief')
+    return null
+  }
+}

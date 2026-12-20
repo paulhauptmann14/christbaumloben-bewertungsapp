@@ -108,7 +108,7 @@ export function cardText(text: string): string {
 const isBreak = (c: string) => c === ' ' || c === '-' || c === '/'
 
 /** Cuts by characters (not UTF-16 units), preferably at a word break, and ends with an ellipsis. */
-function truncate(text: string, max: number): string {
+export function truncate(text: string, max: number): string {
   const chars = Array.from(text.trim())
   if (chars.length <= max) return chars.join('')
   let end = max - 1
@@ -222,12 +222,9 @@ export function rankingCards(results: Results, scale: Scale, meta: RankingCardMe
 
 const UMLAUTS: Record<string, string> = { ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss', æ: 'ae', œ: 'oe', ø: 'o', ł: 'l', đ: 'd' }
 
-/**
- * "Christbaumloben bei Paul" → "christbaumloben-bei-paul-ergebnis.png", with several images "…-ergebnis-2.png"
- * – ASCII only, safe for any download header.
- */
-export function rankingImageFilename(roundName: string, page = 1, pageCount = 1): string {
-  const slug = roundName
+/** "Christbaumloben bei Paul" → "christbaumloben-bei-paul" – ASCII only, safe for any download header; '' when nothing is left. */
+export function fileSlug(roundName: string): string {
+  return roundName
     // Compose first: a decomposed "ü" (u + ¨) would otherwise lose its "e"
     .normalize('NFC')
     .toLowerCase()
@@ -238,5 +235,12 @@ export function rankingImageFilename(roundName: string, page = 1, pageCount = 1)
     .replace(/[^a-z0-9]+/g, '-')
     .slice(0, MAX_SLUG)
     .replace(/^-+|-+$/g, '')
-  return `${slug || 'christbaumloben'}-ergebnis${pageCount > 1 ? `-${page}` : ''}.png`
+}
+
+/**
+ * "Christbaumloben bei Paul" → "christbaumloben-bei-paul-ergebnis.png", with several images "…-ergebnis-2.png"
+ * – ASCII only, safe for any download header.
+ */
+export function rankingImageFilename(roundName: string, page = 1, pageCount = 1): string {
+  return `${fileSlug(roundName) || 'christbaumloben'}-ergebnis${pageCount > 1 ? `-${page}` : ''}.png`
 }

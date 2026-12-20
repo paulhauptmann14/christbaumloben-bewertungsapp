@@ -8,10 +8,10 @@ import { treeMarkSvg } from '@/lib/tree-mark'
 import { ringPath } from '@/lib/ring-path'
 import { PODIUM_ROWS, type RankingCard, type RankingCardLayout, type RankingCardTree } from '@/lib/runde/ranking-card'
 
-const RANKING_IMAGE_SIZE = { width: 1080, height: 1350 } as const
+export const RANKING_IMAGE_SIZE = { width: 1080, height: 1350 } as const
 
 /** Concrete values of the light theme tokens in globals.css – images can't use CSS variables. */
-const COLORS = {
+export const COLORS = {
   background: APP_ICON_COLORS.background,
   foreground: '#1b2a22',
   mutedForeground: '#5a665e',
@@ -27,7 +27,7 @@ const COLORS = {
 // a failed read is retried on the next request. Literal paths so the standalone build (Docker)
 // traces and copies the files. Their character set is CARD_CHAR in ranking-card.ts.
 let fonts: Promise<Buffer[]> | undefined
-function loadFonts() {
+export function loadFonts() {
   fonts ??= Promise.all([
     readFile(join(process.cwd(), 'assets/fonts/newsreader-latin-500-normal.woff')),
     readFile(join(process.cwd(), 'assets/fonts/inter-latin-400-normal.woff')),
@@ -39,9 +39,9 @@ function loadFonts() {
   return fonts
 }
 
-const SERIF = 'Newsreader'
+export const SERIF = 'Newsreader'
 // Close to the system fonts of the app (SF Pro / Roboto); Satori can't use local fonts
-const SANS = 'Inter'
+export const SANS = 'Inter'
 
 /** The tree ring from <TreeRing> as SVG – absolute dash lengths because resvg ignores pathLength. */
 function ringSvg(seed: number): string {
@@ -60,14 +60,14 @@ function ringSvg(seed: number): string {
   ].join('')
 }
 
-const ringUri = (seed: number) => svgDataUri(ringSvg(seed))
+export const ringUri = (seed: number) => svgDataUri(ringSvg(seed))
 
 // The logo; bold because shared images are mostly seen shrunk to a phone's width
-const MARK_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold, bold: true }))
-const CORNER_TREE_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold }))
+export const MARK_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold, bold: true }))
+export const CORNER_TREE_URI = svgDataUri(treeMarkSvg({ color: COLORS.accent, accentColor: COLORS.gold }))
 
 /** Same size in every ring of an image, from the widest score ("20,0", "100") so it stays inside the rim. */
-function scoreFontSize(maxScore: string, size: number) {
+export function scoreFontSize(maxScore: string, size: number) {
   const glyphs = Array.from(maxScore).reduce((n, c) => n + (c === ',' ? 0.3 : 1), 0)
   return Math.round(size * Math.min(0.36, 0.9 / glyphs))
 }
@@ -329,14 +329,15 @@ export async function rankingImage(
   headers: Record<string, string>,
   logo: string | null = null,
 ): Promise<ImageResponse> {
+  return new ImageResponse(<Card card={card} logo={logo} />, { ...RANKING_IMAGE_SIZE, headers, fonts: await imageFonts() })
+}
+
+/** The bundled fonts in the form ImageResponse takes them. */
+export async function imageFonts() {
   const [serif, sans, sansMedium] = await loadFonts()
-  return new ImageResponse(<Card card={card} logo={logo} />, {
-    ...RANKING_IMAGE_SIZE,
-    headers,
-    fonts: [
-      { name: SERIF, data: serif, weight: 500, style: 'normal' },
-      { name: SANS, data: sans, weight: 400, style: 'normal' },
-      { name: SANS, data: sansMedium, weight: 500, style: 'normal' },
-    ],
-  })
+  return [
+    { name: SERIF, data: serif, weight: 500 as const, style: 'normal' as const },
+    { name: SANS, data: sans, weight: 400 as const, style: 'normal' as const },
+    { name: SANS, data: sansMedium, weight: 500 as const, style: 'normal' as const },
+  ]
 }

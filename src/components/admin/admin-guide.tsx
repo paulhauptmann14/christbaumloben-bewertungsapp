@@ -121,8 +121,8 @@ export function AdminGuide({ code }: { code: string }) {
           Bilder.
         </p>
         <p>
-          Dazu kommen „Zahlen &amp; Diagramme“ mit Titeln wie „Strengster Juror“ – mit Namen, darauf werden Gäste beim
-          Beitreten hingewiesen.
+          Dazu kommen „Zahlen &amp; Diagramme“ mit Titeln wie „Strengster Juror“ (mit Namen, darauf werden Gäste beim
+          Beitreten hingewiesen) und für jeden Baum ein Steckbrief mit Titelfoto zum Teilen.
         </p>
       </Step>
 

@@ -52,6 +52,7 @@ export async function ResultsSection({
       photos={photos}
       drinks={drinks}
       stats={stats}
+      treeCardCode={finished ? round.code : undefined}
     />
   )
 }

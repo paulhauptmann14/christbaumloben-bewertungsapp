@@ -7,7 +7,9 @@ import {
   addTreePhoto,
   createPhotoUpload,
   deleteTreePhoto,
+  downloadPhotoDataUrl,
   photoGalleries,
+  titlePhotoPath,
   titlePhotoUrls,
   treePhotoPaths,
 } from './tree-photos'
@@ -47,6 +49,7 @@ function fakeSb({
   objectExists = true,
   rpcError = null as string | null,
   removeFails = false,
+  downloadFails = false,
 } = {}) {
   const db: Record<string, Row[]> = {
     tree: trees.map((t) => ({ position: 1, name: 'A', species: null, height_cm: null, description: null, photo_path: null, ...t })),
@@ -115,6 +118,9 @@ function fakeSb({
       return { data: { path, token: 'tok', signedUrl: `https://x.supabase.co/upload/${path}?token=tok` }, error: null }
     }),
     exists: vi.fn(async () => ({ data: objectExists, error: null })),
+    download: vi.fn(async (path: string) =>
+      downloadFails ? { data: null, error: { message: 'storage down' } } : { data: new Blob([new Uint8Array([1, 2, 3])]), error: null, path },
+    ),
     remove: vi.fn(async (paths: string[]) => {
       calls.removed.push(paths)
       return removeFails ? { data: null, error: { message: 'storage down' } } : { data: [], error: null }
@@ -283,6 +289,28 @@ describe('titlePhotoUrls', () => {
     const { sb, calls } = fakeSb()
     expect(await titlePhotoUrls(sb, ROUND)).toEqual({})
     expect(calls.signed).toEqual([])
+  })
+})
+
+describe('titlePhotoPath', () => {
+  it("is the tree's oldest photo, within the round, or null", async () => {
+    const b = photo(4, { tree_id: TREE_B, path: `${ROUND}/${TREE_B}/${file(4)}` })
+    const { sb } = fakeSb({ photos: [photo(2), b, photo(1), photo(0, { round_id: OTHER_ROUND })] })
+    expect(await titlePhotoPath(sb, ROUND, TREE)).toBe(photo(1).path)
+    expect(await titlePhotoPath(sb, ROUND, TREE_B)).toBe(b.path)
+    expect(await titlePhotoPath(fakeSb().sb, ROUND, TREE)).toBeNull()
+  })
+})
+
+describe('downloadPhotoDataUrl', () => {
+  it('embeds the object as a JPEG data URL for the Steckbrief image', async () => {
+    const { sb } = fakeSb()
+    expect(await downloadPhotoDataUrl(sb, photo(1).path)).toBe('data:image/jpeg;base64,AQID')
+  })
+
+  it('is null when Storage fails – the image is made without the photo', async () => {
+    const { sb } = fakeSb({ downloadFails: true })
+    expect(await downloadPhotoDataUrl(sb, photo(1).path)).toBeNull()
   })
 })
 

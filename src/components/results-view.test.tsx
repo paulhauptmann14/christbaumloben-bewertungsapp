@@ -184,6 +184,16 @@ it('leaves out the own line and a missing kind of drink', () => {
   expect(region).not.toHaveTextContent('2,0 Bier ·')
 })
 
+it('offers a Steckbrief for every tree once finished, and none before', () => {
+  const trees = [tree(1, 5, 1), tree(2, 4.5, 2), tree(3, 4, 3), tree(4, null, null)]
+  const { unmount } = render(<ResultsView results={results(trees)} status="finished" scale="five" treeCardCode="8GXBW5" />)
+  expect(screen.getAllByRole('button', { name: /^Steckbrief teilen – / })).toHaveLength(4)
+  expect(screen.getByRole('button', { name: 'Steckbrief teilen – Baum 4' })).toBeInTheDocument()
+  unmount()
+  render(<ResultsView results={results(trees)} status="active" scale="five" treeCardCode="8GXBW5" />)
+  expect(screen.queryByRole('button', { name: /Steckbrief/ })).not.toBeInTheDocument()
+})
+
 it('shows "Zahlen & Diagramme" only once finished', () => {
   const stats = {
     guestTitles: [{ key: 'strictest' as const, title: 'Strengster Juror', names: ['Anna'], value: 2 }],
