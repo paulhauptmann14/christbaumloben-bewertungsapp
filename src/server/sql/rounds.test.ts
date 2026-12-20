@@ -140,13 +140,19 @@ describe('set_round_status', () => {
 describe('purge_expired', () => {
   const NOW = '2026-12-15T12:00:00Z'
 
-  it('purge_expired returns photo paths of rounds older than 90 days', async () => {
+  it('purge_expired returns the photo paths (all of each tree) of rounds older than 90 days', async () => {
     const old = await makeRound(db)
     const fresh = await makeRound(db)
-    await addTree(db, old.id, 'Alt 1', { photoPath: `${old.id}/a/x.jpg` })
+    const photo = (roundId: string, treeId: string, path: string) =>
+      db.query(`insert into tree_photo (round_id, tree_id, path) values ($1, $2, $3)`, [roundId, treeId, path])
+    const a = await addTree(db, old.id, 'Alt 1')
     await addTree(db, old.id, 'Alt 2')
-    await addTree(db, old.id, 'Alt 3', { photoPath: `${old.id}/c/y.jpg` })
-    await addTree(db, fresh.id, 'Neu', { photoPath: `${fresh.id}/n/z.jpg` })
+    const c = await addTree(db, old.id, 'Alt 3')
+    const n = await addTree(db, fresh.id, 'Neu')
+    await photo(old.id, a.id, `${old.id}/a/x.jpg`)
+    await photo(old.id, c.id, `${old.id}/c/y.jpg`)
+    await photo(old.id, c.id, `${old.id}/c/w.jpg`)
+    await photo(fresh.id, n.id, `${fresh.id}/n/z.jpg`)
     await db.query(`update round set created_at = $2::timestamptz - interval '91 days' where id = $1`, [old.id, NOW])
     await db.query(`update round set created_at = $2::timestamptz - interval '89 days' where id = $1`, [fresh.id, NOW])
 
@@ -157,7 +163,7 @@ describe('purge_expired', () => {
     )
     expect(result.rounds).toBe(1)
     expect(result.sessions).toBe(0)
-    expect([...result.photoPaths].sort()).toEqual([`${old.id}/a/x.jpg`, `${old.id}/c/y.jpg`])
+    expect([...result.photoPaths].sort()).toEqual([`${old.id}/a/x.jpg`, `${old.id}/c/w.jpg`, `${old.id}/c/y.jpg`])
     expect(await scalar(db, `select count(*)::int from round`)).toBe(1)
     expect(await scalar(db, `select count(*)::int from tree`)).toBe(1)
   })

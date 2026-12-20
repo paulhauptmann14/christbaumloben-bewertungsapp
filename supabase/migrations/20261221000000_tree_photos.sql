@@ -78,3 +78,28 @@ end;
 $$;
 revoke execute on function add_tree_photo(uuid, uuid, uuid, text) from public, anon, authenticated;
 grant execute on function add_tree_photo(uuid, uuid, uuid, text) to service_role;
+
+-- purge_expired collects the photo paths from tree_photo now (all photos, also the guests'), so the caller
+-- removes every object of the purged rounds. Same signature and result shape as before.
+create or replace function purge_expired(p_now timestamptz) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare
+  v_cutoff timestamptz := p_now - interval '90 days';
+  v_paths text[];
+  v_rounds int;
+  v_sessions int;
+begin
+  select coalesce(array_agg(p.path), '{}') into v_paths
+  from tree_photo p join round r on r.id = p.round_id
+  where r.created_at <= v_cutoff;
+
+  delete from round where created_at <= v_cutoff;
+  get diagnostics v_rounds = row_count;
+  delete from session where expires_at < p_now;
+  get diagnostics v_sessions = row_count;
+
+  return jsonb_build_object('rounds', v_rounds, 'sessions', v_sessions, 'photoPaths', to_jsonb(v_paths));
+end;
+$$;
+revoke execute on function purge_expired(timestamptz) from public, anon, authenticated;
+grant execute on function purge_expired(timestamptz) to service_role;
