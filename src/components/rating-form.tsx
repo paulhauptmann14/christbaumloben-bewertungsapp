@@ -1,6 +1,6 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useActionState, useEffect, useRef, useState, type ReactNode } from 'react'
 import { BottomBar } from '@/components/bottom-bar'
 import { DrinkStepper } from '@/components/drink-stepper'
 import { StarRating } from '@/components/star-rating'
@@ -14,6 +14,8 @@ import { useUnsavedGuard } from '@/components/unsaved-guard'
 import { useRevealErrors } from '@/components/use-reveal-errors'
 import type { FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
+import { KEPT_MESSAGE, withOfflineBuffer, type OfflineTarget } from './offline-rating-action'
+import { usePendingRatings } from './pending-ratings'
 import { cn } from '@/lib/utils'
 
 /** `bonus`: optional "Zusatzpunkte" – may stay empty */
@@ -31,6 +33,10 @@ type RatingFormProps = {
   /** Names of the drinks at THIS tree (saved ones only, never carried over from another tree) */
   initialBeerName?: string | null
   initialSchnapsName?: string | null
+  /** Round and bound arguments of the save: without network the rating is kept on the phone */
+  offline?: OfflineTarget
+  /** Above the save button, e.g. what happened to ratings kept on the phone */
+  barNotes?: ReactNode
 }
 
 export function RatingForm({
@@ -43,8 +49,16 @@ export function RatingForm({
   initialSchnaps = null,
   initialBeerName = null,
   initialSchnapsName = null,
+  offline,
+  barNotes,
 }: RatingFormProps) {
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const guard = useUnsavedGuard()
+  const main = criteria.filter((c) => !c.bonus)
+  // A new wrapper per render is fine: useActionState always calls the latest action
+  const buffered = offline ? withOfflineBuffer(action, offline, main, guard.markClean) : action
+  const [state, formAction, pending] = useActionState(buffered, undefined)
+  // This tree's rating waits on the phone for network – it is not on the server yet
+  const kept = usePendingRatings(offline?.code).some((p) => p.treeId === offline?.treeId)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   // After a failed save, put the focus on the first row that still needs stars. The scrolling is
@@ -61,8 +75,6 @@ export function RatingForm({
   const [schnaps, setSchnaps] = useState<number | null>(initialSchnaps)
   const [beerName, setBeerName] = useState(initialBeerName ?? '')
   const [schnapsName, setSchnapsName] = useState(initialSchnapsName ?? '')
-  const guard = useUnsavedGuard()
-  const main = criteria.filter((c) => !c.bonus)
   const bonus = criteria.filter((c) => c.bonus)
 
   return (
@@ -228,6 +240,15 @@ export function RatingForm({
       )}
 
       <BottomBar>
+        {barNotes}
+        {/* Always rendered, so the screen reader hears the switch to "kept on the phone" */}
+        <p role="status" className={cn('text-sm text-muted-foreground', kept && 'mb-3')}>
+          {kept && (
+            <>
+              <span className="font-medium text-foreground">Wartet auf Netz.</span> {KEPT_MESSAGE}
+            </>
+          )}
+        </p>
         <Button type="submit" size="main" disabled={pending}>
           {pending ? 'Speichert …' : isLast ? 'Speichern & fertig' : 'Speichern & weiter'}
         </Button>

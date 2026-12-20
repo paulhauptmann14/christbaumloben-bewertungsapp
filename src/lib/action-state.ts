@@ -19,3 +19,9 @@ export type FormAction = (prev: ActionState, fd: FormData) => Promise<ActionStat
 
 /** Step 1 of a photo or logo upload: where the browser PUTs the file, or why not. */
 export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string } | { ok: false; message: string }
+
+/**
+ * Answer to a rating that was kept on the phone and is sent later: stored, refused for good
+ * (`message` says why, without the tree), or try again later (paused round, database hiccup).
+ */
+export type ResendResult = { status: 'sent' } | { status: 'rejected'; message: string } | { status: 'retry' }

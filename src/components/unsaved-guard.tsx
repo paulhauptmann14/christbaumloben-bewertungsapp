@@ -12,6 +12,8 @@ type Guard = {
   warn: () => void
   /** A star or note changed: leaving now would lose it */
   markDirty: () => void
+  /** The stars are kept (e.g. on the phone without network): leaving is fine again */
+  markClean: () => void
   isDirty: () => boolean
   /** For links: true = swallow this tap (the first one), false = let it navigate */
   shouldBlockTap: () => boolean
@@ -19,7 +21,7 @@ type Guard = {
 }
 
 // Without a provider (guest overview, results) nothing is ever unsaved
-const inert: Guard = { warn: () => {}, markDirty: () => {}, isDirty: () => false, shouldBlockTap: () => false, hint: false }
+const inert: Guard = { warn: () => {}, markDirty: () => {}, markClean: () => {}, isDirty: () => false, shouldBlockTap: () => false, hint: false }
 const GuardContext = createContext<Guard>(inert)
 
 /**
@@ -49,6 +51,10 @@ export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
     dirty.current = true
     warned.current = false
   }, [])
+  const markClean = useCallback(() => {
+    dirty.current = false
+    warned.current = false
+  }, [])
   const isDirty = useCallback(() => dirty.current, [])
   const shouldBlockTap = useCallback(() => {
     if (!dirty.current || warned.current) return false
@@ -57,8 +63,8 @@ export function UnsavedGuardProvider({ children }: { children: ReactNode }) {
   }, [warn])
 
   const value = useMemo<Guard>(
-    () => ({ warn, markDirty, isDirty, shouldBlockTap, hint }),
-    [warn, markDirty, isDirty, shouldBlockTap, hint],
+    () => ({ warn, markDirty, markClean, isDirty, shouldBlockTap, hint }),
+    [warn, markDirty, markClean, isDirty, shouldBlockTap, hint],
   )
   return <GuardContext.Provider value={value}>{children}</GuardContext.Provider>
 }

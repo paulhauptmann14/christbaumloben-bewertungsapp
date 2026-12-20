@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { revalidatePath } from 'next/cache'
 import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
-import { requireRound } from '@/lib/data'
+import { getRound, requireRound } from '@/lib/data'
 import { rejoinRound } from '@/server/participants'
 import { listCriteria } from '@/server/criteria'
 import { saveGuestRating } from '@/server/ratings'
 import { getTreeById } from '@/server/trees'
-import { rejoinAction, saveRatingAction } from './actions'
+import { rejoinAction, resendRatingAction, saveRatingAction } from './actions'
 
 // Like the real ones, redirect() and notFound() end the action
 vi.mock('next/navigation', () => ({
@@ -19,7 +19,7 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
-vi.mock('@/lib/data', () => ({ requireRound: vi.fn() }))
+vi.mock('@/lib/data', () => ({ requireRound: vi.fn(), getRound: vi.fn() }))
 vi.mock('@/lib/auth/participant-session', () => ({ getCurrentParticipant: vi.fn(), setParticipantCookie: vi.fn() }))
 vi.mock('@/lib/auth/admin-session', () => ({ isAdmin: vi.fn() }))
 vi.mock('@/server/criteria', () => ({ listCriteria: vi.fn(async () => [{ id: 'c1', name: 'Geschmack', scaleMin: 1, scaleMax: 5 }]) }))
@@ -46,6 +46,7 @@ const PAUSED = {
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(requireRound).mockResolvedValue(round('active') as never)
+  vi.mocked(getRound).mockResolvedValue(round('active') as never)
   vi.mocked(getCurrentParticipant).mockResolvedValue({ id: 'p1', name: 'Anna' })
   vi.mocked(saveGuestRating).mockResolvedValue({ ok: true, position: 1, total: 2 })
   vi.mocked(getTreeById).mockResolvedValue({ id: TREE_ID, position: 1 } as never)
@@ -207,4 +208,59 @@ it('sends rejoining guests of a finished round to the results', async () => {
   await expect(rejoin()).rejects.toThrow('redirect:/runde/8GXBW5/ergebnis')
   expect(rejoinRound).not.toHaveBeenCalled()
   expect(setParticipantCookie).not.toHaveBeenCalled()
+})
+
+// A rating kept on the phone (no network) is sent later with the same checks – but never redirects,
+// the guest may be looking at another page by then
+const resend = (treeId = TREE_ID, shownPosition: unknown = 1, fd: unknown = form()) =>
+  resendRatingAction('8GXBW5', treeId, shownPosition, fd)
+
+it('sends a kept rating with the same service call and refreshes the round, without redirecting', async () => {
+  expect(await resend()).toEqual({ status: 'sent' })
+  expect(saveGuestRating).toHaveBeenCalledWith({}, expect.objectContaining({ participantId: 'p1', treeId: TREE_ID, shownPosition: 1, values: { c1: 4 } }))
+  expect(revalidatePath).toHaveBeenCalledWith('/runde/8GXBW5', 'layout')
+})
+
+it('refuses a kept rating for good when the round ended, the tree is gone or moved, or the guest left', async () => {
+  vi.mocked(getRound).mockResolvedValueOnce(round('finished') as never)
+  expect(await resend()).toEqual({ status: 'rejected', message: 'Die Runde ist schon beendet.' })
+  vi.mocked(saveGuestRating).mockResolvedValueOnce({ ok: false, reason: 'finished' })
+  expect(await resend()).toEqual({ status: 'rejected', message: 'Die Runde ist schon beendet.' })
+
+  vi.mocked(getTreeById).mockResolvedValueOnce(null)
+  expect(await resend()).toEqual({ status: 'rejected', message: 'Diesen Baum gibt es nicht mehr.' })
+  expect(await resend('not-a-uuid')).toEqual({ status: 'rejected', message: 'Diesen Baum gibt es nicht mehr.' })
+
+  vi.mocked(getTreeById).mockResolvedValueOnce({ id: TREE_ID, position: 4 } as never)
+  expect(await resend(TREE_ID, 2)).toEqual({
+    status: 'rejected',
+    message: 'Der Organisator hat die Reihenfolge geändert. Bewerte ihn bitte noch einmal.',
+  })
+  expect(await resend(TREE_ID, 'x')).toMatchObject({ status: 'rejected' })
+
+  vi.mocked(getCurrentParticipant).mockResolvedValueOnce(null)
+  expect(await resend()).toEqual({ status: 'rejected', message: 'Du bist in dieser Runde nicht mehr angemeldet.' })
+
+  vi.mocked(getRound).mockResolvedValueOnce(null)
+  expect(await resend()).toEqual({ status: 'rejected', message: 'Diese Runde gibt es nicht mehr.' })
+
+  const fd = new FormData()
+  fd.set('c_c1', '')
+  expect(await resend(TREE_ID, 1, fd)).toEqual({ status: 'rejected', message: 'Bei Geschmack fehlen noch Sterne.' })
+  expect(await resend(TREE_ID, 1, 'c_c1=4')).toMatchObject({ status: 'rejected' })
+
+  expect(saveGuestRating).toHaveBeenCalledTimes(1)
+  expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('keeps a kept rating for later while the round is paused or the database fails', async () => {
+  vi.mocked(getRound).mockResolvedValueOnce(round('setup') as never)
+  expect(await resend()).toEqual({ status: 'retry' })
+  vi.mocked(saveGuestRating).mockResolvedValueOnce({ ok: false, reason: 'paused' })
+  expect(await resend()).toEqual({ status: 'retry' })
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  vi.mocked(saveGuestRating).mockRejectedValueOnce(new Error('fetch failed'))
+  expect(await resend()).toEqual({ status: 'retry' })
+  error.mockRestore()
+  expect(revalidatePath).not.toHaveBeenCalled()
 })

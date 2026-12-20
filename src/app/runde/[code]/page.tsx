@@ -10,6 +10,7 @@ import { AutoRefresh } from '@/components/auto-refresh'
 import { BottomBar } from '@/components/bottom-bar'
 import { JoinForm } from '@/components/join-form'
 import { PageShell } from '@/components/page-shell'
+import { PendingRatingsSync } from '@/components/pending-ratings-sync'
 import { RoundDescription } from '@/components/round-description'
 import { RoundLogo } from '@/components/round-logo'
 import { marginNote, textLink } from '@/components/styles'
@@ -108,6 +109,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
         <Intro kicker={`Hallo ${participant.name}`} round={round} logoUrl={logoUrl}>
           <IntroNote>Du bist Organisator. Starte die Runde, sobald alle da sind.</IntroNote>
         </Intro>
+        <PendingRatingsSync code={round.code} />
         <AddTreeLink code={round.code} className="mt-2" />
         <div className="mt-6">
           <StatusControl code={round.code} status={round.status} />
@@ -126,6 +128,8 @@ export default async function RoundPage({ params, searchParams }: Props) {
           <IntroNote>Du bist dabei. Sobald der Organisator startet, erscheinen hier die Bäume.</IntroNote>
           {noTrees && <IntroNote className="mt-2">{NO_TREES_HINT}</IntroNote>}
         </Intro>
+        {/* Paused round: ratings kept on the phone wait until the host starts again */}
+        <PendingRatingsSync code={round.code} />
         <CodeRow code={round.code} />
       </PageShell>
     )
@@ -166,6 +170,8 @@ export default async function RoundPage({ params, searchParams }: Props) {
             )}
           </div>
         )}
+        {/* Ratings kept on the phone without network are sent from here, too */}
+        <PendingRatingsSync code={round.code} />
       </header>
     </>
   )

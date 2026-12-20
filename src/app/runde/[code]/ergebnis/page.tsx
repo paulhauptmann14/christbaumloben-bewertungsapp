@@ -5,6 +5,7 @@ import { RoundCode } from '@/components/round-code'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { BottomBar } from '@/components/bottom-bar'
 import { PageShell } from '@/components/page-shell'
+import { PendingRatingsSync } from '@/components/pending-ratings-sync'
 import { RoundDescription } from '@/components/round-description'
 import { RoundLogo } from '@/components/round-logo'
 import { ResultImageLinks } from '@/components/result-image-links'
@@ -66,6 +67,8 @@ export default async function ResultsPage({ params, searchParams }: Props) {
           Die Runde ist beendet – hier ist das Ergebnis.
         </p>
       )}
+      {/* A guest's ratings kept without network: sent while the round runs, else they learn why not */}
+      {participant && <PendingRatingsSync code={round.code} />}
       {/* Sharing the final ranking is the main action once finished: fixed bar on phones, below the title from lg */}
       {round.status === 'finished' && (
         <>

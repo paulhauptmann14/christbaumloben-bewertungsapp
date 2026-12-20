@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { confirmGuestPhotoAction, createGuestPhotoUploadAction, deleteGuestPhotoAction, saveRatingAction } from '../../actions'
 import { AdminLink } from '@/components/admin-link'
+import { PendingRatingsSync } from '@/components/pending-ratings-sync'
 import { TreeRing } from '@/components/tree-ring'
 import { RatingForm } from '@/components/rating-form'
 import { backLink, marginNote } from '@/components/styles'
@@ -141,6 +142,9 @@ export default async function TreePage({ params, searchParams }: Props) {
             initialBeerName={existing?.beerName ?? null}
             initialSchnapsName={existing?.schnapsName ?? null}
             isLast={position === items.length}
+            // Without network the rating waits on the phone; the sync sends it (and others) later
+            offline={{ code: round.code, treeId: tree.id, position: tree.position }}
+            barNotes={<PendingRatingsSync code={round.code} exceptTreeId={tree.id} noteClassName="mb-3" />}
           />
         </TreeSwipe>
       </RoundSplit>

@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { ActionState } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import { normalizeCode } from '@/lib/runde/code'
+import { MISSING_STARS_FIELD_ERROR, missingStarsMessage } from '@/lib/runde/missing-stars'
 import { PRESET_KEYS } from '@/lib/runde/presets'
 import { TREE_SPECIES } from '@/lib/runde/species'
 import { STATUS_KEYS } from '@/lib/runde/rules'
@@ -155,17 +156,6 @@ type ParsedRating =
     }
   | { ok: false; fieldErrors: Record<string, string[]>; message: string }
 
-/** "Geschmack" / "Geruch und Geschmack" / "Geruch, Farbe und Geschmack" */
-function joinNames(names: string[]): string {
-  return names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} und ${names[names.length - 1]}`
-}
-
-function missingStarsMessage(names: string[]): string {
-  // Without names (or with a blank one) the sentence would read oddly – fall back to the generic one
-  if (names.length === 0 || names.some((n) => !n.trim())) return 'Bitte vergib für jedes Kriterium Sterne.'
-  return `Bei ${joinNames(names)} fehlen noch Sterne.`
-}
-
 const DRINKS_ERROR = `Bitte gib eine Zahl von 0 bis ${LIMITS.drinksMax} ein.`
 
 /** '' → null, a whole number 0..drinksMax → the number, anything else → undefined (invalid) */
@@ -192,7 +182,7 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
     if (c.bonus && raw === '') continue
     const value = Number(raw)
     if (raw === '' || !Number.isInteger(value) || value < c.scaleMin || value > c.scaleMax) {
-      fieldErrors[`c_${c.id}`] = ['Bitte vergib Sterne.']
+      fieldErrors[`c_${c.id}`] = [MISSING_STARS_FIELD_ERROR]
       if (!c.bonus) missing.push(c.name ?? '')
     } else {
       values[c.id] = value

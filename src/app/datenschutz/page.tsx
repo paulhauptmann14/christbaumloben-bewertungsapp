@@ -93,6 +93,10 @@ export default function DatenschutzPage() {
           <code>cb_theme</code> – merkt sich, ob du das helle oder dunkle Design gewählt hast (1 Jahr).
         </li>
       </ul>
+      <p>
+        Kann eine Bewertung mangels Netz nicht gesendet werden, bleibt sie kurz im lokalen Speicher deines
+        Browsers (<code>cb_pending_ratings:…</code>), bis sie gesendet ist – höchstens 24 Stunden.
+      </p>
 
       <h2>Hosting und Server-Protokolle</h2>
       <p>

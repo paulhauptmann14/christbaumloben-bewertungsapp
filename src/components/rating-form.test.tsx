@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ActionState } from '@/lib/action-state'
 import { RatingForm } from './rating-form'
@@ -175,4 +175,60 @@ it('shows the error of a name field', async () => {
   await screen.findByText('Maximal 60 Zeichen.')
   expect(field).toHaveAccessibleDescription('Maximal 60 Zeichen.')
   expect(field).toHaveAttribute('aria-invalid', 'true')
+})
+
+describe('without network', () => {
+  const TREE = '11111111-1111-4111-8111-111111111111'
+  const offline = { code: '8GXBW5', treeId: TREE, position: 3 }
+  let online = true
+
+  beforeEach(() => {
+    localStorage.clear()
+    online = true
+    vi.spyOn(navigator, 'onLine', 'get').mockImplementation(() => online)
+  })
+  afterEach(() => vi.restoreAllMocks())
+
+  it('keeps the rating on the phone and says it is not sent yet', async () => {
+    const action = vi.fn(async (): Promise<ActionState> => undefined)
+    render(<RatingForm action={action} criteria={criteria} initialValues={{ a: 4, b: 2 }} initialPraise="" isLast={false} offline={offline} />)
+    const status = screen.getByRole('status')
+    expect(status).toBeEmptyDOMElement()
+
+    online = false
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+    await waitFor(() =>
+      expect(status).toHaveTextContent('Wartet auf Netz. Gespeichert auf deinem Handy – wird gesendet, sobald du wieder Netz hast.'),
+    )
+    expect(action).not.toHaveBeenCalled()
+    expect(JSON.parse(localStorage.getItem('cb_pending_ratings:8GXBW5')!)[0]).toMatchObject({ treeId: TREE, position: 3 })
+    // Not counted as rated: no "gespeichert" anywhere
+    expect(screen.queryByText(/Baum #3 gespeichert/)).not.toBeInTheDocument()
+
+    // Sent later (the queue empties): the note goes away
+    act(() => {
+      localStorage.removeItem('cb_pending_ratings:8GXBW5')
+      window.dispatchEvent(new StorageEvent('storage'))
+    })
+    expect(status).toBeEmptyDOMElement()
+  })
+
+  it('shows what is waiting from an earlier visit', () => {
+    localStorage.setItem(
+      'cb_pending_ratings:8GXBW5',
+      JSON.stringify([{ treeId: TREE, position: 3, fields: [['c_a', '4']], savedAt: Date.now() }]),
+    )
+    render(<RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} offline={offline} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Wartet auf Netz.')
+  })
+
+  it('asks for missing stars instead of keeping an incomplete rating', async () => {
+    online = false
+    const action = vi.fn(async (): Promise<ActionState> => undefined)
+    render(<RatingForm action={action} criteria={criteria} initialValues={{ a: 4 }} initialPraise="" isLast={false} offline={offline} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bei Geschmack fehlen noch Sterne.')
+    expect(action).not.toHaveBeenCalled()
+    expect(localStorage.getItem('cb_pending_ratings:8GXBW5')).toBeNull()
+  })
 })

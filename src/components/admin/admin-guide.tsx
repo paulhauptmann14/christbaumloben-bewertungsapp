@@ -96,6 +96,10 @@ export function AdminGuide({ code }: { code: string }) {
           wieder löschen. Wer ein Foto hochgeladen hat, sieht niemand. Ein unpassendes Foto löschst du unter Bäume.
         </p>
         <p>
+          Kein Netz, etwa im Keller? Gäste können trotzdem speichern: Die Bewertung wartet auf dem Handy und wird
+          gesendet, sobald wieder Netz da ist.
+        </p>
+        <p>
           Unter {tab('/participants', 'Teilnehmer')} siehst du, wer wie weit ist. Hat jemand das Handy gewechselt,
           schick ihm seinen Rückkehr-Link. „Link sperren“ macht einen alten Link ungültig, „Entfernen“ löscht den Gast
           samt seinen Bewertungen.

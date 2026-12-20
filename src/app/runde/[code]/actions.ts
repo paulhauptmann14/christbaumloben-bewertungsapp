@@ -6,15 +6,16 @@ import { z } from 'zod'
 import { getSupabase } from '@/db/supabase'
 import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
-import type { ActionState, PhotoUpload } from '@/lib/action-state'
+import type { ActionState, PhotoUpload, ResendResult } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
-import { requireRound } from '@/lib/data'
+import { getRound, requireRound } from '@/lib/data'
 import { getSessionSecret } from '@/lib/env'
 import { canJoin, canRate } from '@/lib/runde/rules'
 import { formValue, idSchema, invalid, joinSchema, parseRatingForm, positionSchema } from '@/lib/validation'
 import { listCriteria } from '@/server/criteria'
 import { joinRound, rejoinRound } from '@/server/participants'
 import { saveGuestRating, type GuestRatingResult } from '@/server/ratings'
+import type { Round } from '@/server/rounds'
 import { getTreeById } from '@/server/trees'
 import { finishPhotoUpload, removeTreePhoto, startPhotoUpload } from './photo-steps'
 
@@ -56,6 +57,10 @@ export async function rejoinAction(code: string, link: unknown): Promise<ActionS
 
 type RefusedReason = Extract<GuestRatingResult, { ok: false }>['reason']
 
+const TREE_GONE = 'Diesen Baum gibt es nicht mehr.'
+const INCOMPLETE = 'Gib für jedes Kriterium Sterne.'
+const SAVE_FAILED = 'Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.'
+
 /** Why a rating was not stored, in the guest's words; a finished round sends them to the results. */
 function ratingRefused(code: string, reason: RefusedReason, shown: number | null): ActionState {
   switch (reason) {
@@ -65,9 +70,9 @@ function ratingRefused(code: string, reason: RefusedReason, shown: number | null
       // The host went back to preparation while the guest was rating
       return { message: 'Der Organisator hat kurz angehalten. Deine Sterne stehen noch hier – speicher gleich nochmal.' }
     case 'tree_gone':
-      return { message: 'Diesen Baum gibt es nicht mehr.' }
+      return { message: TREE_GONE }
     case 'incomplete':
-      return { message: 'Gib für jedes Kriterium Sterne.' }
+      return { message: INCOMPLETE }
     case 'moved': {
       // The host reordered while this page was open: the tree in front of the guest is now
       // another tree. Don't guess where the stars belong – ask for a reload instead.
@@ -78,6 +83,66 @@ function ratingRefused(code: string, reason: RefusedReason, shown: number | null
       }
     }
   }
+}
+
+type StoreOutcome =
+  | { kind: 'saved'; position: number; total: number }
+  | { kind: 'no_seat' }
+  | { kind: 'refused'; reason: RefusedReason; shown: number | null }
+  | { kind: 'invalid'; state: ActionState }
+  | { kind: 'failed' }
+
+/**
+ * All checks and the save of a guest's rating, shared by the form (saveRatingAction) and a rating
+ * that was kept on the phone without network (resendRatingAction). Never redirects itself.
+ */
+async function storeRating(round: Round, treeId: unknown, shownPosition: unknown, formData: FormData): Promise<StoreOutcome> {
+  const id = idSchema.safeParse(treeId)
+  const shown = positionSchema.safeParse(shownPosition)
+  // Seat, tree and criteria in one round trip; the checks below keep their order
+  const lookup = canRate(round.status) && id.success && shown.success
+  const [participant, tree, criteria] = await Promise.all([
+    getCurrentParticipant(round),
+    lookup ? getTreeById(getSupabase(), round.id, id.data) : null,
+    lookup ? listCriteria(getSupabase(), round.id) : [],
+  ])
+  if (!participant) return { kind: 'no_seat' }
+  // Early answers from the lookup; the transaction in saveGuestRating has the last word
+  if (!canRate(round.status)) {
+    return { kind: 'refused', reason: round.status === 'finished' ? 'finished' : 'paused', shown: null }
+  }
+  if (!id.success) return { kind: 'refused', reason: 'tree_gone', shown: null }
+  if (!shown.success) return { kind: 'refused', reason: 'moved', shown: null }
+  // Before the form check: a guest whose tree was moved or deleted shouldn't fix missing stars first
+  // and lose them on the reload afterwards
+  if (!tree) return { kind: 'refused', reason: 'tree_gone', shown: shown.data }
+  if (tree.position !== shown.data) return { kind: 'refused', reason: 'moved', shown: shown.data }
+
+  const parsed = parseRatingForm(formData, criteria)
+  if (!parsed.ok) return { kind: 'invalid', state: { fieldErrors: parsed.fieldErrors, message: parsed.message } }
+
+  // A database or network failure keeps the guest (and their stars) on the page instead of the error boundary
+  let saved: Awaited<ReturnType<typeof saveGuestRating>>
+  try {
+    saved = await saveGuestRating(getSupabase(), {
+      roundId: round.id,
+      participantId: participant.id,
+      treeId: id.data,
+      shownPosition: shown.data,
+      values: parsed.values,
+      praise: parsed.praise,
+      beer: parsed.beer,
+      schnaps: parsed.schnaps,
+      beerName: parsed.beerName,
+      schnapsName: parsed.schnapsName,
+    })
+  } catch (error) {
+    // Error type only: messages from the database can carry names or ids
+    console.error('saveGuestRating failed', error instanceof Error ? error.name : typeof error)
+    return { kind: 'failed' }
+  }
+  if (!saved.ok) return { kind: 'refused', reason: saved.reason, shown: shown.data }
+  return { kind: 'saved', position: saved.position, total: saved.total }
 }
 
 /**
@@ -93,60 +158,64 @@ export async function saveRatingAction(
   formData: FormData,
 ): Promise<ActionState> {
   const round = await requireRound(code)
-  const validId = idSchema.safeParse(treeId).success
-  const shown = positionSchema.safeParse(shownPosition)
-  // Seat, tree and criteria in one round trip; the checks below keep their order
-  const lookup = canRate(round.status) && validId && shown.success
-  const [participant, tree, criteria] = await Promise.all([
-    getCurrentParticipant(round),
-    lookup ? getTreeById(getSupabase(), round.id, treeId) : null,
-    lookup ? listCriteria(getSupabase(), round.id) : [],
-  ])
-  if (!participant) redirect(`/runde/${round.code}`)
-  // Early answers from the lookup; the transaction in saveGuestRating has the last word
-  if (!canRate(round.status)) {
-    return ratingRefused(round.code, round.status === 'finished' ? 'finished' : 'paused', null)
+  const outcome = await storeRating(round, treeId, shownPosition, formData)
+  switch (outcome.kind) {
+    case 'no_seat':
+      redirect(`/runde/${round.code}`)
+    case 'refused':
+      return ratingRefused(round.code, outcome.reason, outcome.shown)
+    case 'invalid':
+      return outcome.state
+    case 'failed':
+      return { message: SAVE_FAILED }
+    case 'saved':
+      refresh(round.code)
+      // Next tree in the current order (counted in the saving transaction)
+      redirect(
+        outcome.position < outcome.total
+          ? `/runde/${round.code}/baum/${outcome.position + 1}?saved=${outcome.position}`
+          : `/runde/${round.code}?saved=${outcome.position}`,
+      )
   }
-  if (!validId) return ratingRefused(round.code, 'tree_gone', null)
-  if (!shown.success) return ratingRefused(round.code, 'moved', null)
-  // Before the form check: a guest whose tree was moved or deleted shouldn't fix missing stars first
-  // and lose them on the reload afterwards
-  if (!tree) return ratingRefused(round.code, 'tree_gone', shown.data)
-  if (tree.position !== shown.data) return ratingRefused(round.code, 'moved', shown.data)
+}
 
-  const parsed = parseRatingForm(formData, criteria)
-  if (!parsed.ok) return { fieldErrors: parsed.fieldErrors, message: parsed.message }
+/** Why a kept rating is refused for good – the client puts "Baum #n konnte nicht gespeichert werden:" in front. */
+const RESEND_REFUSED: Record<Exclude<RefusedReason, 'paused'>, string> = {
+  finished: 'Die Runde ist schon beendet.',
+  tree_gone: TREE_GONE,
+  moved: 'Der Organisator hat die Reihenfolge geändert. Bewerte ihn bitte noch einmal.',
+  incomplete: INCOMPLETE,
+}
 
-  // Only the service call is guarded: redirect()/notFound() below end the action by throwing on purpose.
-  // A database or network failure keeps the guest (and their stars) on the page instead of the error boundary.
-  let saved: Awaited<ReturnType<typeof saveGuestRating>>
-  try {
-    saved = await saveGuestRating(getSupabase(), {
-      roundId: round.id,
-      participantId: participant.id,
-      treeId,
-      shownPosition: shown.data,
-      values: parsed.values,
-      praise: parsed.praise,
-      beer: parsed.beer,
-      schnaps: parsed.schnaps,
-      beerName: parsed.beerName,
-      schnapsName: parsed.schnapsName,
-    })
-  } catch (error) {
-    // Error type only: messages from the database can carry names or ids
-    console.error('saveGuestRating failed', error instanceof Error ? error.name : typeof error)
-    return { message: 'Speichern hat nicht geklappt. Bitte versuch es gleich nochmal.' }
+/**
+ * A rating the guest saved without network, sent once the phone is back online (all arguments
+ * come from the browser's storage). Same checks and service call as saveRatingAction, but it
+ * answers instead of redirecting: the guest may be on another page by now.
+ */
+export async function resendRatingAction(
+  code: string,
+  treeId: unknown,
+  shownPosition: unknown,
+  formData: unknown,
+): Promise<ResendResult> {
+  const round = await getRound(code)
+  if (!round) return { status: 'rejected', message: 'Diese Runde gibt es nicht mehr.' }
+  if (!(formData instanceof FormData)) return { status: 'rejected', message: INCOMPLETE }
+  const outcome = await storeRating(round, treeId, shownPosition, formData)
+  switch (outcome.kind) {
+    case 'no_seat':
+      return { status: 'rejected', message: 'Du bist in dieser Runde nicht mehr angemeldet.' }
+    case 'refused':
+      // Paused: the host will start again – keep it on the phone
+      return outcome.reason === 'paused' ? { status: 'retry' } : { status: 'rejected', message: RESEND_REFUSED[outcome.reason] }
+    case 'invalid':
+      return { status: 'rejected', message: outcome.state?.message ?? INCOMPLETE }
+    case 'failed':
+      return { status: 'retry' }
+    case 'saved':
+      refresh(round.code)
+      return { status: 'sent' }
   }
-  if (!saved.ok) return ratingRefused(round.code, saved.reason, shown.data)
-  refresh(round.code)
-
-  // Next tree in the current order (counted in the saving transaction)
-  redirect(
-    saved.position < saved.total
-      ? `/runde/${round.code}/baum/${saved.position + 1}?saved=${saved.position}`
-      : `/runde/${round.code}?saved=${saved.position}`,
-  )
 }
 
 const NOT_JOINED = 'Tritt der Runde zuerst bei, dann kannst du Fotos hinzufügen.'
