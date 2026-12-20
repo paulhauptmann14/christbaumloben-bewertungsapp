@@ -18,6 +18,8 @@ export const LIMITS = {
   /** Beer / schnaps counter per rating: 0..drinksMax */
   drinksMax: 99,
   pin: 12,
+  /** Photos per tree in total (organizer and guests together); add_tree_photo enforces the same number */
+  treePhotos: 3,
   /** Rejoin link token as bound from the client (UUID + '.' + 22 characters, with headroom) */
   rejoinLink: 100,
 } as const

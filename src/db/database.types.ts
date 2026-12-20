@@ -296,6 +296,56 @@ export type Database = {
           },
         ]
       }
+      tree_photo: {
+        Row: {
+          created_at: string
+          id: string
+          participant_id: string | null
+          path: string
+          round_id: string
+          tree_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          participant_id?: string | null
+          path: string
+          round_id: string
+          tree_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          participant_id?: string | null
+          path?: string
+          round_id?: string
+          tree_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tree_photo_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "participant"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tree_photo_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "round"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tree_photo_tree_id_fkey"
+            columns: ["tree_id"]
+            isOneToOne: false
+            referencedRelation: "tree"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -336,6 +386,15 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      add_tree_photo: {
+        Args: {
+          p_participant_id: string | null
+          p_path: string
+          p_round_id: string
+          p_tree_id: string
+        }
+        Returns: string
       }
       apply_preset: {
         Args: { p_criteria: Json; p_round_id: string }

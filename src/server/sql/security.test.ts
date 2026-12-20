@@ -15,7 +15,7 @@ const PUBLIC_FUNCTIONS = `
 describe('privileges', () => {
   it('functions are not executable by anon', async () => {
     const fns = await rows<{ sig: string }>(db, PUBLIC_FUNCTIONS)
-    expect(fns.length).toBe(18)
+    expect(fns.length).toBe(19)
     for (const { sig } of fns) {
       for (const role of ['anon', 'authenticated']) {
         const [r] = await rows<{ ok: boolean }>(db, `select has_function_privilege('${role}', '${sig}', 'execute') as ok`)
@@ -25,7 +25,7 @@ describe('privileges', () => {
   })
 
   it('service_role may execute the RPC functions', async () => {
-    for (const name of ['create_round', 'claim_pin_attempt', 'reset_pin_attempts', 'set_round_status', 'save_rating', 'add_tree', 'move_tree', 'delete_tree', 'add_criterion', 'move_criterion', 'delete_criterion', 'apply_preset', 'purge_expired', 'load_round_ratings', 'rating_value_counts', 'tree_praise']) {
+    for (const name of ['create_round', 'claim_pin_attempt', 'reset_pin_attempts', 'set_round_status', 'save_rating', 'add_tree', 'move_tree', 'delete_tree', 'add_criterion', 'move_criterion', 'delete_criterion', 'apply_preset', 'purge_expired', 'load_round_ratings', 'rating_value_counts', 'tree_praise', 'add_tree_photo']) {
       const [r] = await rows<{ ok: boolean }>(
         db,
         `select bool_and(has_function_privilege('service_role', p.oid, 'execute')) as ok from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname = $1`,
@@ -47,7 +47,7 @@ describe('privileges', () => {
       db,
       `select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r'`,
     )
-    expect(tables.map((t) => t.relname).sort()).toEqual(['participant', 'rating', 'rating_criteria', 'rating_value', 'round', 'session', 'tree'])
+    expect(tables.map((t) => t.relname).sort()).toEqual(['participant', 'rating', 'rating_criteria', 'rating_value', 'round', 'session', 'tree', 'tree_photo'])
     for (const t of tables) {
       expect(t.relrowsecurity, t.relname).toBe(true)
       for (const role of ['anon', 'authenticated']) {
