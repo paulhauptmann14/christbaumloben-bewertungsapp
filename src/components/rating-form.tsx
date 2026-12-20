@@ -160,7 +160,7 @@ export function RatingForm({
           rows={3}
           aria-describedby="praise-hint"
           placeholder="Was gefällt dir an dem Baum?"
-          className="mt-2 bg-card text-base"
+          className="mt-2 min-h-26 bg-card px-3 py-3 text-base leading-6"
         />
         <p id="praise-hint" className="mt-2 text-sm text-muted-foreground">
           Wird am Ende ohne deinen Namen allen gezeigt.

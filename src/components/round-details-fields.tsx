@@ -63,7 +63,7 @@ export function RoundDetailsFields({
           rows={2}
           aria-invalid={!!errors.description}
           aria-describedby={describedBy(descriptionId, errors.description, hintId)}
-          className={cn('mt-2 min-h-12 text-base', fieldClassName)}
+          className={cn('mt-2 min-h-20 px-3 py-3 text-base leading-6', fieldClassName)}
         />
         <p id={hintId} className="mt-1.5 text-sm text-muted-foreground">
           Optional. Steht unter dem Namen, für alle mit dem Code sichtbar.
