@@ -15,6 +15,7 @@ import {
 } from 'recharts'
 import { ChartContainer, ChartTooltip, type ChartConfig } from '@/components/ui/chart'
 import { formatTime } from '@/lib/format-date'
+import { timeTicks } from '@/lib/time-ticks'
 import { formatScore } from '@/lib/runde/results'
 import type { Stats } from '@/lib/runde/stats'
 
@@ -154,8 +155,9 @@ function DrinksChart({ data }: { data: NonNullable<Stats['drinksTimeline']> }) {
           type="number"
           scale="time"
           domain={['dataMin', 'dataMax']}
+          // Own ticks on whole minutes / quarter hours – the time scale's own ticks repeat "20:31" many times
+          ticks={timeTicks(data[0].time, data[data.length - 1].time)}
           tickFormatter={(t: number) => formatTime(t)}
-          minTickGap={24}
           {...axis}
         />
         <YAxis allowDecimals={false} {...axis} />
