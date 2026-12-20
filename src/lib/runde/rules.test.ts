@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  canAddPhoto,
   canAddTree,
+  canDeletePhoto,
   canEditStructure,
   canJoin,
   canRate,
@@ -8,6 +10,9 @@ import {
   canSeePraise,
   canSeeResults,
   canTransition,
+  hasPhotoRoom,
+  PHOTO_LIMIT_HINT,
+  photoCountLabel,
   statusHint,
 } from './rules'
 
@@ -95,5 +100,34 @@ describe('canSeeLiveResults', () => {
   it('shows it once finished, whatever the switch says', () => {
     expect(canSeeLiveResults({ status: 'finished', liveResults: false })).toBe(true)
     expect(canSeeLiveResults({ status: 'finished', liveResults: true })).toBe(true)
+  })
+})
+
+describe('tree photos', () => {
+  it('can be added before and during the round, not after it', () => {
+    expect(canAddPhoto('setup')).toBe(true)
+    expect(canAddPhoto('active')).toBe(true)
+    expect(canAddPhoto('finished')).toBe(false)
+  })
+
+  it('stop at 3 per tree', () => {
+    expect(hasPhotoRoom(0)).toBe(true)
+    expect(hasPhotoRoom(2)).toBe(true)
+    expect(hasPhotoRoom(3)).toBe(false)
+    expect(hasPhotoRoom(4)).toBe(false)
+    expect(PHOTO_LIMIT_HINT).toBe('Dieser Baum hat schon 3 Fotos.')
+    expect(photoCountLabel(1)).toBe('1 von 3 Fotos')
+    expect(photoCountLabel(3)).toBe('3 von 3 Fotos')
+  })
+
+  it('a guest deletes only their own, the organizer any', () => {
+    const anna = { isAdmin: false, participantId: 'anna' }
+    expect(canDeletePhoto(anna, 'anna')).toBe(true)
+    expect(canDeletePhoto(anna, 'ben')).toBe(false)
+    expect(canDeletePhoto(anna, null)).toBe(false)
+    // Without a seat nobody owns anything – not even photos without an uploader
+    expect(canDeletePhoto({ isAdmin: false, participantId: null }, null)).toBe(false)
+    expect(canDeletePhoto({ isAdmin: true, participantId: null }, 'ben')).toBe(true)
+    expect(canDeletePhoto({ isAdmin: true, participantId: 'anna' }, null)).toBe(true)
   })
 })

@@ -5,8 +5,7 @@ import type { TreeDetails, TreeLike } from './display'
 export const BONUS_PER_STAR = 0.1
 
 export type ResultsInput = {
-  /** `photoPath`: Storage path of the tree's photo, for the callers that show it (computeResults ignores it) */
-  trees: ({ id: string; photoPath?: string | null } & TreeLike)[]
+  trees: ({ id: string } & TreeLike)[]
   /** `bonus`: optional "Zusatzpunkte" – not needed for a complete rating, +BONUS_PER_STAR per star */
   criteria: { id: string; name: string; position: number; weight: number; bonus?: boolean }[]
   /** `beer` / `schnaps`: the guest's cumulative drinks at rating time (null/absent = not given) */

@@ -1,9 +1,9 @@
 import type { Sb } from '@/db/supabase'
 import { treeTitle } from '@/lib/runde/display'
 import type { RingState } from '@/lib/runde/progress'
-import { signedPhotoUrls } from './photos'
 import { getParticipantProgress } from './ratings'
 import type { Round } from './rounds'
+import { titlePhotoUrls } from './tree-photos'
 import { listTrees } from './trees'
 
 export type TreeListItem = {
@@ -12,7 +12,7 @@ export type TreeListItem = {
   /** "Nordmanntanne · 2,20 m" */
   facts: string | null
   description: string | null
-  /** Signed URL of the tree's photo, null without one */
+  /** Signed URL of the tree's title photo (its oldest), null without one */
   photoUrl: string | null
   state: RingState
   href: string
@@ -23,16 +23,16 @@ export async function getTreeListItems(
   round: Pick<Round, 'id' | 'code'>,
   participantId: string,
 ): Promise<TreeListItem[]> {
-  const [treeRows, progress] = await Promise.all([
+  const [treeRows, progress, photos] = await Promise.all([
     listTrees(sb, round.id),
     getParticipantProgress(sb, round.id, participantId),
+    titlePhotoUrls(sb, round.id),
   ])
-  const photos = await signedPhotoUrls(sb, treeRows.flatMap((tree) => (tree.photoPath ? [tree.photoPath] : [])))
   return treeRows.map((tree) => {
     return {
       position: tree.position,
       ...treeTitle(tree),
-      photoUrl: (tree.photoPath && photos[tree.photoPath]) || null,
+      photoUrl: photos[tree.id] ?? null,
       state: progress.get(tree.id) ?? 'open',
       href: `/runde/${round.code}/baum/${tree.position}`,
     }

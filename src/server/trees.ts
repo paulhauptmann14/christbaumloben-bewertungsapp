@@ -2,6 +2,8 @@ import type { Sb } from '@/db/supabase'
 import type { Database } from '@/db/database.types'
 import type { Direction, TreeInput } from '@/lib/validation'
 import { check, countOf, unwrap, unwrapRequired } from './errors'
+import { removePhotosQuietly } from './photos'
+import { treePhotoPaths } from './tree-photos'
 
 type TreeRow = Database['public']['Tables']['tree']['Row']
 
@@ -13,7 +15,6 @@ export type Tree = {
   species: TreeRow['species']
   heightCm: number | null
   description: string | null
-  photoPath: string | null
 }
 
 export type TreeFields = TreeInput
@@ -26,7 +27,6 @@ export const toTree = (row: TreeRow): Tree => ({
   species: row.species,
   heightCm: row.height_cm,
   description: row.description,
-  photoPath: row.photo_path,
 })
 
 export async function listTrees(sb: Sb, roundId: string): Promise<Tree[]> {
@@ -79,11 +79,14 @@ export async function updateTree(sb: Sb, roundId: string, treeId: string, input:
 }
 
 /**
- * Setup only (StructureLockedError otherwise); the remaining trees are renumbered 1..n.
- * Returns the deleted tree's photo path (null: none) – the caller removes the object from Storage.
+ * Setup only (StructureLockedError otherwise); the remaining trees are renumbered 1..n. The tree's photo rows
+ * go with it (cascade), their objects are removed from Storage afterwards.
  */
-export async function deleteTree(sb: Sb, roundId: string, treeId: string): Promise<string | null> {
-  return unwrap(await sb.rpc('delete_tree', { p_round_id: roundId, p_tree_id: treeId }))
+export async function deleteTree(sb: Sb, roundId: string, treeId: string): Promise<void> {
+  const paths = await treePhotoPaths(sb, roundId, { treeId })
+  // delete_tree still returns the old tree.photo_path; that photo is a tree_photo row as well since 20261221
+  check(await sb.rpc('delete_tree', { p_round_id: roundId, p_tree_id: treeId }))
+  if (paths.length > 0) await removePhotosQuietly(sb, paths)
 }
 
 export async function moveTree(

@@ -5,6 +5,8 @@ import { ratingState, type RingState } from '@/lib/runde/progress'
 import { GUEST_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { countCriteria } from './criteria'
 import { check, countOf, raise, unwrap, unwrapRequired } from './errors'
+import { removePhotosQuietly } from './photos'
+import { treePhotoPaths } from './tree-photos'
 
 /** A new guest session: the row stores only the token's hash, the token itself goes into the cookie. */
 async function createSession(sb: Sb, participantId: string, now: Date) {
@@ -111,11 +113,16 @@ export async function countParticipants(sb: Sb, roundId: string): Promise<number
   return countOf(await sb.from('participant').select('id', { count: 'exact', head: true }).eq('round_id', roundId))
 }
 
-/** Removes a guest including sessions and ratings (cascade). Only within the own round. */
+/**
+ * Removes a guest including sessions, ratings and photos (cascade). Only within the own round. The objects of
+ * the guest's photos are removed from Storage afterwards.
+ */
 export async function removeParticipant(sb: Sb, roundId: string, participantId: string): Promise<boolean> {
+  const paths = await treePhotoPaths(sb, roundId, { participantId })
   const removed = unwrapRequired(
     await sb.from('participant').delete().eq('id', participantId).eq('round_id', roundId).select('id'),
   )
+  if (removed.length > 0 && paths.length > 0) await removePhotosQuietly(sb, paths)
   return removed.length > 0
 }
 

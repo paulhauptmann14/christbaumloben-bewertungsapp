@@ -1,3 +1,5 @@
+import { LIMITS } from '@/lib/limits'
+
 export const STATUS_KEYS = ['setup', 'active', 'finished'] as const
 export type RoundStatus = (typeof STATUS_KEYS)[number]
 
@@ -46,6 +48,20 @@ export const canSeePraise = (status: RoundStatus) => status === 'finished'
 /** New trees until the round ends (the database refuses them once it is finished). */
 export const canAddTree = (status: RoundStatus) => status !== 'finished'
 export const TREE_ROUND_FINISHED_HINT = 'Die Runde ist beendet. Neue Bäume gehen nicht mehr.'
+/** Tree photos: organizer and guests, until the round ends (the database refuses them once it is finished). */
+export const canAddPhoto = (status: RoundStatus) => status !== 'finished'
+export const PHOTO_ROUND_FINISHED_HINT = 'Die Runde ist beendet. Neue Fotos gehen nicht mehr.'
+/** At most LIMITS.treePhotos per tree, everyone's together (add_tree_photo checks it under a lock). */
+export const hasPhotoRoom = (count: number) => count < LIMITS.treePhotos
+export const PHOTO_LIMIT_HINT = `Dieser Baum hat schon ${LIMITS.treePhotos} Fotos.`
+export const photoCountLabel = (count: number) => `${count} von ${LIMITS.treePhotos} Fotos`
+
+/** Who looks at a photo: the organizer (admin session) and/or a guest (participant session). */
+export type PhotoViewer = { isAdmin: boolean; participantId: string | null }
+/** Guests delete their own photos, the organizer any. `uploader`: participant ID, null = the organizer. */
+export const canDeletePhoto = (viewer: PhotoViewer, uploader: string | null) =>
+  viewer.isAdmin || (viewer.participantId !== null && uploader === viewer.participantId)
+
 /** What guests (and the host) see while no tree is entered yet. */
 export const NO_TREES_HINT = "Noch kein Baum eingetragen – sobald ihr beim ersten Baum seid, geht's los."
 
