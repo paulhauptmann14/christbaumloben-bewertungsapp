@@ -178,21 +178,28 @@ describe('computeStats – tree titles', () => {
     expect(title(even, 'discussed')).toBeUndefined()
   })
 
-  it('names the beeriest tree by the average beer count of its ratings', () => {
+  it('names the beeriest tree by the beer drunk there (counts are cumulative, so the guest\'s previous count is subtracted)', () => {
     const s = stats([
-      r('anna', 'a', 3, 0, { beer: 1 }),
-      r('ben', 'a', 3, 0, { beer: 2 }),
-      r('anna', 'b', 3, 0, { beer: 4 }),
-      r('ben', 'b', 3, 0, { beer: null }),
-      r('anna', 'c', 3, 0, { schnaps: 9 }),
+      // Anna: 3 at Huber, then 1 more at Meier; Ben: 2 at Huber, then 1 more at Meier
+      r('anna', 'a', 3, 0, { beer: 3 }),
+      r('ben', 'a', 3, 1, { beer: 2 }),
+      r('anna', 'b', 3, 10, { beer: 4 }),
+      r('ben', 'b', 3, 11, { beer: 3 }),
+      r('anna', 'c', 3, 20, { schnaps: 9 }),
     ])
+    // Huber: (3 + 2) / 2 = 2,5 – Meier would win with the raw cumulative counts (3,5), but only 1 was drunk there
     expect(title(s, 'beeriest')).toEqual({
       key: 'beeriest',
       title: 'Bierigster Baum',
-      trees: [{ position: 2, name: 'Familie Meier' }],
-      value: 4,
+      trees: [{ position: 1, name: 'Familie Huber' }],
+      value: 2.5,
     })
     expect(title(stats([r('anna', 'a', 3, 0, { schnaps: 2 })]), 'beeriest')).toBeUndefined()
+  })
+
+  it('never counts a lower count than before as negative beer', () => {
+    const s = stats([r('anna', 'a', 3, 0, { beer: 4 }), r('anna', 'b', 3, 10, { beer: 2 })])
+    expect(title(s, 'beeriest')).toMatchObject({ trees: [{ position: 1, name: 'Familie Huber' }], value: 4 })
   })
 })
 

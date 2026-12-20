@@ -38,6 +38,6 @@ export function titleDetail(title: GuestTitle | TreeTitle): string {
     case 'unanimous':
       return `Noten ${formatScore(title.value)} auseinander`
     case 'beeriest':
-      return `Ø ${formatScore(title.value)} Bier je Bewertung`
+      return `Ø ${formatScore(title.value)} Bier pro Gast hier getrunken`
   }
 }

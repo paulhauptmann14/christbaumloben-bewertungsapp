@@ -37,5 +37,5 @@ it('writes the detail line of each title', () => {
   expect(titleDetail({ key: 'thirstiest', title: '', names: [], value: 7 })).toBe('7 Getränke')
   expect(titleDetail({ key: 'discussed', title: '', trees: [], value: 4 })).toBe('Noten 4,0 auseinander')
   expect(titleDetail({ key: 'unanimous', title: '', trees: [], value: 0 })).toBe('Noten 0,0 auseinander')
-  expect(titleDetail({ key: 'beeriest', title: '', trees: [], value: 2.5 })).toBe('Ø 2,5 Bier je Bewertung')
+  expect(titleDetail({ key: 'beeriest', title: '', trees: [], value: 2.5 })).toBe('Ø 2,5 Bier pro Gast hier getrunken')
 })

@@ -130,9 +130,21 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
     ? [...treeTitle('discussed', extremes(spreads, 'max')), ...treeTitle('unanimous', extremes(spreads, 'min'))]
     : []
 
-  // Beeriest: average beer count of the tree's ratings that have one
+  // Beeriest: average beer drunk AT the tree. The counts are cumulative ("so far"), so each rating's count minus
+  // the guest's highest count from their earlier ratings – otherwise the last trees of the evening always win.
+  const drunkHere = new Map<(typeof input.ratings)[number], number>()
+  for (const id of new Set(input.ratings.map((r) => r.participantId))) {
+    const own = input.ratings
+      .filter((r) => r.participantId === id && typeof r.beer === 'number')
+      .sort((a, b) => time(a.createdAt) - time(b.createdAt))
+    let before = 0
+    for (const r of own) {
+      drunkHere.set(r, Math.max(0, r.beer! - before))
+      before = Math.max(before, r.beer!)
+    }
+  }
   const beers = input.trees.flatMap((t) => {
-    const counts = input.ratings.filter((r) => r.treeId === t.id && typeof r.beer === 'number').map((r) => r.beer!)
+    const counts = input.ratings.filter((r) => r.treeId === t.id && drunkHere.has(r)).map((r) => drunkHere.get(r)!)
     return counts.length > 0 ? [{ id: t.id, value: mean(counts) }] : []
   })
   const beeriest = extremes(beers, 'max').filter((b) => b.value > 0)
