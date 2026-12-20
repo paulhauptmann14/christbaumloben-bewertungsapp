@@ -3,16 +3,17 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { TreeMark } from '@/components/tree-mark'
+import { PaletteToggle } from '@/components/palette-toggle'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { SITE_FRAME_CLASSES, siteFrame } from '@/lib/site-frame'
-import type { Theme } from '@/lib/theme'
+import type { Palette, Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 /**
  * Slim bar on every page: the tree mark leads home from anywhere (admin area, guest pages, results),
- * the theme switch stays on the right. Same width and gutter as the page below (see site-frame).
+ * the palette and theme switches stay on the right. Same width and gutter as the page below (see site-frame).
  */
-export function SiteHeader({ theme }: { theme: Theme | undefined }) {
+export function SiteHeader({ theme, palette }: { theme: Theme | undefined; palette: Palette }) {
   const pathname = usePathname()
   return (
     <header className={cn('mx-auto w-full pt-2 print:hidden', SITE_FRAME_CLASSES[siteFrame(pathname)])}>
@@ -26,7 +27,10 @@ export function SiteHeader({ theme }: { theme: Theme | undefined }) {
         >
           <TreeMark className="size-8" />
         </Link>
-        <ThemeToggle initial={theme} />
+        <div className="flex items-center">
+          <PaletteToggle initial={palette} />
+          <ThemeToggle initial={theme} />
+        </div>
       </div>
     </header>
   )

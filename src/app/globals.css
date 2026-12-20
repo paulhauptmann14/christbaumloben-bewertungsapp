@@ -38,6 +38,8 @@
   --color-gold-ink: var(--gold-ink);
   --color-star: var(--star);
   --color-star-edge: var(--star-edge);
+  --color-palette-red: var(--palette-red);
+  --color-palette-green: var(--palette-green);
 
   /* System font for everything you operate (SF Pro, Roboto, Segoe) – optical sizes and Dynamic Type for free */
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
@@ -60,36 +62,57 @@
 }
 
 /*
- * light-dark(light, dark): fir green and candlelight.
- * Light: creamy paper, deep fir as the only strong color. Dark: night green, fir turns into pale sage.
+ * Two palettes per device (cookie cb_palette → data-palette on <html>), each light-dark(light, dark):
+ *   red (default) – HB-Club red (#be1623, from the club logo) on white; dark: near-black, red buttons.
+ *   green         – fir green and candlelight on creamy paper; dark: night green, fir turns pale sage.
+ * The token is still called --fir in both: it is "the" strong color (links, rings, charts, the tree mark).
  * Gold is only for stars, the leader and the glow; as text it is --gold-ink (4.5:1 on paper).
- * color-scheme decides which value applies – system or toggle.
+ * color-scheme decides which light-dark value applies – system or toggle.
  */
 :root {
   color-scheme: light dark;
 
-  --fir: light-dark(#24493a, #8fc4a8);
   --gold: light-dark(#d9a02b, #f0c14b);
   --gold-ink: light-dark(#7a5600, #f0c14b);
   --star: light-dark(#e0a526, #f0c14b);
   --star-edge: light-dark(#a06c00, #f0c14b);
+  /* Swatches on the palette switch – the same in both palettes */
+  --palette-red: #be1623;
+  --palette-green: light-dark(#24493a, #8fc4a8);
 
   --radius: 0.625rem;
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --destructive: light-dark(#b3261e, #ff8a80);
+  --ring: var(--fir);
+
+  /* Red-white (default). On dark the red stays the button color (white text 6.3:1), text and rings turn lighter. */
+  --fir: light-dark(#be1623, #ff6b73);
+  --primary: #be1623;
+  --primary-foreground: #ffffff;
+  --background: light-dark(#f7f4f3, #140a0b);
+  --foreground: light-dark(#2a1517, #f3eceb);
+  --card: light-dark(#ffffff, #1f1112);
+  --secondary: light-dark(#efe7e6, #2e1a1c);
+  --muted: light-dark(#efe7e6, #1f1112);
+  /* Muted text keeps 4.5:1 on background, card and secondary */
+  --muted-foreground: light-dark(#6a5759, #b7a3a5);
+  --border: light-dark(rgb(190 22 35 / 0.18), rgb(243 236 235 / 0.16));
+  --input: light-dark(rgb(190 22 35 / 0.32), rgb(243 236 235 / 0.28));
+}
+
+:root[data-palette="green"] {
+  --fir: light-dark(#24493a, #8fc4a8);
+  --primary: var(--fir);
+  --primary-foreground: light-dark(#f7f4ea, #0c1813);
   --background: light-dark(#f3f0e6, #0c1813);
   --foreground: light-dark(#1b2a22, #ece6d4);
   --card: light-dark(#fbf9f2, #14241d);
-  --popover-foreground: var(--foreground);
-  --primary: var(--fir);
-  --primary-foreground: light-dark(#f7f4ea, #0c1813);
   --secondary: light-dark(#e6e2d3, #1d3128);
-  --secondary-foreground: var(--foreground);
   --muted: light-dark(#e6e2d3, #14241d);
-  /* Muted text keeps 4.5:1 on the paper background and on the night green */
   --muted-foreground: light-dark(#59655d, #9db0a4);
-  --destructive: light-dark(#b3261e, #ff8a80);
   --border: light-dark(rgb(36 73 58 / 0.2), rgb(236 230 212 / 0.16));
   --input: light-dark(rgb(36 73 58 / 0.34), rgb(236 230 212 / 0.28));
-  --ring: var(--fir);
 }
 
 :root[data-theme="light"] {

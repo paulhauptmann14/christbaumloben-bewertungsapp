@@ -98,6 +98,9 @@ export default function DatenschutzPage() {
         <li>
           <code>cb_theme</code> – merkt sich, ob du das helle oder dunkle Design gewählt hast (1 Jahr).
         </li>
+        <li>
+          <code>cb_palette</code> – merkt sich, ob du das rot-weiße oder grün-weiße Design gewählt hast (1 Jahr).
+        </li>
       </ul>
       <p>
         Kann eine Bewertung mangels Netz nicht gesendet werden, bleibt sie kurz im lokalen Speicher deines

@@ -5,7 +5,7 @@ import { Newsreader } from 'next/font/google'
 import { SiteFooter } from '@/components/site-footer'
 import { SiteHeader } from '@/components/site-header'
 import { VercelAnalytics } from '@/components/vercel-analytics'
-import { THEME_COLORS, THEME_COOKIE, parseTheme } from '@/lib/theme'
+import { PALETTE_COOKIE, THEME_COOKIE, parsePalette, parseTheme, themeColor } from '@/lib/theme'
 import './globals.css'
 
 // Serif with optical sizes for titles and tree names – only used where ui-serif (New York) is missing
@@ -19,13 +19,15 @@ export const metadata: Metadata = {
 
 // Safari tints its bars with theme-color: follow the in-app choice, not only the system setting
 export async function generateViewport(): Promise<Viewport> {
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value)
+  const jar = await cookies()
+  const theme = parseTheme(jar.get(THEME_COOKIE)?.value)
+  const palette = parsePalette(jar.get(PALETTE_COOKIE)?.value)
   return {
     themeColor: theme
-      ? THEME_COLORS[theme]
+      ? themeColor(palette, theme)
       : [
-          { media: '(prefers-color-scheme: light)', color: THEME_COLORS.light },
-          { media: '(prefers-color-scheme: dark)', color: THEME_COLORS.dark },
+          { media: '(prefers-color-scheme: light)', color: themeColor(palette, 'light') },
+          { media: '(prefers-color-scheme: dark)', color: themeColor(palette, 'dark') },
         ],
     colorScheme: theme ?? 'light dark',
   }
@@ -33,11 +35,13 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   // Apply the saved choice on the server – avoids a flash of the wrong colors
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value)
+  const jar = await cookies()
+  const theme = parseTheme(jar.get(THEME_COOKIE)?.value)
+  const palette = parsePalette(jar.get(PALETTE_COOKIE)?.value)
   return (
-    <html lang="de" data-theme={theme} className={newsreader.variable}>
+    <html lang="de" data-theme={theme} data-palette={palette} className={newsreader.variable}>
       <body className="min-h-dvh bg-background font-sans text-foreground antialiased">
-        <SiteHeader theme={theme} />
+        <SiteHeader theme={theme} palette={palette} />
         {/* Own wrapper instead of overflow on body: that would propagate to the viewport */}
         <div className="overflow-x-clip">{children}</div>
         <SiteFooter />

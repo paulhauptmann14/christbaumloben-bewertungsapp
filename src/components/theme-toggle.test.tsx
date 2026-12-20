@@ -15,6 +15,7 @@ function mockSystemDark(dark: boolean) {
 
 beforeEach(() => {
   delete document.documentElement.dataset.theme
+  document.documentElement.dataset.palette = 'green'
   document.cookie = 'cb_theme=; path=/; max-age=0'
 })
 
@@ -55,4 +56,13 @@ it('retints the browser bars to match the chosen theme', async () => {
     [null, '#0c1813'],
   ])
   expect(document.querySelector('meta[name="color-scheme"]')?.getAttribute('content')).toBe('dark')
+})
+
+it('uses the colors of the red-white palette when that is on', async () => {
+  mockSystemDark(false)
+  document.documentElement.dataset.palette = 'red'
+  document.head.innerHTML = '<meta name="theme-color" content="#f7f4f3">'
+  render(<ThemeToggle />)
+  await userEvent.click(screen.getByRole('button', { name: 'Dunkles Design' }))
+  expect(document.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#140a0b')
 })
