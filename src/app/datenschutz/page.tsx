@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { LegalPage } from '@/components/legal-page'
 import { ADMIN_SESSION_DAYS, GUEST_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { OPERATOR, PRIVACY_POLICY_DATE } from '@/lib/legal'
+import { LIMITS } from '@/lib/limits'
 import { RETENTION_DAYS } from '@/lib/runde/retention'
 
 export const metadata: Metadata = { title: 'Datenschutz' }
@@ -44,11 +45,17 @@ export default function DatenschutzPage() {
 
       <h2>Baumfotos</h2>
       <p>
-        Fotos von Bäumen kann nur der Organisator hochladen, freiwillig und pro Baum eines. Dein Browser verkleinert das
-        Foto vor dem Hochladen und entfernt dabei Standortdaten und andere Metadaten (EXIF). Gespeichert wird es privat
-        in Supabase Storage in Frankfurt (EU). Es ist nicht öffentlich: Sehen kann es nur, wer den Link der Runde hat.
-        Das Foto wird gelöscht, sobald der Baum oder die Runde gelöscht wird, spätestens {RETENTION_DAYS} Tage nach dem
-        Erstellen der Runde. Auf dem Ergebnisbild zum Teilen sind keine Fotos.
+        Fotos von Bäumen können der Organisator und alle Gäste der Runde hochladen, freiwillig und höchstens{' '}
+        {LIMITS.treePhotos} pro Baum. Dein Browser verkleinert das Foto vor dem Hochladen und entfernt dabei Standortdaten
+        und andere Metadaten (EXIF). Gespeichert wird es privat in Supabase Storage in Frankfurt (EU). Es ist nicht
+        öffentlich: Sehen kann es jeder, der den Code oder Link der Runde hat. Wer ein Foto hochgeladen hat, zeigt die
+        App nirgends an; sie merkt es sich nur, damit du deine eigenen Fotos wieder löschen kannst. Der Organisator kann
+        jedes Foto löschen. Lade bitte keine Fotos hoch, auf denen Menschen zu erkennen sind, die das nicht möchten.
+      </p>
+      <p>
+        Ein Foto wird gelöscht, sobald du oder der Organisator es löscht oder der Baum, der Gast oder die Runde gelöscht
+        wird, spätestens {RETENTION_DAYS} Tage nach dem Erstellen der Runde. Auf dem Ergebnisbild zum Teilen sind keine
+        Fotos.
       </p>
       <p>
         Außerdem kann der Organisator ein Logo für die Runde hochladen, freiwillig. Es wird wie ein Baumfoto verkleinert
@@ -62,7 +69,7 @@ export default function DatenschutzPage() {
           Jede Runde wird <strong>{RETENTION_DAYS} Tage nach dem Erstellen automatisch gelöscht</strong> – mit allen
           Bäumen und deren Fotos, Gästen, Bewertungen, Lob und Getränkezahlen.
         </li>
-        <li>Der Organisator kann die Runde oder einzelne Gäste jederzeit vorher löschen.</li>
+        <li>Der Organisator kann die Runde, einzelne Gäste oder Fotos jederzeit vorher löschen, du deine eigenen Fotos.</li>
         <li>
           Die Anmeldung auf deinem Gerät läuft für Gäste nach {GUEST_SESSION_DAYS} Tagen ab, für die Verwaltung nach{' '}
           {ADMIN_SESSION_DAYS} Tagen.

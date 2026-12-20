@@ -24,4 +24,5 @@ it('names the numbers that matter', () => {
   expect(text).toContain('+0,1')
   expect(text).toContain('mindestens 2 Bewertungen')
   expect(text).toContain('90 Tage')
+  expect(text).toContain('bis zu 3 Fotos')
 })

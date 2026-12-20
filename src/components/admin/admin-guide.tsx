@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { marginNote, textLinkFocus } from '@/components/styles'
+import { LIMITS } from '@/lib/limits'
 import { MIN_AWARD_RATINGS } from '@/lib/runde/awards'
 import { RETENTION_DAYS } from '@/lib/runde/retention'
 import { cn } from '@/lib/utils'
@@ -54,6 +55,11 @@ export function AdminGuide({ code }: { code: string }) {
           eine kurze Beschreibung. Du musst nicht alle vorher kennen – weitere Bäume kannst du während der Runde
           hinzufügen.
         </p>
+        <p>
+          Pro Baum gibt es bis zu {LIMITS.treePhotos} Fotos, deine und die der Gäste zusammen. Das erste ist das
+          Titelfoto in Listen und in der Tisch-Ansicht. Über ✎ bei einem Baum siehst du alle seine Fotos, fügst weitere
+          hinzu oder löschst jedes davon.
+        </p>
       </Step>
 
       <Step title="2. Gäste einladen">
@@ -79,6 +85,10 @@ export function AdminGuide({ code }: { code: string }) {
           Neuer Baum unterwegs: In der Baumliste der Runde auf „Baum hinzufügen“ tippen. Er kommt hinten dran und taucht
           bei allen nach wenigen Sekunden auf. Die Reihenfolge änderst du unter Bäume – Bewertungen bleiben dabei beim
           richtigen Baum.
+        </p>
+        <p>
+          Gäste können beim Bewerten selbst Fotos zum Baum hinzufügen, bis er {LIMITS.treePhotos} hat, und ihre eigenen
+          wieder löschen. Wer ein Foto hochgeladen hat, sieht niemand. Ein unpassendes Foto löschst du unter Bäume.
         </p>
         <p>
           Unter {tab('/participants', 'Teilnehmer')} siehst du, wer wie weit ist. Hat jemand das Handy gewechselt,

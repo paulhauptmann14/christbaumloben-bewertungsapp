@@ -7,4 +7,4 @@ export const OPERATOR = {
 } as const
 
 /** Date of the current privacy policy – update together with its text. */
-export const PRIVACY_POLICY_DATE = '16. Dezember 2026'
+export const PRIVACY_POLICY_DATE = '20. Dezember 2026'
