@@ -6,6 +6,8 @@ import {
   canEditStructure,
   canJoin,
   canRate,
+  canSetWeight,
+  CRITERION_WEIGHTS,
   canSeeLiveResults,
   canSeePraise,
   canSeeResults,
@@ -129,5 +131,17 @@ describe('tree photos', () => {
     expect(canDeletePhoto({ isAdmin: false, participantId: null }, null)).toBe(false)
     expect(canDeletePhoto({ isAdmin: true, participantId: null }, 'ben')).toBe(true)
     expect(canDeletePhoto({ isAdmin: true, participantId: 'anna' }, null)).toBe(true)
+  })
+})
+
+describe('criterion weights', () => {
+  it('offers 1×, 2× and 3×, 1× by default', () => {
+    expect(CRITERION_WEIGHTS).toEqual([1, 2, 3])
+  })
+
+  it('can be changed until the round is finished', () => {
+    expect(canSetWeight('setup')).toBe(true)
+    expect(canSetWeight('active')).toBe(true)
+    expect(canSetWeight('finished')).toBe(false)
   })
 })

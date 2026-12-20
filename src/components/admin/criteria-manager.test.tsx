@@ -2,7 +2,7 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { addCriterionAction, renameCriterionAction } from '@/app/runde/[code]/admin/actions'
+import { addCriterionAction, renameCriterionAction, setCriterionWeightAction } from '@/app/runde/[code]/admin/actions'
 import { CriteriaManager } from './criteria-manager'
 
 vi.mock('@/app/runde/[code]/admin/actions', () => ({
@@ -10,6 +10,7 @@ vi.mock('@/app/runde/[code]/admin/actions', () => ({
   deleteCriterionAction: vi.fn(),
   moveCriterionAction: vi.fn(),
   renameCriterionAction: vi.fn(),
+  setCriterionWeightAction: vi.fn(),
 }))
 
 const criteria = [
@@ -23,6 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(addCriterionAction).mockResolvedValue({ ok: true })
   vi.mocked(renameCriterionAction).mockResolvedValue({ ok: true })
+  vi.mocked(setCriterionWeightAction).mockResolvedValue({ ok: true })
 })
 
 it('focuses the name field when renaming opens', async () => {
@@ -90,4 +92,28 @@ it('sends the bonus checkbox with the new criterion', async () => {
   const fd = vi.mocked(addCriterionAction).mock.calls[0][2] as FormData
   expect(fd.get('name')).toBe('Easter Egg')
   expect(fd.get('bonus')).toBe('on')
+})
+
+it('offers a weight for each main criterion, 1× by default, none for bonus criteria', () => {
+  render(<CriteriaManager code="8GXBW5" criteria={[...withBonus.slice(0, 1), { ...criteria[1], weight: 2 }, withBonus[2]]} locked />)
+  expect(screen.getByRole('combobox', { name: 'Gewicht von Farbe' })).toHaveValue('1')
+  expect(screen.getByRole('combobox', { name: 'Gewicht von Geruch' })).toHaveValue('2')
+  expect(screen.queryByRole('combobox', { name: 'Gewicht von Krippe' })).not.toBeInTheDocument()
+  // The structure lock (round running) doesn't lock the weights
+  expect(screen.getByRole('combobox', { name: 'Gewicht von Farbe' })).toBeEnabled()
+  expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain('zählt 3×')
+})
+
+it('saves a new weight as soon as it is picked', async () => {
+  const user = userEvent.setup()
+  setup()
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Gewicht von Geruch' }), '3')
+  expect(setCriterionWeightAction).toHaveBeenCalledTimes(1)
+  const fd = vi.mocked(setCriterionWeightAction).mock.calls[0][3] as FormData
+  expect(fd.get('weight')).toBe('3')
+})
+
+it('locks the weights once the round is finished', () => {
+  render(<CriteriaManager code="8GXBW5" criteria={criteria} locked weightLocked />)
+  expect(screen.getByRole('combobox', { name: 'Gewicht von Farbe' })).toBeDisabled()
 })

@@ -6,6 +6,7 @@ import {
   deleteCriterionAction,
   moveCriterionAction,
   renameCriterionAction,
+  setCriterionWeightAction,
 } from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
 import { describedBy, FieldError } from '@/components/field-error'
@@ -15,10 +16,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
-import { STRUCTURE_LOCK_HINT } from '@/lib/runde/rules'
+import { CRITERION_WEIGHTS, STRUCTURE_LOCK_HINT } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 
-type CriterionData = { id: string; name: string; position: number; bonus?: boolean }
+type CriterionData = { id: string; name: string; position: number; bonus?: boolean; weight?: number }
 
 function NameForm({
   action,
@@ -90,6 +91,40 @@ function NameForm({
   )
 }
 
+/** "zählt 2×": saved as soon as it is picked. Only main criteria have a weight. */
+function WeightSelect({ code, criterion, disabled }: { code: string; criterion: CriterionData; disabled: boolean }) {
+  const [state, formAction] = useActionState(setCriterionWeightAction.bind(null, code, criterion.id), undefined)
+  const id = useId()
+  const weight = criterion.weight ?? 1
+  return (
+    <form action={formAction} className="flex items-center">
+      <label htmlFor={id} className="sr-only">
+        Gewicht von {criterion.name}
+      </label>
+      <select
+        // A new weight from the server (after the refresh) replaces what the select shows
+        key={weight}
+        id={id}
+        name="weight"
+        defaultValue={String(weight)}
+        disabled={disabled}
+        onChange={(e) => e.currentTarget.form?.requestSubmit()}
+        aria-describedby={`${id}-status`}
+        className="h-12 rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30"
+      >
+        {CRITERION_WEIGHTS.map((w) => (
+          <option key={w} value={w}>
+            zählt {w}×
+          </option>
+        ))}
+      </select>
+      <span id={`${id}-status`} role="status" className="ml-2 text-sm text-destructive empty:hidden">
+        {state && !state.ok ? state.message : ''}
+      </span>
+    </form>
+  )
+}
+
 function CriterionRow({
   code,
   criterion,
@@ -97,6 +132,7 @@ function CriterionRow({
   isLast,
   isOnly,
   locked,
+  weightLocked,
 }: {
   code: string
   criterion: CriterionData
@@ -104,6 +140,7 @@ function CriterionRow({
   isLast: boolean
   isOnly: boolean
   locked: boolean
+  weightLocked: boolean
 }) {
   const [editing, setEditing] = useState(false)
   return (
@@ -111,6 +148,7 @@ function CriterionRow({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="w-6 text-right text-sm text-muted-foreground">{criterion.position}</span>
         <p className="min-w-40 flex-1 truncate font-medium">{criterion.name}</p>
+        {!criterion.bonus && <WeightSelect code={code} criterion={criterion} disabled={weightLocked} />}
         <RowActions
           label={criterion.name}
           moveUp={moveCriterionAction.bind(null, code, criterion.id, 'up')}
@@ -150,11 +188,13 @@ function CriterionList({
   code,
   criteria,
   locked,
+  weightLocked,
   className,
 }: {
   code: string
   criteria: CriterionData[]
   locked: boolean
+  weightLocked: boolean
   className?: string
 }) {
   return (
@@ -169,6 +209,7 @@ function CriterionList({
           // The last main criterion can't go: a round needs one to be rated at all
           isOnly={criteria.length === 1 && !c.bonus}
           locked={locked}
+          weightLocked={weightLocked}
         />
       ))}
     </ol>
@@ -179,24 +220,28 @@ export function CriteriaManager({
   code,
   criteria,
   locked,
+  weightLocked = false,
 }: {
   code: string
   criteria: CriterionData[]
+  /** Structure lock: adding, removing and moving criteria (setup only) */
   locked: boolean
+  /** Weights stay changeable during the round, only the end fixes them */
+  weightLocked?: boolean
 }) {
   const main = criteria.filter((c) => !c.bonus)
   const bonus = criteria.filter((c) => c.bonus)
   return (
     <div className="grid grid-cols-1 gap-8">
       {locked && <p className={marginNote}>{STRUCTURE_LOCK_HINT}</p>}
-      <CriterionList code={code} criteria={main} locked={locked} />
+      <CriterionList code={code} criteria={main} locked={locked} weightLocked={weightLocked} />
       {bonus.length > 0 && (
         <section aria-labelledby="bonus-criteria-heading">
           <h2 id="bonus-criteria-heading" className="text-sm font-medium">
             Zusatzpunkte
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">Freiwillig für Gäste, jeder Stern bringt +0,1 obendrauf.</p>
-          <CriterionList code={code} criteria={bonus} locked={locked} className="mt-2" />
+          <CriterionList code={code} criteria={bonus} locked={locked} weightLocked={weightLocked} className="mt-2" />
         </section>
       )}
       {!locked && (

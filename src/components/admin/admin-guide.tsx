@@ -51,6 +51,11 @@ export function AdminGuide({ code }: { code: string }) {
           hat.
         </p>
         <p>
+          Jedes Hauptkriterium zählt erst einmal gleich viel. Soll eins wichtiger sein, stell es auf „zählt 2×“ oder
+          „zählt 3×“. Das geht bis zum Ende der Runde, die Noten werden dann einfach neu gerechnet. Unter „So wird
+          gerechnet“ siehst du, wie viel Prozent jedes Kriterium ausmacht.
+        </p>
+        <p>
           Unter {tab('/trees', 'Bäume')} trägst du die Bäume ein: Baumbesitzer, auf Wunsch Baumart, Höhe, Foto und
           eine kurze Beschreibung. Du musst nicht alle vorher kennen – weitere Bäume kannst du während der Runde
           hinzufügen.

@@ -12,6 +12,7 @@ import { normalizeCode } from '@/lib/runde/code'
 import {
   criterionAddSchema,
   criterionNameSchema,
+  criterionWeightSchema,
   directionSchema,
   formValue,
   idSchema,
@@ -23,8 +24,8 @@ import {
   treeInputSchema,
 } from '@/lib/validation'
 import { PRESET_KEYS } from '@/lib/runde/presets'
-import { canAddTree, TREE_ROUND_FINISHED_HINT } from '@/lib/runde/rules'
-import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriterion } from '@/server/criteria'
+import { canAddTree, canSetWeight, TREE_ROUND_FINISHED_HINT, WEIGHT_LOCK_HINT } from '@/lib/runde/rules'
+import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriterion, setCriterionWeight } from '@/server/criteria'
 import { RoundFinishedError, StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
 import { deleteRound, updateRoundDetails, setLiveResults, setRoundStatus } from '@/server/rounds'
@@ -208,6 +209,23 @@ export async function renameCriterionAction(
   const parsed = criterionNameSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
   await renameCriterion(getSupabase(), round.id, criterionId, parsed.data.name)
+  refresh(round.code)
+  return { ok: true }
+}
+
+/** How much a main criterion counts – in setup and during the round, not once the result is final. */
+export async function setCriterionWeightAction(
+  code: string,
+  criterionId: string,
+  _prev: ActionState,
+  fd: FormData,
+): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  if (!idSchema.safeParse(criterionId).success) return INVALID
+  if (!canSetWeight(round.status)) return { message: WEIGHT_LOCK_HINT }
+  const parsed = criterionWeightSchema.safeParse(formValue(fd, 'weight'))
+  if (!parsed.success) return INVALID
+  await setCriterionWeight(getSupabase(), round.id, criterionId, parsed.data)
   refresh(round.code)
   return { ok: true }
 }

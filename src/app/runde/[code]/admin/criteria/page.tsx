@@ -5,7 +5,7 @@ import { ScoringExplainer } from '@/components/scoring-explainer'
 import { getSupabase } from '@/db/supabase'
 import { getAdminRound } from '@/lib/data'
 import { marginNote } from '@/components/styles'
-import { canEditStructure } from '@/lib/runde/rules'
+import { canEditStructure, canSetWeight } from '@/lib/runde/rules'
 import { scoring } from '@/lib/runde/scoring'
 import { countRoundRatings, listCriteria } from '@/server/criteria'
 
@@ -29,7 +29,8 @@ export default async function CriteriaPage({ params }: { params: Promise<{ code:
         <CriteriaManager
           code={round.code}
           locked={!canEditStructure(round.status)}
-          criteria={criteria.map(({ id, name, position, bonus }) => ({ id, name, position, bonus }))}
+          weightLocked={!canSetWeight(round.status)}
+          criteria={criteria.map(({ id, name, position, bonus, weight }) => ({ id, name, position, bonus, weight }))}
         />
         <section aria-labelledby="scoring-heading" className="mt-6 max-w-xl">
           <h2 id="scoring-heading" className="text-sm font-medium">

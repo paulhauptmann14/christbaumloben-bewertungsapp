@@ -21,8 +21,14 @@ export function statusHint(status: RoundStatus): string {
  * or become incomplete. Reordering trees is always allowed – ratings follow the tree, not its number.
  */
 export const canEditStructure = (status: RoundStatus) => status === 'setup'
+/** How much a main criterion can count (1× is the default); bonus criteria have no weight. */
+export const CRITERION_WEIGHTS = [1, 2, 3] as const
+export type CriterionWeight = (typeof CRITERION_WEIGHTS)[number]
+/** Weights only change how the stars are averaged, so they can change until the result is final. */
+export const canSetWeight = (status: RoundStatus) => status !== 'finished'
+export const WEIGHT_LOCK_HINT = 'Die Runde ist beendet – die Gewichte stehen fest.'
 export const STRUCTURE_LOCK_HINT =
-  'Die Runde läuft. Kriterien und Bewertungssystem ändern geht nur in der Vorbereitung, umbenennen immer.'
+  'Die Runde läuft. Kriterien und Bewertungssystem ändern geht nur in der Vorbereitung, umbenennen immer, Gewichte bis zum Ende.'
 export const TREE_LOCK_HINT =
   'Die Runde läuft. Umsortieren geht weiter, Löschen nur in der Vorbereitung.'
 /** Longer explanation behind the info button next to TREE_LOCK_HINT */

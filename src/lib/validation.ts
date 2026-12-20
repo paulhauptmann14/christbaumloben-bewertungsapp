@@ -134,6 +134,9 @@ export const directionSchema = z.enum(['up', 'down'])
 export const positionSchema = z.number().int().min(1)
 export type Direction = z.infer<typeof directionSchema>
 /** Form value of the live-results switch */
+/** A criterion weight from the select: 1, 2 or 3 */
+export const criterionWeightSchema = z.enum(['1', '2', '3']).transform(Number)
+
 export const liveResultsSchema = z.enum(['true', 'false'])
 export const statusSchema = z.enum(STATUS_KEYS)
 

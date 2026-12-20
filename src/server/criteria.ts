@@ -93,6 +93,18 @@ export async function renameCriterion(sb: Sb, roundId: string, criterionId: stri
   check(await sb.from('rating_criteria').update({ name }).eq('id', criterionId).eq('round_id', roundId))
 }
 
+/** How much a main criterion counts. Bonus criteria keep their weight (they add stars × 0,1 instead). */
+export async function setCriterionWeight(sb: Sb, roundId: string, criterionId: string, weight: number) {
+  check(
+    await sb
+      .from('rating_criteria')
+      .update({ weight })
+      .eq('id', criterionId)
+      .eq('round_id', roundId)
+      .eq('bonus', false),
+  )
+}
+
 export async function deleteCriterion(
   sb: Sb,
   roundId: string,
