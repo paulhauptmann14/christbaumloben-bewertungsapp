@@ -183,3 +183,20 @@ it('leaves out the own line and a missing kind of drink', () => {
   expect(region).toHaveTextContent('im Schnitt 2,0 Bier')
   expect(region).not.toHaveTextContent('2,0 Bier ·')
 })
+
+it('shows "Zahlen & Diagramme" only once finished', () => {
+  const stats = {
+    guestTitles: [{ key: 'strictest' as const, title: 'Strengster Juror', names: ['Anna'], value: 2 }],
+    treeTitles: [],
+    ratingCount: 2,
+    starDistribution: [],
+    criterionAverages: [],
+    treeRanges: [],
+    drinksTimeline: null,
+  }
+  const { unmount } = render(<ResultsView results={results([tree(1, 4, 1)])} status="active" scale="five" stats={stats} />)
+  expect(screen.queryByRole('region', { name: 'Zahlen & Diagramme' })).not.toBeInTheDocument()
+  unmount()
+  render(<ResultsView results={results([tree(1, 4, 1)])} status="finished" scale="five" stats={stats} />)
+  expect(screen.getByRole('region', { name: 'Zahlen & Diagramme' })).toHaveTextContent('Anna')
+})

@@ -31,6 +31,7 @@ export function JoinForm({ action }: { action: FormAction }) {
         className="mt-2 h-14 border-foreground/40 bg-card text-lg lg:max-w-md"
       />
       <FieldError fieldId="name" errors={state?.fieldErrors?.name} />
+      <p className="mt-3 text-sm text-muted-foreground">Am Ende gibt es Statistiken – auch mit Namen.</p>
       <BottomBar>
         <Button type="submit" size="main" disabled={pending}>
           Beitreten

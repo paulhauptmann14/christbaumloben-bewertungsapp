@@ -18,6 +18,9 @@ export type ResultsInput = {
     /** Optional names of the drinks at this tree (null/absent = not given) */
     beerName?: string | null
     schnapsName?: string | null
+    /** When the rating was first saved / last saved (ISO timestamps; absent in older callers and tests) */
+    createdAt?: string
+    updatedAt?: string
   }[]
 }
 

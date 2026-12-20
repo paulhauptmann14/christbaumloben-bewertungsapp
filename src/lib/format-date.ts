@@ -9,3 +9,10 @@ const dateFormat = new Intl.DateTimeFormat('de-DE', {
 export function formatDate(date: Date): string {
   return dateFormat.format(date)
 }
+
+const timeFormat = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' })
+
+/** "21:05" in German time – for times of the evening (statistics). */
+export function formatTime(date: Date | number): string {
+  return timeFormat.format(date)
+}

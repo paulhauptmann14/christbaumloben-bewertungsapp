@@ -120,6 +120,10 @@ export function AdminGuide({ code }: { code: string }) {
           Auf der Ergebnisseite gibt es das Siegerbild zum Herunterladen und Teilen – ab elf Bäumen verteilt auf mehrere
           Bilder.
         </p>
+        <p>
+          Dazu kommen „Zahlen &amp; Diagramme“ mit Titeln wie „Strengster Juror“ – mit Namen, darauf werden Gäste beim
+          Beitreten hingewiesen.
+        </p>
       </Step>
 
       <Step title="Gut zu wissen">

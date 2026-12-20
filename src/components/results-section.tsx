@@ -3,6 +3,8 @@ import { getSupabase } from '@/db/supabase'
 import { computeDrinks } from '@/lib/runde/drinks'
 import { computeReview } from '@/lib/runde/review'
 import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
+import { computeStats } from '@/lib/runde/stats'
+import { listParticipantNames } from '@/server/participants'
 import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
 import type { Round } from '@/server/rounds'
 import { photoGalleries } from '@/server/tree-photos'
@@ -10,28 +12,46 @@ import { photoGalleries } from '@/server/tree-photos'
 /**
  * `reviewFor`: undefined = no review (admin area), null = group part only (not a guest),
  * participant ID = personal review. Only computed once the round is finished.
+ * `withStats`: "Zahlen & Diagramme" (with guest names) – only on the results page, only once finished.
  */
 export async function ResultsSection({
   round,
   isAdmin,
   reviewFor,
+  withStats = false,
 }: {
   round: Round
   isAdmin: boolean
   reviewFor?: string | null
+  withStats?: boolean
 }) {
   if (!canSeeResults(round.status, isAdmin)) {
     return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald die Runde läuft.</p>
   }
-  const [{ input, results }, praise, galleries] = await Promise.all([
+  const finished = round.status === 'finished'
+  const [{ input, results }, praise, galleries, names] = await Promise.all([
     loadResultsWithInput(getSupabase(), round.id),
     // Praise aren't loaded at all before the end
     canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
     // Shown only, nothing to delete here
     photoGalleries(getSupabase(), round.id, { isAdmin: false, participantId: null }),
+    // Guest names are loaded for the statistics only, and only the title holders reach the page
+    finished && withStats ? listParticipantNames(getSupabase(), round.id) : undefined,
   ])
-  const review = round.status === 'finished' && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
-  const drinks = round.status === 'finished' ? computeDrinks(input, reviewFor ?? null) : null
+  const review = finished && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
+  const drinks = finished ? computeDrinks(input, reviewFor ?? null) : null
+  const stats = names ? computeStats(input, results, names) : null
   const photos = Object.fromEntries(Object.entries(galleries).map(([treeId, gallery]) => [treeId, gallery.photos]))
-  return <ResultsView results={results} status={round.status} scale={round.scale} praise={praise} review={review} photos={photos} drinks={drinks} />
+  return (
+    <ResultsView
+      results={results}
+      status={round.status}
+      scale={round.scale}
+      praise={praise}
+      review={review}
+      photos={photos}
+      drinks={drinks}
+      stats={stats}
+    />
+  )
 }

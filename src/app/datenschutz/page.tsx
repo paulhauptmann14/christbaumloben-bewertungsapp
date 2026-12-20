@@ -39,8 +39,15 @@ export default function DatenschutzPage() {
       <p>
         Zweck ist allein die Durchführung der Runde. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzung des
         Dienstes, den du aufrufst). Das Lob wird erst nach dem Ende der Runde angezeigt und dann ohne Namen. Die Getränkezahlen
-        erscheinen am Ende nur als Summen und Durchschnitte, ohne Namen; die eigenen siehst nur du. Die Namen von Bier
+        erscheinen am Ende als Summen und Durchschnitte, ohne Namen; die eigenen siehst nur du. Die Namen von Bier
         und Schnaps erscheinen am Ende je Baum, ebenfalls ohne deinen Namen.
+      </p>
+      <p>
+        <strong>Statistiken mit Namen:</strong> Nach dem Ende einer Runde zeigt die Ergebnisseite Statistiken. Dabei
+        können Gastnamen mit Titeln wie „Strengster Juror“, „Großzügigster Juror“, „Am schnellsten fertig“ oder
+        „Durstigster Gast“ erscheinen – berechnet aus den Sternen, den Zeitpunkten der Bewertungen und den
+        Getränkezahlen. Sehen kann das jeder, der den Code oder Link der Runde hat. Einzelne Noten anderer Gäste zeigt
+        die App weiterhin nicht. Darauf weist die App schon beim Beitreten hin.
       </p>
 
       <h2>Baumfotos</h2>

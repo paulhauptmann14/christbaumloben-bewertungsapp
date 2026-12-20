@@ -153,3 +153,12 @@ export async function listParticipantProgress(sb: Sb, roundId: string) {
     return { ...person, trees: states, doneCount: states.filter((s) => s === 'done').length }
   })
 }
+
+/**
+ * Names by participant ID – only for the statistics at the end ("Strengster Juror" …), which are the one place
+ * that shows guest names next to results. Never hand this map to a page as a whole.
+ */
+export async function listParticipantNames(sb: Sb, roundId: string): Promise<Record<string, string>> {
+  const rows = unwrapRequired(await sb.from('participant').select('id, name').eq('round_id', roundId))
+  return Object.fromEntries(rows.map((row) => [row.id, row.name]))
+}

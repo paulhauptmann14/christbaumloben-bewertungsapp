@@ -81,7 +81,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
       )}
       {/* Live results off: nothing is loaded, so nothing can leak – the page keeps polling and flips at the end */}
       {canSeeLiveResults(round) ? (
-        <ResultsSection round={round} isAdmin={admin} reviewFor={participant?.id ?? null} />
+        <ResultsSection round={round} isAdmin={admin} reviewFor={participant?.id ?? null} withStats />
       ) : (
         <p role="status" className={cn(marginNote, 'mt-10')}>
           {LIVE_RESULTS_HIDDEN_HINT}

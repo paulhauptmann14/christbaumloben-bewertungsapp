@@ -2,6 +2,7 @@ import { DrinksSummary } from '@/components/drinks-summary'
 import { PhotoStrip, type StripPhoto } from '@/components/photo-strip'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
+import { ResultsStats } from '@/components/results-stats'
 import { ScoringExplainer } from '@/components/scoring-explainer'
 import { computeAwards } from '@/lib/runde/awards'
 import type { DrinkSummary } from '@/lib/runde/drinks'
@@ -9,6 +10,7 @@ import type { RoundStatus } from '@/lib/runde/rules'
 import { SCALES, type Scale } from '@/lib/runde/presets'
 import { formatScaled, formatScore, type Results, type TreeResult } from '@/lib/runde/results'
 import type { Review } from '@/lib/runde/review'
+import type { Stats } from '@/lib/runde/stats'
 import { cn } from '@/lib/utils'
 
 /** "Platz 2", and "Platz 2 · gleichauf" when another tree shares the rank */
@@ -162,6 +164,7 @@ export function ResultsView({
   review,
   photos,
   drinks,
+  stats,
 }: {
   results: Results
   status: RoundStatus
@@ -172,6 +175,8 @@ export function ResultsView({
   photos?: Record<string, readonly StripPhoto[]>
   /** Drink statistics; only shown once the round is finished */
   drinks?: DrinkSummary | null
+  /** "Zahlen & Diagramme" (with guest names); only passed on the finished results page */
+  stats?: Stats | null
 }) {
   const revealed = status === 'finished'
   const ranked = results.trees.filter((w) => w.rank !== null)
@@ -267,6 +272,8 @@ export function ResultsView({
       {review && <ResultsReview review={review} scale={scale} />}
 
       {revealed && drinks && <DrinksSummary summary={drinks} />}
+
+      {revealed && stats && <ResultsStats stats={stats} />}
 
       {praise && <TreePraise trees={byPosition} praise={praise} />}
 
