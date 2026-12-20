@@ -25,11 +25,12 @@ export default async function AdminLayout({
   return (
     <main
       className={cn(
-        'mx-auto w-full pt-4 pb-24 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-12 lg:pt-8',
+        // Printing (Druckansicht): only the page itself, full width
+        'mx-auto w-full pt-4 pb-24 lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-x-12 lg:pt-8 print:block print:max-w-none print:p-0',
         SITE_FRAME_CLASSES.admin,
       )}
     >
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 lg:col-span-2 lg:mb-10">
+      <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4 lg:col-span-2 lg:mb-10 print:hidden">
         <div className="min-w-0">
           <RoundCode code={round.code} />
           <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">

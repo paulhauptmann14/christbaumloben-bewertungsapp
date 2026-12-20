@@ -35,3 +35,15 @@ it('every admin action checks admin access itself', () => {
     expect(block, name).toMatch(/getAdminRound\(/)
   }
 })
+
+// Route handlers (downloads like the CSV export) run without any layout at all
+it('every admin route handler checks admin access itself', () => {
+  const found = [...files(adminDir, 'route.ts'), ...files(adminDir, 'route.tsx')]
+  expect(found.length).toBeGreaterThanOrEqual(1)
+  for (const route of found) {
+    const source = readFileSync(route, 'utf8')
+    for (const handler of source.split(/(?=export async function )/).slice(1)) {
+      expect(handler, route).toMatch(/getAdminRound\(/)
+    }
+  }
+})

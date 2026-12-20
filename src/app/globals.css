@@ -254,3 +254,21 @@
   .arrive-prev form > :not(.material-bar) { animation-name: fade-in; }
   [data-slot="alert-dialog-content"] { --tw-enter-scale: 1 !important; }
 }
+
+/*
+ * Printing (Verwaltung › Ergebnisse › Druckansicht, also "Als PDF sichern"): black on white whatever the theme,
+ * so paper and toner don't get the night green. Header, footer and navigation hide themselves (print:hidden).
+ */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --background: #fff;
+    --card: #fff;
+    --foreground: #000;
+    --muted-foreground: #333;
+    --border: #999;
+    --fir: #000;
+    --gold-ink: #000;
+  }
+}

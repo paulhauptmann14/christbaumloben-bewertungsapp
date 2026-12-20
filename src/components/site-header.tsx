@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 export function SiteHeader({ theme }: { theme: Theme | undefined }) {
   const pathname = usePathname()
   return (
-    <header className={cn('mx-auto w-full pt-2', SITE_FRAME_CLASSES[siteFrame(pathname)])}>
+    <header className={cn('mx-auto w-full pt-2 print:hidden', SITE_FRAME_CLASSES[siteFrame(pathname)])}>
       {/* Negative margin: tap areas reach into the gutter, the mark stays on the content edge */}
       <div className="-mx-2 flex items-center justify-between">
         <Link

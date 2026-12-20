@@ -122,7 +122,8 @@ export function AdminGuide({ code }: { code: string }) {
         </p>
         <p>
           Dazu kommen „Zahlen &amp; Diagramme“ mit Titeln wie „Strengster Juror“ (mit Namen, darauf werden Gäste beim
-          Beitreten hingewiesen) und für jeden Baum ein Steckbrief mit Titelfoto zum Teilen.
+          Beitreten hingewiesen) und für jeden Baum ein Steckbrief mit Titelfoto zum Teilen. Unter Ergebnisse lädst du
+          alles als Tabelle herunter oder öffnest eine Druckansicht – auch schon während der Runde.
         </p>
       </Step>
 

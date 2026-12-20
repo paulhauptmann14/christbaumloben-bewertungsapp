@@ -12,7 +12,7 @@ export function SiteFooter() {
   return (
     <footer
       className={cn(
-        'mx-auto flex w-full gap-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:pb-6',
+        'mx-auto flex w-full gap-6 pb-[calc(6rem+env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:pb-6 print:hidden',
         SITE_FRAME_CLASSES[frame],
       )}
     >

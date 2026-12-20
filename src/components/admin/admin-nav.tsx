@@ -20,7 +20,7 @@ export function AdminNav({ code }: { code: string }) {
   return (
     <nav
       aria-label="Verwaltung"
-      className="mb-8 flex flex-wrap gap-x-5 border-b border-border lg:mb-0 lg:flex-col lg:flex-nowrap lg:gap-0 lg:border-b-0"
+      className="mb-8 flex flex-wrap gap-x-5 border-b border-border lg:mb-0 lg:flex-col lg:flex-nowrap lg:gap-0 lg:border-b-0 print:hidden"
     >
       {TABS.map((tab) => {
         const href = base + tab.path
