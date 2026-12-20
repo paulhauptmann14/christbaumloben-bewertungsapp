@@ -6,7 +6,7 @@ import { z } from 'zod'
 import { getSupabase } from '@/db/supabase'
 import { clearAdminCookie } from '@/lib/auth/admin-session'
 import { clearParticipantCookie } from '@/lib/auth/participant-session'
-import type { ActionState } from '@/lib/action-state'
+import type { ActionState, PhotoUpload } from '@/lib/action-state'
 import { getAdminRound } from '@/lib/data'
 import { normalizeCode } from '@/lib/runde/code'
 import {
@@ -29,8 +29,8 @@ import { RoundFinishedError, StructureLockedError } from '@/server/structure'
 import { lockRejoinLink, removeParticipant } from '@/server/participants'
 import { deleteRound, updateRoundDetails, setLiveResults, setRoundStatus } from '@/server/rounds'
 import { clearLogo, confirmLogo, createLogoUpload } from '@/server/logo'
-import { clearPhoto, confirmPhoto, createPhotoUpload, removePhotosQuietly } from '@/server/photos'
 import { addTree, deleteTree, moveTree, updateTree } from '@/server/trees'
+import { finishPhotoUpload, removeTreePhoto, startPhotoUpload } from '../photo-steps'
 
 const refresh = (code: string) => revalidatePath(`/runde/${code}`, 'layout')
 const INVALID: ActionState = { message: 'Ungültige Anfrage. Bitte lade die Seite neu.' }
@@ -119,47 +119,27 @@ export async function updateTreeAction(
 export async function deleteTreeAction(code: string, treeId: string): Promise<void> {
   const round = await getAdminRound(code)
   if (!idSchema.safeParse(treeId).success) return
-  const deleted: { photoPath: string | null } = { photoPath: null }
-  await unlessLocked(async () => {
-    deleted.photoPath = await deleteTree(getSupabase(), round.id, treeId)
-  })
-  if (deleted.photoPath) await removePhotosQuietly(getSupabase(), [deleted.photoPath])
+  // The service removes the photos' objects once the tree is gone
+  await unlessLocked(() => deleteTree(getSupabase(), round.id, treeId))
   refresh(round.code)
 }
 
-export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string } | { ok: false; message: string }
-const PHOTO_FAILED = 'Das Foto konnte nicht hochgeladen werden. Versuch es noch einmal.'
-
-/** Step 1 of a photo upload: a signed URL the browser PUTs the downscaled JPEG to. */
+/** Step 1 of adding a photo: a signed URL the browser PUTs the downscaled JPEG to (until the round ends, max. 3 per tree). */
 export async function createPhotoUploadAction(code: string, treeId: string): Promise<PhotoUpload> {
   const round = await getAdminRound(code)
-  if (!idSchema.safeParse(treeId).success) return { ok: false, message: 'Ungültige Anfrage. Bitte lade die Seite neu.' }
-  try {
-    return { ok: true, ...(await createPhotoUpload(getSupabase(), round.id, treeId)) }
-  } catch {
-    return { ok: false, message: PHOTO_FAILED }
-  }
+  return startPhotoUpload(round, treeId)
 }
 
-/** Step 3: the upload is done, the object becomes the tree's photo (the service checks the path). */
+/** Step 3: the upload is done, the object becomes an organizer photo of the tree. */
 export async function confirmPhotoAction(code: string, treeId: string, path: string): Promise<ActionState> {
   const round = await getAdminRound(code)
-  if (!idSchema.safeParse(treeId).success || typeof path !== 'string') return INVALID
-  try {
-    await confirmPhoto(getSupabase(), round.id, treeId, path)
-  } catch {
-    return { message: PHOTO_FAILED }
-  }
-  refresh(round.code)
-  return { ok: true }
+  return finishPhotoUpload(round, treeId, null, path)
 }
 
-export async function removePhotoAction(code: string, treeId: string): Promise<ActionState> {
+/** The organizer deletes any photo of the round, guests' included – in every status. */
+export async function deletePhotoAction(code: string, photoId: string): Promise<ActionState> {
   const round = await getAdminRound(code)
-  if (!idSchema.safeParse(treeId).success) return INVALID
-  await clearPhoto(getSupabase(), round.id, treeId)
-  refresh(round.code)
-  return { ok: true }
+  return removeTreePhoto(round, photoId, { admin: true })
 }
 
 const LOGO_FAILED = 'Das Logo konnte nicht hochgeladen werden. Versuch es noch einmal.'

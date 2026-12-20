@@ -16,3 +16,6 @@ export type ActionState =
 
 /** Server action as useActionState expects it. */
 export type FormAction = (prev: ActionState, fd: FormData) => Promise<ActionState>
+
+/** Step 1 of a photo or logo upload: where the browser PUTs the file, or why not. */
+export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string } | { ok: false; message: string }

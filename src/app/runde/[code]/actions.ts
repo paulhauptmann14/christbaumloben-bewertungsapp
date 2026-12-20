@@ -4,8 +4,9 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getSupabase } from '@/db/supabase'
+import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
-import type { ActionState } from '@/lib/action-state'
+import type { ActionState, PhotoUpload } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import { requireRound } from '@/lib/data'
 import { getSessionSecret } from '@/lib/env'
@@ -15,6 +16,7 @@ import { listCriteria } from '@/server/criteria'
 import { joinRound, rejoinRound } from '@/server/participants'
 import { saveGuestRating, type GuestRatingResult } from '@/server/ratings'
 import { getTreeById } from '@/server/trees'
+import { finishPhotoUpload, removeTreePhoto, startPhotoUpload } from './photo-steps'
 
 const refresh = (code: string) => revalidatePath(`/runde/${code}`, 'layout')
 
@@ -145,4 +147,33 @@ export async function saveRatingAction(
       ? `/runde/${round.code}/baum/${saved.position + 1}?saved=${saved.position}`
       : `/runde/${round.code}?saved=${saved.position}`,
   )
+}
+
+const NOT_JOINED = 'Tritt der Runde zuerst bei, dann kannst du Fotos hinzufügen.'
+
+/**
+ * Step 1 of a guest's photo: a signed URL for the downscaled JPEG. Bound to the tree ID; the step checks it,
+ * the status and the limit (3 per tree, everyone's together).
+ */
+export async function createGuestPhotoUploadAction(code: string, treeId: unknown): Promise<PhotoUpload> {
+  const round = await requireRound(code)
+  if (!(await getCurrentParticipant(round))) return { ok: false, message: NOT_JOINED }
+  return startPhotoUpload(round, treeId)
+}
+
+/** Step 3: the upload is done, it becomes the guest's photo of the tree (the database has the last word on the limit). */
+export async function confirmGuestPhotoAction(code: string, treeId: unknown, path: unknown): Promise<ActionState> {
+  const round = await requireRound(code)
+  const participant = await getCurrentParticipant(round)
+  if (!participant) return { message: NOT_JOINED }
+  return finishPhotoUpload(round, treeId, participant.id, path)
+}
+
+/** A guest deletes their own photo; signed in as organizer on this device, any photo of the round. */
+export async function deleteGuestPhotoAction(code: string, photoId: unknown): Promise<ActionState> {
+  const round = await requireRound(code)
+  const [participant, admin] = await Promise.all([getCurrentParticipant(round), isAdmin(round)])
+  if (admin) return removeTreePhoto(round, photoId, { admin: true })
+  if (!participant) return { message: NOT_JOINED }
+  return removeTreePhoto(round, photoId, { participantId: participant.id })
 }
