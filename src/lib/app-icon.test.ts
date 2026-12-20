@@ -32,3 +32,10 @@ it('matches the checked-in favicon', () => {
   // npx tsx -e "import('./src/lib/app-icon.ts').then(m => process.stdout.write(m.appIconSvg() + '\n'))" > src/app/icon.svg
   expect(readFileSync('src/app/icon.svg', 'utf8')).toBe(`${appIconSvg()}\n`)
 })
+
+it('uses the HB-Club red of the default red-white palette, in step with globals.css', () => {
+  expect(APP_ICON_COLORS).toMatchObject({ fir: '#be1623', firDark: '#ff6b73', paper: '#ffffff', background: '#f7f4f3' })
+  const css = readFileSync('src/app/globals.css', 'utf8')
+  expect(css).toContain(`--fir: light-dark(${APP_ICON_COLORS.fir}, ${APP_ICON_COLORS.firDark});`)
+  expect(css).toContain(`--background: light-dark(${APP_ICON_COLORS.background}, `)
+})

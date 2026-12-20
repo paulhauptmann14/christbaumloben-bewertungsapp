@@ -10,17 +10,17 @@ import { PODIUM_ROWS, type RankingCard, type RankingCardLayout, type RankingCard
 
 export const RANKING_IMAGE_SIZE = { width: 1080, height: 1350 } as const
 
-/** Concrete values of the light theme tokens in globals.css – images can't use CSS variables. */
+/** Concrete values of the light red-white theme tokens in globals.css – images can't use CSS variables. */
 export const COLORS = {
   background: APP_ICON_COLORS.background,
-  foreground: '#1b2a22',
-  mutedForeground: '#5a665e',
+  foreground: '#2a1517',
+  mutedForeground: '#6a5759',
   accent: APP_ICON_COLORS.fir,
   gold: APP_ICON_COLORS.gold,
   // Gold dark enough for text on the paper background (--gold-ink)
   goldInk: '#7a5600',
   // --border on the background, flattened for the renderer
-  border: '#d3d0c2',
+  border: '#edccce',
 } as const
 
 // Fonts don't depend on the request – read on first use and keep them, but only once they loaded:
