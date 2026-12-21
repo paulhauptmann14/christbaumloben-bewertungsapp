@@ -61,7 +61,7 @@ it('shows the description under the name of a tree', () => {
 
 it('renders the review between ranking and praise', () => {
   const review: Review = {
-    personal: { rows: [{ position: 1, name: 'Baum 1', mine: 5, others: null }], favorite: { name: 'Baum 1', groupRank: 1 }, above: null, below: null },
+    personal: { rows: [{ position: 1, name: 'Baum 1', mine: 5, others: null }], favorite: { name: 'Baum 1', groupRank: 1 }, above: null, below: null, ownTree: null, visitedAll: null },
     controversial: null,
     consensus: null,
   }

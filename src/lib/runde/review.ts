@@ -13,6 +13,10 @@ export type Review = {
     favorite: { name: string; groupRank: number | null }
     above: ReviewRow | null
     below: ReviewRow | null
+    /** The guest's own tree: not rated by them, so only what the others gave it */
+    ownTree: { position: number; name: string; others: number | null } | null
+    /** Number of trees when the guest was at every one (rated, or their own); else null */
+    visitedAll: number | null
   } | null
   controversial: SpreadTree | null
   consensus: SpreadTree | null
@@ -34,6 +38,7 @@ export function computeReview(
   input: ResultsInput,
   results: Results,
   viewerId: string | null,
+  ownTreeId: string | null = null,
 ): Review | null {
   const scores = completePersonScores(input)
   const byPosition = [...input.trees].sort((a, b) => a.position - b.position)
@@ -64,6 +69,10 @@ export function computeReview(
   const strip = (row: (typeof rows)[number] | null): ReviewRow | null =>
     row && { position: row.position, name: row.name, mine: row.mine, others: row.others }
 
+  const own = byPosition.find((w) => w.id === ownTreeId)
+  const ownScores = own ? scores.filter((s) => s.treeId === own.id && s.participantId !== viewerId).map((s) => s.score) : []
+  const rated = rows.filter((row) => row.treeId !== own?.id).length
+
   let personal: Review['personal'] = null
   if (rows.length > 0) {
     // Highest own score; a tie goes to the better group rank, then the lower position
@@ -79,6 +88,10 @@ export function computeReview(
       favorite: { name: favorite.name, groupRank: rankOf.get(favorite.treeId) ?? null },
       above: strip(pick(1)),
       below: strip(pick(-1)),
+      ownTree: own
+        ? { position: own.position, name: nameOf.get(own.id) ?? `Baum #${own.position}`, others: ownScores.length > 0 ? mean(ownScores) : null }
+        : null,
+      visitedAll: rated + (own ? 1 : 0) === byPosition.length ? byPosition.length : null,
     }
   }
 

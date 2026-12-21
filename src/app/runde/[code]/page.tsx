@@ -23,7 +23,7 @@ import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { getRound, requireRound } from '@/lib/data'
 import { parsePosition } from '@/lib/search-params'
-import { countDone } from '@/lib/runde/progress'
+import { allDoneText, countDone, isDone, progressText } from '@/lib/runde/progress'
 import { NO_TREES_HINT } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 import { roundLogoUrl } from '@/server/logo'
@@ -138,7 +138,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
   const items = await getTreeListItems(getSupabase(), round, participant.id)
   const savedPosition = parsePosition(saved)
   const doneCount = countDone(items)
-  const next = items.find((i) => i.state !== 'done')
+  const next = items.find((i) => !isDone(i.state))
   const allRated = items.length > 0 && doneCount === items.length
   // Without any tree the host's way forward is adding the first one
   const addIsMain = admin && items.length === 0
@@ -159,15 +159,13 @@ export default async function RoundPage({ params, searchParams }: Props) {
         <h1 className="mt-1 font-display text-4xl md:text-5xl leading-[1.08] font-medium tracking-tight lg:text-5xl">{round.name}</h1>
         <RoundDescription text={round.description} className="mt-2" />
         <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-          {doneCount} von {items.length} bewertet
+          {progressText(items)}
         </p>
         {(savedPosition || allRated) && (
           // Present on load, so screen readers announce what the save did
           <div role="status" className="mt-4 grid gap-2">
             {savedPosition && <p className={marginNote}>Baum #{savedPosition} gespeichert.</p>}
-            {allRated && (
-              <p className={marginNote}>Alles bewertet. Das Ergebnis steht fest, wenn der Organisator beendet.</p>
-            )}
+            {allRated && <p className={marginNote}>{allDoneText(items)}</p>}
           </div>
         )}
         {/* Ratings kept on the phone without network are sent from here, too */}

@@ -1,7 +1,10 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { confirmGuestPhotoAction, createGuestPhotoUploadAction, deleteGuestPhotoAction, saveRatingAction } from '../../actions'
+import { confirmGuestPhotoAction, createGuestPhotoUploadAction, deleteGuestPhotoAction, saveRatingAction, setOwnTreeAction } from '../../actions'
 import { AdminLink } from '@/components/admin-link'
+import { BottomBar } from '@/components/bottom-bar'
+import { OwnTreeToggle } from '@/components/own-tree-toggle'
 import { PendingRatingsSync } from '@/components/pending-ratings-sync'
 import { TreeRing } from '@/components/tree-ring'
 import { RatingForm } from '@/components/rating-form'
@@ -11,13 +14,14 @@ import { GuardedLink, UnsavedGuardProvider } from '@/components/unsaved-guard'
 import { TreeList, TreeRingStrip } from '@/components/tree-list'
 import { TreePhotoGallery } from '@/components/tree-photo-gallery'
 import { TreeSwipe } from '@/components/tree-swipe'
+import { buttonVariants } from '@/components/ui/button'
 import { getSupabase } from '@/db/supabase'
 import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
 import { parsePosition } from '@/lib/search-params'
 import { treeTitle } from '@/lib/runde/display'
-import { countDone } from '@/lib/runde/progress'
+import { countDone, isDone, progressVerb } from '@/lib/runde/progress'
 import { canAddPhoto, canRate } from '@/lib/runde/rules'
 import { cn } from '@/lib/utils'
 import { listCriteria } from '@/server/criteria'
@@ -70,6 +74,9 @@ export default async function TreePage({ params, searchParams }: Props) {
   const arrival = cameFrom === position - 1 ? 'arrive-next' : cameFrom === position + 1 ? 'arrive-prev' : undefined
   const treeHref = (n: number) => `/runde/${round.code}/baum/${n}?from=${position}`
   const doneCount = countDone(items)
+  const ownPosition = items.find((i) => i.state === 'own')?.position
+  const isOwn = ownPosition === position
+  const nextOpen = items.find((i) => i.position > position && !isDone(i.state)) ?? items.find((i) => !isDone(i.state))
 
   return (
     // One unsaved-stars state for the swipe, the ring strip, the list and "Alle Bäume"; fresh per tree
@@ -85,7 +92,7 @@ export default async function TreePage({ params, searchParams }: Props) {
               <span className="font-mono">
                 {doneCount} / {items.length}
               </span>{' '}
-              bewertet
+              {progressVerb(items)}
             </span>
           </div>
         </div>
@@ -116,6 +123,10 @@ export default async function TreePage({ params, searchParams }: Props) {
               </h1>
               {facts && <p className="mt-1 text-sm text-muted-foreground">{facts}</p>}
               {description && <p className="mt-1 text-sm text-pretty break-words text-muted-foreground">{description}</p>}
+              {/* One own tree per guest: once marked, the other trees don't offer it any more */}
+              {ownPosition === undefined && (
+                <OwnTreeToggle action={setOwnTreeAction.bind(null, round.code, tree.id)} own={false} className="-mb-3" />
+              )}
             </div>
           </header>
 
@@ -131,21 +142,45 @@ export default async function TreePage({ params, searchParams }: Props) {
             className="mt-6 lg:max-w-md"
           />
 
-          <RatingForm
-            key={tree.id}
-            action={saveRatingAction.bind(null, round.code, tree.id, tree.position)}
-            criteria={criteria.map(({ id, name, scaleMin, scaleMax, bonus }) => ({ id, name, scaleMin, scaleMax, bonus }))}
-            initialValues={existing?.values ?? {}}
-            initialPraise={existing?.praise ?? ''}
-            initialBeer={drinks?.beer ?? null}
-            initialSchnaps={drinks?.schnaps ?? null}
-            initialBeerName={existing?.beerName ?? null}
-            initialSchnapsName={existing?.schnapsName ?? null}
-            isLast={position === items.length}
-            // Without network the rating waits on the phone; the sync sends it (and others) later
-            offline={{ code: round.code, treeId: tree.id, position: tree.position }}
-            barNotes={<PendingRatingsSync code={round.code} exceptTreeId={tree.id} noteClassName="mb-3" />}
-          />
+          {isOwn ? (
+            <>
+              <section aria-labelledby="own-tree-heading" className="mt-8 border-t border-border pt-6">
+                <h2 id="own-tree-heading" className="font-display text-xl font-medium">
+                  Das ist dein Baum
+                </h2>
+                <p className="mt-1 text-pretty text-muted-foreground">
+                  Den bewerten die anderen. Für dich zählt er als besucht.
+                  {existing && ' Deine Sterne von vorhin zählen nicht mit.'}
+                </p>
+                <OwnTreeToggle action={setOwnTreeAction.bind(null, round.code, tree.id)} own className="mt-1" />
+              </section>
+              <BottomBar>
+                <PendingRatingsSync code={round.code} noteClassName="mb-3" />
+                <Link
+                  href={nextOpen?.href ?? `/runde/${round.code}`}
+                  className={cn(buttonVariants({ size: 'main' }), 'lg:px-8')}
+                >
+                  {nextOpen ? `Weiter mit ${nextOpen.title}` : 'Alle Bäume ansehen'}
+                </Link>
+              </BottomBar>
+            </>
+          ) : (
+            <RatingForm
+              key={tree.id}
+              action={saveRatingAction.bind(null, round.code, tree.id, tree.position)}
+              criteria={criteria.map(({ id, name, scaleMin, scaleMax, bonus }) => ({ id, name, scaleMin, scaleMax, bonus }))}
+              initialValues={existing?.values ?? {}}
+              initialPraise={existing?.praise ?? ''}
+              initialBeer={drinks?.beer ?? null}
+              initialSchnaps={drinks?.schnaps ?? null}
+              initialBeerName={existing?.beerName ?? null}
+              initialSchnapsName={existing?.schnapsName ?? null}
+              isLast={position === items.length}
+              // Without network the rating waits on the phone; the sync sends it (and others) later
+              offline={{ code: round.code, treeId: tree.id, position: tree.position }}
+              barNotes={<PendingRatingsSync code={round.code} exceptTreeId={tree.id} noteClassName="mb-3" />}
+            />
+          )}
         </TreeSwipe>
       </RoundSplit>
     </UnsavedGuardProvider>

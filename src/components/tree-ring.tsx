@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { ringPath } from '@/lib/ring-path'
-import type { RingState } from '@/lib/runde/progress'
+import { isDone, type RingState } from '@/lib/runde/progress'
 
 type Animation = 'draw' | 'soak'
 
@@ -24,7 +24,8 @@ const RIM_GLOW_CLASS = 'stroke-gold/70 [stroke-dasharray:0.2_1] [stroke-dashoffs
  * second time through `<use>`; without (inside a shared <symbol>) it is simply written twice.
  */
 function RingArt({ seed, state, animation, rimId }: { seed: number; state: RingState; animation?: Animation; rimId?: string }) {
-  if (state !== 'done') {
+  // The own tree gets the full wreath, too: the guest has been there
+  if (!isDone(state)) {
     return (
       <path
         d={ringPath(seed, 40)}
@@ -88,9 +89,11 @@ export function TreeRing({ seed, state = 'done', animation, ...frame }: TreeRing
   return <RingFrame animation={animation} {...frame} art={<RingArt seed={seed} state={state} animation={animation} rimId={rimId} />} />
 }
 
+// 'own' looks like 'done' and points at its shape
 const RING_STATES: RingState[] = ['done', 'open', 'incomplete']
 
-export const ringShapeId = (idPrefix: string, seed: number, state: RingState) => `${idPrefix}-${seed}-${state}`
+export const ringShapeId = (idPrefix: string, seed: number, state: RingState) =>
+  `${idPrefix}-${seed}-${state === 'own' ? 'done' : state}`
 
 /**
  * Every ring shape for seeds 1..count, drawn once per page as <symbol>s. Many small rings

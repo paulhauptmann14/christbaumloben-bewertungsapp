@@ -15,9 +15,9 @@ const rate = (participantId: string, treeId: string, stars: number) => ({
   participantId, treeId, values: { c1: stars, c2: stars, c3: stars },
 })
 
-function review(ratings: ResultsInput['ratings'], viewerId: string | null = 'me', treeList = trees) {
+function review(ratings: ResultsInput['ratings'], viewerId: string | null = 'me', treeList = trees, ownTreeId: string | null = null) {
   const input = { trees: treeList, criteria, ratings }
-  return computeReview(input, computeResults(input), viewerId)
+  return computeReview(input, computeResults(input), viewerId, ownTreeId)
 }
 
 describe('computeReview', () => {
@@ -100,5 +100,26 @@ describe('computeReview', () => {
     const json = JSON.stringify(r)
     expect(json).not.toContain('p2')
     expect(json).not.toContain('p3')
+  })
+})
+
+describe('own tree', () => {
+  const two = trees.slice(0, 2)
+
+  it('lists the own tree with what the others gave it, and says the guest was at every tree', () => {
+    const r = review([rate('me', 'b', 4), rate('p2', 'a', 3), rate('p3', 'a', 5)], 'me', two, 'a')
+    expect(r?.personal?.ownTree).toEqual({ position: 1, name: 'A', others: 4 })
+    expect(r?.personal?.rows.map((row) => row.name)).toEqual(['B'])
+    expect(r?.personal?.visitedAll).toBe(2)
+  })
+
+  it('does not claim every tree was visited while one is missing', () => {
+    const r = review([rate('me', 'b', 4)], 'me', trees, 'a')
+    expect(r?.personal?.visitedAll).toBeNull()
+  })
+
+  it('has no own tree when none is marked or it is gone', () => {
+    expect(review([rate('me', 'a', 4), rate('me', 'b', 4)], 'me', two)?.personal).toMatchObject({ ownTree: null, visitedAll: 2 })
+    expect(review([rate('me', 'a', 4)], 'me', two, 'gone')?.personal).toMatchObject({ ownTree: null, visitedAll: null })
   })
 })

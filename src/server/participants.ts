@@ -1,7 +1,7 @@
 import type { Sb } from '@/db/supabase'
 import { parseRejoinToken, verifyRejoinToken } from '@/lib/auth/rejoin-token'
 import { generateSessionToken, hashToken } from '@/lib/auth/tokens'
-import { ratingState, type RingState } from '@/lib/runde/progress'
+import { countDone, ratingState, type RingState } from '@/lib/runde/progress'
 import { GUEST_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { countCriteria } from './criteria'
 import { check, countOf, raise, unwrap, unwrapRequired } from './errors'
@@ -133,7 +133,7 @@ export async function listParticipantProgress(sb: Sb, roundId: string) {
   const [peopleRes, treesRes, criteriaCount, countsRes] = await Promise.all([
     sb
       .from('participant')
-      .select('id, name, rejoin_version')
+      .select('id, name, rejoin_version, own_tree_id')
       .eq('round_id', roundId)
       .order('created_at', { ascending: true }),
     sb.from('tree').select('id').eq('round_id', roundId).order('position', { ascending: true }),
@@ -149,8 +149,10 @@ export async function listParticipantProgress(sb: Sb, roundId: string) {
   const counts = new Map(valueCounts.map((r) => [`${r.participantId}:${r.treeId}`, r.valueCount]))
   return people.map((row) => {
     const person = { id: row.id, name: row.name, rejoinVersion: row.rejoin_version }
-    const states: RingState[] = treeRows.map((tree) => ratingState(counts.get(`${person.id}:${tree.id}`), criteriaCount))
-    return { ...person, trees: states, doneCount: states.filter((s) => s === 'done').length }
+    const states: RingState[] = treeRows.map((tree) =>
+      tree.id === row.own_tree_id ? 'own' : ratingState(counts.get(`${person.id}:${tree.id}`), criteriaCount),
+    )
+    return { ...person, trees: states, doneCount: countDone(states.map((state) => ({ state }))) }
   })
 }
 

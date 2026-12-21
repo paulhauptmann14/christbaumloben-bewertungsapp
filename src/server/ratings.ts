@@ -2,6 +2,7 @@ import type { Sb } from '@/db/supabase'
 import { ratingState, type RingState } from '@/lib/runde/progress'
 import { countCriteria } from './criteria'
 import { raise, unwrap, unwrapRequired } from './errors'
+import { getOwnTreeId } from './own-tree'
 
 type RatingInput = {
   participantId: string
@@ -98,17 +99,23 @@ export async function getLastDrinks(
   return { beer: highest(rows.map((r) => r.beer)), schnaps: highest(rows.map((r) => r.schnaps)) }
 }
 
-/** Values of deleted criteria go away via cascade – the count is enough to check completeness. */
+/**
+ * Values of deleted criteria go away via cascade – the count is enough to check completeness.
+ * The guest's own tree is 'own', whether or not they rated it before.
+ */
 export async function getParticipantProgress(
   sb: Sb,
   roundId: string,
   participantId: string,
 ): Promise<Map<string, RingState>> {
-  const [countsRes, criteriaCount] = await Promise.all([
+  const [countsRes, criteriaCount, ownTreeId] = await Promise.all([
     sb.rpc('rating_value_counts', { p_round_id: roundId, p_participant_id: participantId }),
     countCriteria(sb, roundId),
+    getOwnTreeId(sb, roundId, participantId),
   ])
   if (countsRes.error) raise(countsRes.error)
   const rows = countsRes.data as { treeId: string; valueCount: number }[]
-  return new Map(rows.map((r) => [r.treeId, ratingState(r.valueCount, criteriaCount)]))
+  const progress = new Map<string, RingState>(rows.map((r) => [r.treeId, ratingState(r.valueCount, criteriaCount)]))
+  if (ownTreeId) progress.set(ownTreeId, 'own')
+  return progress
 }

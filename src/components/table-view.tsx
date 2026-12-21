@@ -13,7 +13,7 @@ import { RoundDescription } from '@/components/round-description'
 /** A special award for the big screen: title, tree name(s) and the criterion average */
 export type TableAward = { title: string; names: string; average: number }
 
-type TableTree = { id: string; position: number; title: string; ratingCount: number }
+type TableTree = { id: string; position: number; title: string; ratingCount: number; /** Guests who won't rate it: it is their own */ owners?: number }
 
 /**
  * Big-screen view for the table (iPad, TV): join QR before the start, progress while round,
@@ -93,9 +93,10 @@ function Waiting({ code, joinUrl, qrSvg }: { code: string; joinUrl: string; qrSv
   )
 }
 
-function ringState(count: number, guests: number): RingState {
-  if (count === 0) return 'open'
-  return count >= guests ? 'done' : 'incomplete'
+/** `expected`: guests who can rate this tree (all but its owners) */
+function ringState(count: number, expected: number, guests: number): RingState {
+  if (guests > 0 && count >= expected) return 'done'
+  return count === 0 ? 'open' : 'incomplete'
 }
 
 function Progress({
@@ -113,15 +114,19 @@ function Progress({
   trees: TableTree[]
   photos?: Record<string, string>
 }) {
-  const rated = trees.map((w) => ({ ...w, rated: Math.min(w.ratingCount, guests) }))
+  const rated = trees.map((w) => {
+    const expected = Math.max(0, guests - (w.owners ?? 0))
+    return { ...w, expected, rated: Math.min(w.ratingCount, expected) }
+  })
   const done = rated.reduce((sum, w) => sum + w.rated, 0)
+  const total = rated.reduce((sum, w) => sum + w.expected, 0)
   return (
     <section className="mt-10 lg:mt-14">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <div>
           <h2 className="text-sm text-muted-foreground lg:text-base">So weit sind wir</h2>
           <p className="mt-1 font-display text-3xl lg:text-5xl">
-            {done} von {trees.length * guests} Bewertungen
+            {done} von {total} Bewertungen
           </p>
         </div>
         {/* Late arrivals can still join */}
@@ -138,12 +143,12 @@ function Progress({
         {rated.map((w) => (
           <li key={w.id} className="flex flex-col items-center text-center">
             <TreePhoto url={photos?.[w.id]} alt={w.title} variant="wide" className="mb-3 max-w-[200px]" />
-            <TreeRing seed={w.position} state={ringState(w.ratingCount, guests)} size={140}>
+            <TreeRing seed={w.position} state={ringState(w.rated, w.expected, guests)} size={140}>
               <span className="font-display text-5xl font-medium">{w.position}</span>
             </TreeRing>
             <p className="mt-3 w-full truncate font-display text-xl">{w.title}</p>
             <p className="text-sm text-muted-foreground">
-              {w.rated} von {guests}
+              {w.rated} von {w.expected}
             </p>
           </li>
         ))}

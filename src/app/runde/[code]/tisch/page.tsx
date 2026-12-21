@@ -7,6 +7,7 @@ import { requireRound } from '@/lib/data'
 import { computeAwards } from '@/lib/runde/awards'
 import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
+import { countTreeOwners } from '@/server/own-tree'
 import { roundLogoUrl } from '@/server/logo'
 import { titlePhotoUrls } from '@/server/tree-photos'
 import { loadResultsWithInput } from '@/server/results-data'
@@ -20,12 +21,14 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
 
   const joinUrl = await getJoinUrl(round.code)
   // Title photos only (each tree's oldest) – the table view shows no galleries
-  const [qrSvg, guests, { results }, logoUrl, photos] = await Promise.all([
+  const [qrSvg, guests, { results }, logoUrl, photos, owners] = await Promise.all([
     joinQrSvg(joinUrl),
     countParticipants(getSupabase(), round.id),
     loadResultsWithInput(getSupabase(), round.id),
     roundLogoUrl(getSupabase(), round),
     titlePhotoUrls(getSupabase(), round.id),
+    // Owners don't rate their own tree, so fewer ratings make it complete
+    countTreeOwners(getSupabase(), round.id),
   ])
 
   // Special awards only at the end, like the podium
@@ -55,7 +58,7 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
         // Only position, title and count leave the server while round – no scores
         trees={[...results.trees]
           .sort((a, b) => a.position - b.position)
-          .map((w) => ({ id: w.treeId, position: w.position, title: w.name, ratingCount: w.ratingCount }))}
+          .map((w) => ({ id: w.treeId, position: w.position, title: w.name, ratingCount: w.ratingCount, owners: owners[w.treeId] ?? 0 }))}
         podium={round.status === 'finished' ? results.trees : null}
         awards={awards}
         scale={round.scale}

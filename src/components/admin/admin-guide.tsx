@@ -96,6 +96,11 @@ export function AdminGuide({ code }: { code: string }) {
           wieder löschen. Wer ein Foto hochgeladen hat, sieht niemand. Ein unpassendes Foto löschst du unter Bäume.
         </p>
         <p>
+          Steht der eigene Baum mit auf der Liste? Der Gast tippt auf der Baumseite auf „Das ist mein Baum“. Er bewertet
+          ihn dann nicht, und der Baum zählt für ihn als besucht. Hatte er ihn schon bewertet, zählen diese Sterne nicht
+          mit.
+        </p>
+        <p>
           Kein Netz, etwa im Keller? Gäste können trotzdem speichern: Die Bewertung wartet auf dem Handy und wird
           gesendet, sobald wieder Netz da ist.
         </p>

@@ -2,8 +2,11 @@ import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { GuardedLink } from '@/components/unsaved-guard'
 import { cn } from '@/lib/utils'
-import { RING_STATE_TEXT } from '@/lib/runde/progress'
+import { isDone, RING_STATE_TEXT, type RingState } from '@/lib/runde/progress'
 import type { TreeListItem } from '@/server/participant-view'
+
+// Speaks to the guest; the organizer's list says "eigener Baum"
+const stateText = (state: RingState) => (state === 'own' ? 'dein Baum' : RING_STATE_TEXT[state])
 
 type ListProps = { items: TreeListItem[]; currentPosition?: number; savedPosition?: number }
 
@@ -47,10 +50,10 @@ export function TreeList({ items, currentPosition, savedPosition }: ListProps) {
             <span
               className={cn(
                 'shrink-0 text-xs',
-                item.state === 'done' ? 'text-muted-foreground' : 'font-medium text-foreground',
+                isDone(item.state) ? 'text-muted-foreground' : 'font-medium text-foreground',
               )}
             >
-              {RING_STATE_TEXT[item.state]}
+              {stateText(item.state)}
             </span>
           </GuardedLink>
         </li>
@@ -68,7 +71,7 @@ export function TreeRingStrip({ items, currentPosition, savedPosition }: ListPro
           key={item.position}
           href={item.href}
           aria-current={item.position === currentPosition ? 'page' : undefined}
-          aria-label={`${numberPrefix(item)}${item.title}, ${RING_STATE_TEXT[item.state]}`}
+          aria-label={`${numberPrefix(item)}${item.title}, ${stateText(item.state)}`}
           className="grid size-12 shrink-0 place-items-center rounded-full outline-none transition-transform duration-100 ease-out active:scale-90 focus-visible:ring-2 focus-visible:ring-ring aria-[current=page]:bg-card"
         >
           <TreeRing

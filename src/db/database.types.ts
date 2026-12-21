@@ -19,6 +19,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          own_tree_id: string | null
           rejoin_version: number
           round_id: string
         }
@@ -27,6 +28,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          own_tree_id?: string | null
           rejoin_version?: number
           round_id: string
         }
@@ -34,10 +36,18 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          own_tree_id?: string | null
           rejoin_version?: number
           round_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "participant_own_tree_id_fkey"
+            columns: ["own_tree_id"]
+            isOneToOne: false
+            referencedRelation: "tree"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "participant_round_id_fkey"
             columns: ["round_id"]
@@ -476,6 +486,14 @@ export type Database = {
           p_shown_position: number
           p_tree_id: string
           p_values: Json
+        }
+        Returns: Json
+      }
+      set_own_tree: {
+        Args: {
+          p_participant_id: string
+          p_round_id: string
+          p_tree_id: string
         }
         Returns: Json
       }

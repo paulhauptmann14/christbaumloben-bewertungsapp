@@ -33,7 +33,9 @@ export default function DatenschutzPage() {
           <strong>Von Gästen:</strong> der selbst gewählte Name, die vergebenen Sterne, freiwilliges Lob und
           freiwillige Angaben, wie viel Bier und Schnaps du bis zu einer Bewertung getrunken hast (je Bewertung eine
           Zahl) und, ebenfalls freiwillig, wie das Bier und der Schnaps zu einem Baum hießen (Freitext, höchstens 60
-          Zeichen). Ein Spitzname genügt.
+          Zeichen). Dazu merkt sich die App, wann du eine Bewertung gespeichert hast (für das Diagramm „Getränke im Lauf
+          des Abends“, ohne Namen), und welchen Baum du als deinen eigenen markierst, falls du das tust. Ein Spitzname
+          genügt.
         </li>
       </ul>
       <p>

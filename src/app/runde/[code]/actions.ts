@@ -13,6 +13,7 @@ import { getSessionSecret } from '@/lib/env'
 import { canJoin, canRate } from '@/lib/runde/rules'
 import { formValue, idSchema, invalid, joinSchema, parseRatingForm, positionSchema } from '@/lib/validation'
 import { listCriteria } from '@/server/criteria'
+import { setOwnTree } from '@/server/own-tree'
 import { joinRound, rejoinRound } from '@/server/participants'
 import { saveGuestRating, type GuestRatingResult } from '@/server/ratings'
 import type { Round } from '@/server/rounds'
@@ -216,6 +217,27 @@ export async function resendRatingAction(
       refresh(round.code)
       return { status: 'sent' }
   }
+}
+
+const OWN_TREE_REFUSED = {
+  paused: 'Der Organisator hat kurz angehalten. Versuch es gleich nochmal.',
+  finished: 'Die Runde ist schon beendet.',
+  tree_gone: TREE_GONE,
+}
+
+/**
+ * "Das ist mein Baum" (`own` true) and taking it back (false). Bound to the tree ID; the database checks the
+ * status and that the tree belongs to the round. Answers instead of redirecting: the button shows the message.
+ */
+export async function setOwnTreeAction(code: string, treeId: unknown, own: unknown): Promise<ActionState> {
+  const round = await requireRound(code)
+  const participant = await getCurrentParticipant(round)
+  if (!participant) return { message: 'Du bist in dieser Runde nicht mehr angemeldet.' }
+  const id = idSchema.safeParse(treeId)
+  if (!id.success || typeof own !== 'boolean') return { message: TREE_GONE }
+  const result = await setOwnTree(getSupabase(), round.id, participant.id, own ? id.data : null)
+  if (!result.ok) return { message: OWN_TREE_REFUSED[result.reason] }
+  refresh(round.code)
 }
 
 const NOT_JOINED = 'Tritt der Runde zuerst bei, dann kannst du Fotos hinzufügen.'

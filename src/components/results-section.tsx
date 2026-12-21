@@ -4,6 +4,7 @@ import { computeDrinks } from '@/lib/runde/drinks'
 import { computeReview } from '@/lib/runde/review'
 import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
 import { computeStats } from '@/lib/runde/stats'
+import { getOwnTreeId } from '@/server/own-tree'
 import { listParticipantNames } from '@/server/participants'
 import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
 import type { Round } from '@/server/rounds'
@@ -29,7 +30,7 @@ export async function ResultsSection({
     return <p className="mt-10 text-muted-foreground">Die Ergebnisse erscheinen, sobald die Runde läuft.</p>
   }
   const finished = round.status === 'finished'
-  const [{ input, results }, praise, galleries, names] = await Promise.all([
+  const [{ input, results }, praise, galleries, names, ownTreeId] = await Promise.all([
     loadResultsWithInput(getSupabase(), round.id),
     // Praise aren't loaded at all before the end
     canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
@@ -37,8 +38,9 @@ export async function ResultsSection({
     photoGalleries(getSupabase(), round.id, { isAdmin: false, participantId: null }),
     // Guest names are loaded for the statistics only, and only the title holders reach the page
     finished && withStats ? listParticipantNames(getSupabase(), round.id) : undefined,
+    finished && reviewFor ? getOwnTreeId(getSupabase(), round.id, reviewFor) : null,
   ])
-  const review = finished && reviewFor !== undefined ? computeReview(input, results, reviewFor) : undefined
+  const review = finished && reviewFor !== undefined ? computeReview(input, results, reviewFor, ownTreeId) : undefined
   const drinks = finished ? computeDrinks(input, reviewFor ?? null) : null
   const stats = names ? computeStats(input, results, names) : null
   const photos = Object.fromEntries(Object.entries(galleries).map(([treeId, gallery]) => [treeId, gallery.photos]))

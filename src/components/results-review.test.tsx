@@ -14,6 +14,8 @@ const full: Review = {
     favorite: { name: 'Nordmann', groupRank: 2 },
     above: { position: 1, name: 'Nordmann', mine: 5, others: 3 },
     below: { position: 3, name: 'Nobilis', mine: 1, others: 4 },
+    ownTree: null,
+    visitedAll: null,
   },
   controversial: { position: 1, name: 'Nordmann', min: 1, max: 5 },
   consensus: { position: 3, name: 'Nobilis', min: 4, max: 4 },
@@ -73,4 +75,16 @@ it('group-only review is titled "Rückblick"', () => {
   expect(screen.getByText('Rückblick')).toBeInTheDocument()
   expect(screen.queryByText('Dein Rückblick')).not.toBeInTheDocument()
   expect(screen.queryByRole('table')).not.toBeInTheDocument()
+})
+
+it('shows the own tree in its place and says the guest was at every tree', () => {
+  show({ ...full, personal: { ...full.personal!, ownTree: { position: 3, name: 'Meiner', others: 4 }, visitedAll: 3 } })
+  expect(screen.getByText('Du warst bei allen 3 Bäumen, einer davon ist dein eigener.')).toBeInTheDocument()
+  const rows = within(screen.getByRole('table')).getAllByRole('row')
+  expect(rows.at(-1)).toHaveTextContent('3 Meinerdein Baum4,0')
+})
+
+it('says nothing about visits while trees are missing', () => {
+  show(full)
+  expect(screen.queryByText(/Du warst bei allen/)).not.toBeInTheDocument()
 })
