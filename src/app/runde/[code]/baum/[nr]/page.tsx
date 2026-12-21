@@ -58,15 +58,16 @@ export default async function TreePage({ params, searchParams }: Props) {
   if (!canRate(round.status)) redirect(`/runde/${round.code}`)
   if (!tree) notFound()
 
-  const [items, existing, galleries] = await Promise.all([
+  const [items, existing, galleries, lastDrinks] = await Promise.all([
     getTreeListItems(getSupabase(), round, participant.id),
     getRating(getSupabase(), participant.id, tree.id),
     // Only this tree's photos; the organizer may delete all of them, a guest their own
     photoGalleries(getSupabase(), round.id, { isAdmin: admin, participantId: participant.id }, tree.id),
+    getLastDrinks(getSupabase(), participant.id),
   ])
   const gallery = galleries[tree.id] ?? { count: 0, photos: [] }
   // Drinks are cumulative: a new rating starts at the guest's last count, a saved one keeps its own
-  const drinks = existing ?? (await getLastDrinks(getSupabase(), participant.id))
+  const drinks = existing ?? lastDrinks
   const { title, facts, description } = treeTitle(tree)
   const savedPosition = parsePosition(saved)
   // Where we came from (saved or swiped) decides the direction the tree arrives from
@@ -116,7 +117,7 @@ export default async function TreePage({ params, searchParams }: Props) {
               <span className="font-display text-4xl font-medium">{position}</span>
             </TreeRing>
             <div className="min-w-0">
-              <h1 className="font-display text-3xl leading-[1.1] font-medium tracking-tight md:text-4xl">
+              <h1 className="font-display text-3xl leading-[1.1] font-medium tracking-tight break-words hyphens-auto md:text-4xl">
                 {/* The number is drawn in the ring only */}
                 <span className="sr-only">Baum #{position}: </span>
                 {title}
@@ -163,7 +164,7 @@ export default async function TreePage({ params, searchParams }: Props) {
                 href={nextOpen?.href ?? `/runde/${round.code}`}
                 className={cn(buttonVariants({ size: 'main' }), 'lg:px-8')}
               >
-                {nextOpen ? `Weiter mit ${nextOpen.title}` : 'Alle Bäume ansehen'}
+                <span className="min-w-0 truncate">{nextOpen ? `Weiter mit ${nextOpen.title}` : 'Alle Bäume ansehen'}</span>
               </Link>
             </BottomBar>
           ) : (

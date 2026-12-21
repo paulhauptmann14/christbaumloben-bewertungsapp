@@ -2,6 +2,7 @@
 
 import { useActionState, useId } from 'react'
 import { setLiveResultsAction } from '@/app/runde/[code]/admin/actions'
+import { keepInput } from '@/components/keep-input'
 import { cn } from '@/lib/utils'
 
 type SwitchState = { checked: boolean; message?: string }
@@ -15,7 +16,7 @@ export function LiveResultsSwitch({ code, enabled }: { code: string; enabled: bo
   const hintId = useId()
   const [state, formAction, pending] = useActionState(
     async (prev: SwitchState, fd: FormData): Promise<SwitchState> => {
-      const result = await setLiveResultsAction(code, undefined, fd)
+      const result = await keepInput(setLiveResultsAction.bind(null, code))(undefined, fd)
       return result?.ok
         ? { checked: fd.get('enabled') === 'true', message: result.message }
         : { checked: prev.checked, message: result?.message }

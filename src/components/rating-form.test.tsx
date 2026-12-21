@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ActionState } from '@/lib/action-state'
+import { keepPending } from './pending-ratings'
 import { RatingForm } from './rating-form'
 import { UnsavedGuardProvider, useUnsavedGuard } from './unsaved-guard'
 
@@ -231,4 +232,40 @@ describe('without network', () => {
     expect(action).not.toHaveBeenCalled()
     expect(localStorage.getItem('cb_pending_ratings:8GXBW5')).toBeNull()
   })
+})
+
+it('counts stars set with the arrow keys as unsaved', async () => {
+  let dirty: () => boolean = () => false
+  function Probe() {
+    dirty = useUnsavedGuard().isDirty
+    return null
+  }
+  render(
+    <UnsavedGuardProvider>
+      <Probe />
+      <RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} />
+    </UnsavedGuardProvider>,
+  )
+  screen.getAllByRole('radio')[0].focus()
+  await userEvent.keyboard('{ArrowRight}')
+  expect(dirty()).toBe(true)
+})
+
+it('shows a rating that still waits on the phone when the tree is opened again', () => {
+  const offline = { code: '8GXBW5', treeId: '11111111-1111-4111-8111-111111111111', position: 1 }
+  keepPending(offline.code, {
+    treeId: offline.treeId,
+    position: 1,
+    fields: [['c_a', '4'], ['c_b', '5'], ['praise', 'Schön'], ['beer', '2'], ['schnaps', ''], ['beerName', 'Helles']],
+    savedAt: Date.now(),
+  })
+  render(<RatingForm action={failing} criteria={criteria} initialValues={{ a: 1 }} initialPraise="" isLast={false} initialSchnaps={3} offline={offline} />)
+  const stars = (name: string) => within(screen.getByRole('radiogroup', { name })).getByRole('radio', { checked: true })
+  expect(stars('Geruch')).toHaveAccessibleName(/^4/)
+  expect(stars('Geschmack')).toHaveAccessibleName(/^5/)
+  expect(screen.getByLabelText(/Dein Lob/)).toHaveValue('Schön')
+  expect(screen.getByLabelText('Welches Bier?')).toHaveValue('Helles')
+  expect(document.querySelector('input[name=beer]')).toHaveValue('2')
+  expect(document.querySelector('input[name=schnaps]')).toHaveValue('')
+  localStorage.clear()
 })

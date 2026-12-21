@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { LIMITS } from './limits'
 import {
   adminLoginSchema,
   directionSchema,
@@ -247,4 +248,11 @@ describe('ratingPraiseSchema', () => {
     expect(ratingPraiseSchema.parse('  Schöne Spitze ')).toBe('Schöne Spitze')
     expect(ratingPraiseSchema.parse(' ')).toBeNull()
   })
+})
+
+it('counts a line break in the praise as one character, like the field does', () => {
+  const fd = new FormData()
+  fd.set('praise', `${'a'.repeat(139)}\r\n${'b'.repeat(LIMITS.ratingPraise - 140)}`)
+  const parsed = parseRatingForm(fd, [])
+  expect(parsed.ok && parsed.praise).toBe(`${'a'.repeat(139)}\n${'b'.repeat(LIMITS.ratingPraise - 140)}`)
 })

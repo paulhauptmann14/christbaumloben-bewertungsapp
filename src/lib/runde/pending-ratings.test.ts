@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   checkMainStars,
-  isNetworkError,
+  isNextSignal,
   isRedirectError,
   parseQueue,
   pendingKey,
@@ -145,13 +145,13 @@ describe('checkMainStars', () => {
   })
 })
 
-describe('isNetworkError', () => {
-  it('is a failed fetch (TypeError), nothing else', () => {
-    expect(isNetworkError(new TypeError('Failed to fetch'))).toBe(true)
-    expect(isNetworkError(new TypeError('Load failed'))).toBe(true)
-    expect(isNetworkError(new Error('An unexpected response was received from the server.'))).toBe(false)
-    expect(isNetworkError(Object.assign(new Error('NEXT_REDIRECT'), { digest: 'NEXT_REDIRECT;push;/runde/X;307;' }))).toBe(false)
-    expect(isNetworkError('offline')).toBe(false)
+describe('isNextSignal', () => {
+  it('is a redirect or a 404 of Next, not a failure', () => {
+    expect(isNextSignal(Object.assign(new Error('x'), { digest: 'NEXT_REDIRECT;push;/runde/X;307;' }))).toBe(true)
+    expect(isNextSignal(Object.assign(new Error('x'), { digest: 'NEXT_HTTP_ERROR_FALLBACK;404' }))).toBe(true)
+    // An error on the server has a digest, too
+    expect(isNextSignal(Object.assign(new Error('x'), { digest: '2338462' }))).toBe(false)
+    expect(isNextSignal(new TypeError('Failed to fetch'))).toBe(false)
   })
 })
 

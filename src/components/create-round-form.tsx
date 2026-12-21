@@ -3,7 +3,8 @@
 import { useActionState, useRef } from 'react'
 import { createRoundAction } from '@/app/new/actions'
 import { BottomBar } from '@/components/bottom-bar'
-import { describedBy, FieldError } from '@/components/field-error'
+import { describedBy, FieldError, FormMessage } from '@/components/field-error'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,7 +17,7 @@ import { RETENTION_DAYS } from '@/lib/runde/retention'
 import { DEFAULT_PRESET, type PresetKey } from '@/lib/runde/presets'
 
 export function CreateRoundForm() {
-  const [state, action, pending] = useActionState(createRoundAction, undefined)
+  const [state, action, pending] = useActionState(keepInput(createRoundAction), undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   const errors = state?.fieldErrors ?? {}
@@ -71,6 +72,8 @@ export function CreateRoundForm() {
         </p>
         <FieldError fieldId="pin" errors={errors.pin} />
       </div>
+
+      <FormMessage message={state?.message} />
 
       <BottomBar>
         <Button type="submit" size="main" disabled={pending}>

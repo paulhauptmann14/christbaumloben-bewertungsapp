@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Sb } from '@/db/supabase'
-import { clearPhotoUrlCache, PHOTO_BUCKET, removePhotos, signedPhotoUrls } from './photos'
+import { clearPhotoUrlCache, PHOTO_BUCKET, removePhotos, signedPhotoUrls, thumbPath } from './photos'
 
 const ROUND = '11111111-1111-4111-8111-111111111111'
 const TREE = '22222222-2222-4222-8222-222222222222'
@@ -86,11 +86,33 @@ describe('signedPhotoUrls', () => {
   })
 })
 
+describe('objects that do not exist', () => {
+  it('are not asked for again on every refresh, but later on', async () => {
+    const { sb, calls, bucket } = fakeSb()
+    bucket.createSignedUrls.mockImplementation(async (paths: string[], expiresIn: number) => {
+      calls.signed.push({ paths, expiresIn })
+      return { data: paths.map((path) => ({ path, error: 'Either the object does not exist or you do not have access to it', signedUrl: '' })), error: null } as never
+    })
+    expect(await signedPhotoUrls(sb, [OLD], () => 0)).toEqual({})
+    expect(await signedPhotoUrls(sb, [OLD], () => 5_000)).toEqual({})
+    expect(calls.signed).toHaveLength(1)
+    await signedPhotoUrls(sb, [OLD], () => 601_000)
+    expect(calls.signed).toHaveLength(2)
+  })
+})
+
 describe('removePhotos', () => {
-  it('removes the objects in one request', async () => {
+  it('removes the objects and their thumbnails in one request', async () => {
     const { sb, calls } = fakeSb()
     await removePhotos(sb, [OLD, NEW])
-    expect(calls.removed).toEqual([[OLD, NEW]])
+    expect(calls.removed).toEqual([[OLD, thumbPath(OLD), NEW, thumbPath(NEW)]])
+  })
+
+  it('knows no thumbnail of a logo or of a thumbnail', async () => {
+    const { sb, calls } = fakeSb()
+    const logo = `${ROUND}/logo/${FILE}.png`
+    await removePhotos(sb, [logo, thumbPath(NEW)!])
+    expect(calls.removed).toEqual([[logo, thumbPath(NEW)]])
   })
 
   it('does nothing without paths and skips empty ones', async () => {

@@ -8,6 +8,16 @@ const RENEW_BELOW_SECONDS = 600
 /** Storage accepts long lists, but the request body (and the URL list in one response) should stay modest. */
 const REMOVE_CHUNK = 100
 
+const TREE_PHOTO = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/
+
+/**
+ * Where the small version of a tree photo lives: `<uuid>.jpg` → `<uuid>-thumb.jpg`. No column for it: older
+ * photos have none, and lists then show the photo itself. null for anything that is not a tree photo (logos).
+ */
+export function thumbPath(path: string): string | null {
+  return TREE_PHOTO.test(path) ? path.replace(/\.jpg$/, '-thumb.jpg') : null
+}
+
 /** For callers whose row is already updated or deleted: a leftover object is only wasted space, so it must not fail the request. */
 export async function removePhotosQuietly(sb: Sb, paths: string[]): Promise<void> {
   try {
@@ -18,9 +28,10 @@ export async function removePhotosQuietly(sb: Sb, paths: string[]): Promise<void
   }
 }
 
-/** Deletes objects from Storage; unknown paths are ignored by Storage. Throws if Storage refuses. */
+/** Deletes objects from Storage, tree photos with their small version; unknown paths are ignored by Storage. Throws if Storage refuses. */
 export async function removePhotos(sb: Sb, paths: string[]): Promise<void> {
-  const unique = [...new Set(paths.filter((p) => typeof p === 'string' && p !== ''))]
+  const given = paths.filter((p) => typeof p === 'string' && p !== '')
+  const unique = [...new Set(given.flatMap((p) => [p, thumbPath(p) ?? p]))]
   for (let i = 0; i < unique.length; i += REMOVE_CHUNK) {
     const chunk = unique.slice(i, i + REMOVE_CHUNK)
     const { error } = await sb.storage.from(PHOTO_BUCKET).remove(chunk)
@@ -86,9 +97,12 @@ export async function removeOrphanedRoundPhotos(sb: Sb): Promise<number> {
 // Signed URLs per process. The URL must stay the same while it is valid: the pages refresh every 5 s,
 // a new URL on each refresh would make the browser load every photo again.
 const urlCache = new Map<string, { url: string; expiresAt: number }>()
+/** Objects Storage doesn't have (small versions of older photos), so that not every refresh asks again */
+const missingUntil = new Map<string, number>()
 
 export function clearPhotoUrlCache(): void {
   urlCache.clear()
+  missingUntil.clear()
 }
 
 /**
@@ -105,12 +119,13 @@ export async function signedPhotoUrls(
   const wanted = [...new Set(paths.filter((p) => typeof p === 'string' && p !== ''))]
   const t = now()
   for (const [path, entry] of urlCache) if (entry.expiresAt <= t) urlCache.delete(path)
+  for (const [path, until] of missingUntil) if (until <= t) missingUntil.delete(path)
 
   const usable = (path: string) => {
     const entry = urlCache.get(path)
     return entry !== undefined && entry.expiresAt - t > RENEW_BELOW_SECONDS * 1000
   }
-  const stale = wanted.filter((p) => !usable(p))
+  const stale = wanted.filter((p) => !usable(p) && !missingUntil.has(p))
   if (stale.length > 0) {
     try {
       const { data, error } = await sb.storage.from(PHOTO_BUCKET).createSignedUrls(stale, URL_TTL_SECONDS)
@@ -118,6 +133,8 @@ export async function signedPhotoUrls(
       for (const item of data) {
         if (item.path && item.signedUrl && !item.error) {
           urlCache.set(item.path, { url: item.signedUrl, expiresAt: t + URL_TTL_SECONDS * 1000 })
+        } else if (item.path && item.error) {
+          missingUntil.set(item.path, t + RENEW_BELOW_SECONDS * 1000)
         }
       }
     } catch {

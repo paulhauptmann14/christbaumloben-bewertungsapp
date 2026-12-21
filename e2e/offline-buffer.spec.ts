@@ -51,3 +51,43 @@ test('Bewertung ohne Netz: bleibt auf dem Handy, wird mit Netz gesendet – oder
   await expect(anna.getByText(KEPT)).toBeHidden()
   expect(await anna.evaluate((c) => localStorage.getItem(`cb_pending_ratings:${c}`), code)).toBeNull()
 })
+
+test('Ohne Netz bleibt die Seite stehen, und eine wartende Bewertung ist nach dem Wiederkommen noch zu sehen', async ({
+  page,
+  newGuest,
+}) => {
+  const code = await createRound(page, 'E2E Funkloch')
+  await addTrees(page, ['Dorfgemeinschaftshaus', 'Kellerfichte'])
+  await startRound(page)
+  const anna = await newGuest()
+  await joinAs(anna, code, 'Anna')
+
+  // The live page refreshes every 5 s. Next would leave for the browser's error page when that fails
+  await anna.goto(`/runde/${code}/ergebnis`)
+  const heading = anna.getByRole('heading', { level: 1 })
+  await expect(heading).toBeVisible()
+  await anna.context().setOffline(true)
+  await anna.waitForTimeout(7_000)
+  await expect(heading).toBeVisible()
+  await anna.context().setOffline(false)
+
+  await anna.goto(`/runde/${code}/baum/1`)
+  // Long names wrap instead of running out of a 375 px screen
+  expect(await anna.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+  await rateAll(anna, 4)
+  // Something in between answers instead of the app, for saves and for the later sending
+  await anna.route('**/runde/**', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 502, body: 'Bad gateway' }) : route.continue(),
+  )
+  await anna.getByRole('button', { name: 'Speichern & weiter' }).click()
+  await expect(anna.getByText(KEPT)).toBeVisible()
+  await anna.reload()
+  await expect(anna.getByText(KEPT)).toBeVisible()
+  await expect(anna.getByRole('radio', { name: /^4/, checked: true }).first()).toBeVisible()
+
+  await anna.unroute('**/runde/**')
+  // Instead of waiting for the next try
+  await anna.evaluate(() => window.dispatchEvent(new Event('online')))
+  await expect(anna.getByText('Bewertung von Baum #1 gesendet.')).toBeVisible({ timeout: 25_000 })
+  await expect(anna.getByText('1 / 2 bewertet')).toBeVisible({ timeout: 15_000 })
+})

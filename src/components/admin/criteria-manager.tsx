@@ -9,8 +9,9 @@ import {
   setCriterionWeightAction,
 } from '@/app/runde/[code]/admin/actions'
 import { RowActions } from '@/components/admin/row-actions'
-import { describedBy, FieldError } from '@/components/field-error'
+import { describedBy, FieldError, FormMessage } from '@/components/field-error'
 import { marginNote } from '@/components/styles'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -45,7 +46,7 @@ function NameForm({
 }) {
   // The confirmation belongs to this form's own state – it never lingers on the page after other changes
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
-    const result = await action(prev, fd)
+    const result = await keepInput(action)(prev, fd)
     if (!result?.ok || !successMessage) return result
     return { ...result, message: successMessage(String(fd.get('name') ?? '').trim()) }
   }, undefined)
@@ -82,6 +83,9 @@ function NameForm({
       <Button type="submit" size="lg" className={bonusOption ? 'h-12' : 'mt-7 h-12'} disabled={pending}>
         {submitLabel}
       </Button>
+      <div className="basis-full empty:hidden">
+        <FormMessage message={state?.ok ? undefined : state?.message} />
+      </div>
       {successMessage && (
         <p role="status" className="basis-full text-sm text-muted-foreground">
           {confirmation}
@@ -93,7 +97,7 @@ function NameForm({
 
 /** "zählt 2×": saved as soon as it is picked. Only main criteria have a weight. */
 function WeightSelect({ code, criterion, disabled }: { code: string; criterion: CriterionData; disabled: boolean }) {
-  const [state, formAction] = useActionState(setCriterionWeightAction.bind(null, code, criterion.id), undefined)
+  const [state, formAction] = useActionState(keepInput(setCriterionWeightAction.bind(null, code, criterion.id)), undefined)
   const id = useId()
   const weight = criterion.weight ?? 1
   return (

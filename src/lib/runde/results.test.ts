@@ -184,3 +184,11 @@ describe('bonus criteria', () => {
     expect(completePersonScores({ criteria: only, ratings: [{ participantId: 'p', treeId: 'a', values: { b1: 3 } }] })).toEqual([])
   })
 })
+
+it('shows the same score the same way, whatever way the average was calculated', () => {
+  // Both are 4.15; the sums only end in different floating point noise
+  const noisy = [4.1499999999999995, 4.15, 4.150000000000001]
+  expect(noisy.map((n) => formatScore(n))).toEqual(['4,2', '4,2', '4,2'])
+  expect(formatScore(3.9499999999999997)).toBe(formatScaled(3.95, 'five'))
+  expect(formatScore(4.1499)).toBe('4,1')
+})

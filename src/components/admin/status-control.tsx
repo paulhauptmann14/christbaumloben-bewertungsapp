@@ -3,6 +3,7 @@
 import { useActionState, useEffect } from 'react'
 import dynamic from 'next/dynamic'
 import { setStatusAction } from '@/app/runde/[code]/admin/actions'
+import { keepInput } from '@/components/keep-input'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { unfinishedGuestsText } from '@/lib/runde/host-hints'
 import { STATUS_LABELS, statusHint, type RoundStatus } from '@/lib/runde/rules'
@@ -46,7 +47,7 @@ export function StatusControl({
   /** Guests who haven't rated every tree yet – named in the finish dialog */
   openGuests?: number
 }) {
-  const [state, action, pending] = useActionState(setStatusAction.bind(null, code), undefined)
+  const [state, action, pending] = useActionState(keepInput(setStatusAction.bind(null, code)), undefined)
   // Only hosts see this control: fetch the dialog in the background, so starting the round
   // doesn't wait for it
   useEffect(() => {

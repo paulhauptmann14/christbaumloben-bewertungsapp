@@ -58,7 +58,8 @@ export function RatingForm({
   const buffered = offline ? withOfflineBuffer(action, offline, main, guard.markClean) : action
   const [state, formAction, pending] = useActionState(buffered, undefined)
   // This tree's rating waits on the phone for network – it is not on the server yet
-  const kept = usePendingRatings(offline?.code).some((p) => p.treeId === offline?.treeId)
+  const keptEntry = usePendingRatings(offline?.code).find((p) => p.treeId === offline?.treeId)
+  const kept = keptEntry !== undefined
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   // After a failed save, put the focus on the first row that still needs stars. The scrolling is
@@ -77,6 +78,21 @@ export function RatingForm({
   const [schnapsName, setSchnapsName] = useState(initialSchnapsName ?? '')
   const bonus = criteria.filter((c) => c.bonus)
 
+  // Opened again while the rating still waits on the phone: show that one, not the older state from the server.
+  // Once only (the queue is known right after hydration) – later the guest's own input counts.
+  const [adopted, setAdopted] = useState(false)
+  if (keptEntry && !adopted) {
+    setAdopted(true)
+    const field = new Map(keptEntry.fields)
+    const drinks = (name: string) => (field.get(name) ? Number(field.get(name)) : null)
+    setValues(Object.fromEntries(criteria.flatMap((c) => (field.get(`c_${c.id}`) ? [[c.id, Number(field.get(`c_${c.id}`))]] : []))))
+    setPraise(field.get('praise') ?? '')
+    setBeer(drinks('beer'))
+    setSchnaps(drinks('schnaps'))
+    setBeerName(field.get('beerName') ?? '')
+    setSchnapsName(field.get('schnapsName') ?? '')
+  }
+
   return (
     <form ref={formRef} action={formAction} noValidate className="mt-8 grid gap-8">
       <div className="border-t border-border">
@@ -88,7 +104,11 @@ export function RatingForm({
             min={c.scaleMin}
             max={c.scaleMax}
             value={values[c.id] ?? null}
-            onChange={(v) => setValues((prev) => ({ ...prev, [c.id]: v }))}
+            onChange={(v) => {
+              // Arrow keys don't reach the swipe's click listener
+              guard.markDirty()
+              setValues((prev) => ({ ...prev, [c.id]: v }))
+            }}
             invalid={!!state?.fieldErrors?.[`c_${c.id}`] && values[c.id] === undefined}
           />
         ))}

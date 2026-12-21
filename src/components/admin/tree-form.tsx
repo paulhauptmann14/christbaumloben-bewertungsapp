@@ -2,8 +2,9 @@
 
 import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { KEEP_PHOTO, submitPhotoChoice, TreePhotoInput, type PhotoChoice } from '@/components/admin/tree-photo-input'
-import { describedBy, FieldError } from '@/components/field-error'
+import { describedBy, FieldError, FormMessage } from '@/components/field-error'
 import { RequiredLegend, RequiredMark } from '@/components/required-mark'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -79,7 +80,7 @@ export function TreeForm({
   /** Saved (and the photo uploaded, if any); gets the action's result, e.g. the new tree's number */
   onDone?: (result?: ActionState) => void
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [state, formAction, pending] = useActionState(keepInput(action), undefined)
   const id = useId()
   const errors = state?.fieldErrors ?? {}
   const values = state?.values
@@ -174,6 +175,7 @@ export function TreeForm({
           error={photoError}
         />
       )}
+      <FormMessage message={state?.message} />
       <div className="flex gap-2">
         <Button type="submit" size="lg" className="h-12" disabled={pending || reading || uploading}>
           {submitLabel}

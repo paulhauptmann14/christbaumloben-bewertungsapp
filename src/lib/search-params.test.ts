@@ -11,3 +11,7 @@ it('ignores missing, empty, zero, negative, fractional and non-numeric values', 
     expect(parsePosition(value)).toBeUndefined()
   }
 })
+
+it('has no trees beyond any real number – the database would refuse it with an error', () => {
+  expect(parsePosition('99999999999')).toBeUndefined()
+})

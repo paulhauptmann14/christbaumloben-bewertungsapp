@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { redirect } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getSupabase } from '@/db/supabase'
 import { isAdmin } from '@/lib/auth/admin-session'
@@ -12,6 +12,7 @@ import { getRound, requireRound } from '@/lib/data'
 import { getSessionSecret } from '@/lib/env'
 import { canJoin, canRate } from '@/lib/runde/rules'
 import { formValue, idSchema, invalid, joinSchema, parseRatingForm, positionSchema } from '@/lib/validation'
+import { forgetLiveResults } from '@/server/live-results'
 import { listCriteria } from '@/server/criteria'
 import { getOwnTreeId, setOwnTree } from '@/server/own-tree'
 import { joinRound, rejoinRound } from '@/server/participants'
@@ -20,11 +21,17 @@ import type { Round } from '@/server/rounds'
 import { getTreeById } from '@/server/trees'
 import { finishPhotoUpload, removeTreePhoto, startPhotoUpload } from './photo-steps'
 
-const refresh = (code: string) => revalidatePath(`/runde/${code}`, 'layout')
+const refresh = (code: string) => {
+  forgetLiveResults(code)
+  revalidatePath(`/runde/${code}`, 'layout')
+}
 
 export async function joinAction(code: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const round = await requireRound(code)
   if (!canJoin(round.status)) redirect(`/runde/${round.code}/ergebnis`)
+
+  // An old tab with the form still open: the guest already has a seat, a second one would never rate
+  if (await getCurrentParticipant(round)) redirect(`/runde/${round.code}`)
 
   const raw = { name: formValue(formData, 'name') }
   const parsed = joinSchema.safeParse(raw)
@@ -93,6 +100,11 @@ type StoreOutcome =
   | { kind: 'invalid'; state: ActionState }
   | { kind: 'failed' }
 
+/** A failed lookup must not reach the error page either: it would replace the form with the guest's stars. */
+function lookupFailed(error: unknown): undefined {
+  console.error('rating lookup failed', error instanceof Error ? error.name : typeof error)
+}
+
 /**
  * All checks and the save of a guest's rating, shared by the form (saveRatingAction) and a rating
  * that was kept on the phone without network (resendRatingAction). Never redirects itself.
@@ -102,11 +114,13 @@ async function storeRating(round: Round, treeId: unknown, shownPosition: unknown
   const shown = positionSchema.safeParse(shownPosition)
   // Seat, tree and criteria in one round trip; the checks below keep their order
   const lookup = canRate(round.status) && id.success && shown.success
-  const [participant, tree, criteria] = await Promise.all([
+  const found = await Promise.all([
     getCurrentParticipant(round),
     lookup ? getTreeById(getSupabase(), round.id, id.data) : null,
     lookup ? listCriteria(getSupabase(), round.id) : [],
-  ])
+  ]).catch(lookupFailed)
+  if (!found) return { kind: 'failed' }
+  const [participant, tree, criteria] = found
   if (!participant) return { kind: 'no_seat' }
   // Early answers from the lookup; the transaction in saveGuestRating has the last word
   if (!canRate(round.status)) {
@@ -158,7 +172,9 @@ export async function saveRatingAction(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const round = await requireRound(code)
+  const round = await getRound(code).catch(lookupFailed)
+  if (round === undefined) return { message: SAVE_FAILED }
+  if (!round) notFound()
   const outcome = await storeRating(round, treeId, shownPosition, formData)
   switch (outcome.kind) {
     case 'no_seat':
@@ -199,7 +215,8 @@ export async function resendRatingAction(
   shownPosition: unknown,
   formData: unknown,
 ): Promise<ResendResult> {
-  const round = await getRound(code)
+  const round = await getRound(code).catch(lookupFailed)
+  if (round === undefined) return { status: 'retry' }
   if (!round) return { status: 'rejected', message: 'Diese Runde gibt es nicht mehr.' }
   if (!(formData instanceof FormData)) return { status: 'rejected', message: INCOMPLETE }
   const outcome = await storeRating(round, treeId, shownPosition, formData)
@@ -237,7 +254,10 @@ export async function setOwnTreeAction(code: string, treeId: unknown, own: unkno
   if (!id.success || typeof own !== 'boolean') return { message: TREE_GONE }
   const sb = getSupabase()
   // An old tab: the mark is on another tree by now and stays there
-  if (!own && (await getOwnTreeId(sb, round.id, participant.id)) !== id.data) return refresh(round.code)
+  if (!own && (await getOwnTreeId(sb, round.id, participant.id)) !== id.data) {
+    refresh(round.code)
+    return
+  }
   const result = await setOwnTree(sb, round.id, participant.id, own ? id.data : null)
   if (!result.ok) return { message: OWN_TREE_REFUSED[result.reason] }
   refresh(round.code)

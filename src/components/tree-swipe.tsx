@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { UNSAVED_HINT, useUnsavedGuard } from '@/components/unsaved-guard'
 import { decideSwipe, rubberband, springStep } from '@/lib/gesture'
@@ -8,6 +8,10 @@ import { cn } from '@/lib/utils'
 
 const SLOP = 10 // px of movement before a direction is decided
 const EDGE = 24 // px – left/right screen edges belong to the system back/forward gesture
+/** The next tree is usually there before anyone could read a note */
+const LOADING_NOTE_MS = 400
+const LOADING = 'Der nächste Baum lädt …'
+const NO_NETWORK = 'Gerade kein Netz. Versuch es gleich nochmal.'
 const VELOCITY_WINDOW = 100 // ms of pointer history used for the release velocity
 
 type Sample = { t: number; x: number }
@@ -35,6 +39,8 @@ export function TreeSwipe({
   const x = useRef(0)
   const frame = useRef(0)
   const guard = useUnsavedGuard()
+  const [note, setNote] = useState<string | null>(null)
+  const noteTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const gesture = useRef<{ id: number; startX: number; startY: number; from: number; active: boolean; samples: Sample[] } | null>(null)
 
   useEffect(() => {
@@ -42,7 +48,13 @@ export function TreeSwipe({
     if (nextHref) router.prefetch(nextHref)
   }, [router, prevHref, nextHref])
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), [])
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frame.current)
+      clearTimeout(noteTimer.current)
+    },
+    [],
+  )
 
   const width = () => root.current?.offsetWidth ?? window.innerWidth
 
@@ -84,6 +96,8 @@ export function TreeSwipe({
     // Fields, and horizontal scroll areas of their own (a tree's photos) keep their gestures
     if ((e.target as Element).closest('textarea, input, select, [data-swipe-ignore]')) return
     if (e.clientX < EDGE || e.clientX > window.innerWidth - EDGE) return
+    clearTimeout(noteTimer.current)
+    setNote(null)
     // Grab from wherever the content currently is – a running spring stops right there
     cancelAnimationFrame(frame.current)
     gesture.current = {
@@ -152,10 +166,19 @@ export function TreeSwipe({
       animateTo(0, velocity)
       return
     }
+    if (navigator.onLine === false) {
+      setNote(NO_NETWORK)
+      animateTo(0, velocity)
+      return
+    }
     const href = decision === 'next' ? nextHref! : prevHref!
     router.push(href)
     animateTo(decision === 'next' ? -w : w, velocity)
+    // The content has left the screen: say why it stays empty on a slow connection
+    noteTimer.current = setTimeout(() => setNote(LOADING), LOADING_NOTE_MS)
   }
+
+  const hint = guard.hint ? UNSAVED_HINT : note
 
   return (
     <div
@@ -175,12 +198,12 @@ export function TreeSwipe({
       <p
         aria-live="polite"
         className={
-          guard.hint
+          hint
             ? 'material-sheet pointer-events-none absolute inset-x-0 top-2 z-10 rounded-xl border-l-2 border-fir px-4 py-3 text-sm animate-in fade-in-0 duration-200'
             : 'sr-only'
         }
       >
-        {guard.hint ? UNSAVED_HINT : ''}
+        {hint}
       </p>
       {children}
     </div>

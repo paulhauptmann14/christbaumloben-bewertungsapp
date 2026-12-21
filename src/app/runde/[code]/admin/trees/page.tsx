@@ -3,7 +3,7 @@ import { TreeManager } from '@/components/admin/tree-manager'
 import { getSupabase } from '@/db/supabase'
 import { getAdminRound } from '@/lib/data'
 import { canAddPhoto, canAddTree, canEditStructure } from '@/lib/runde/rules'
-import { photoGalleries } from '@/server/tree-photos'
+import { photoGalleries, titleThumbUrls } from '@/server/tree-photos'
 import { listTrees } from '@/server/trees'
 
 export const metadata: Metadata = { title: 'Bäume · Verwaltung' }
@@ -11,10 +11,11 @@ export const metadata: Metadata = { title: 'Bäume · Verwaltung' }
 export default async function TreesPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params
   const round = await getAdminRound(code)
-  const [trees, galleries] = await Promise.all([
+  const [trees, galleries, thumbs] = await Promise.all([
     listTrees(getSupabase(), round.id),
     // The organizer may delete every photo, guests' included
     photoGalleries(getSupabase(), round.id, { isAdmin: true, participantId: null }),
+    titleThumbUrls(getSupabase(), round.id),
   ])
   return (
     <TreeManager
@@ -31,8 +32,7 @@ export default async function TreesPage({ params }: { params: Promise<{ code: st
           species,
           heightCm,
           description,
-          // The title photo is the oldest one
-          photoUrl: gallery.photos[0]?.url ?? null,
+          photoUrl: thumbs[id] ?? null,
           gallery,
         }
       })}

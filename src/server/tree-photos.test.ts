@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Sb } from '@/db/supabase'
 import { LIMITS } from '@/lib/limits'
-import { clearPhotoUrlCache, PHOTO_BUCKET } from './photos'
+import { clearPhotoUrlCache, PHOTO_BUCKET, thumbPath } from './photos'
 import { PhotoLimitError, RoundFinishedError, StructureLockedError } from './structure'
 import {
   addTreePhoto,
@@ -11,6 +11,7 @@ import {
   photoGalleries,
   titlePhotoPath,
   titlePhotoUrls,
+  titleThumbUrls,
   treePhotoPaths,
 } from './tree-photos'
 import { deleteTree } from './trees'
@@ -24,6 +25,8 @@ const ANNA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
 const BEN = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
 const file = (n: number) => `0000000${n}-0000-4000-8000-000000000000.jpg`
 const NEW = `${ROUND}/${TREE}/${file(9)}`
+/** Photos are always removed together with their small versions */
+const withThumbs = (paths: string[]) => paths.flatMap((path) => [path, thumbPath(path)])
 
 type Row = Record<string, unknown>
 type PhotoRow = { id: string; round_id: string; tree_id: string; participant_id: string | null; path: string; created_at: string }
@@ -50,6 +53,7 @@ function fakeSb({
   rpcError = null as string | null,
   removeFails = false,
   downloadFails = false,
+  noThumbs = false,
 } = {}) {
   const db: Record<string, Row[]> = {
     tree: trees.map((t) => ({ position: 1, name: 'A', species: null, height_cm: null, description: null, photo_path: null, ...t })),
@@ -127,7 +131,14 @@ function fakeSb({
     }),
     createSignedUrls: vi.fn(async (paths: string[]) => {
       calls.signed.push(paths)
-      return { data: paths.map((path) => ({ path, error: null, signedUrl: `https://x.supabase.co/sign/${path}` })), error: null }
+      return {
+        data: paths.map((path) =>
+          noThumbs && path.includes('-thumb')
+            ? { path, error: 'not found', signedUrl: '' }
+            : { path, error: null, signedUrl: `https://x.supabase.co/sign/${path}` },
+        ),
+        error: null,
+      }
     }),
   }
   const storage = { from: (name: string) => (name === PHOTO_BUCKET ? bucket : Promise.reject(new Error('wrong bucket'))) }
@@ -142,7 +153,8 @@ describe('createPhotoUpload', () => {
     const upload = await createPhotoUpload(sb, ROUND, TREE)
     expect(upload.path).toMatch(new RegExp(`^${ROUND}/${TREE}/[0-9a-f-]{36}\\.jpg$`))
     expect(upload).toMatchObject({ token: 'tok', signedUrl: expect.stringContaining('token=tok') })
-    expect(calls.signedUploads).toEqual([upload.path])
+    expect(calls.signedUploads).toEqual([upload.path, thumbPath(upload.path)])
+    expect(upload.thumbUrl).toContain(thumbPath(upload.path))
   })
 
   it('refuses a full tree before anything is uploaded', async () => {
@@ -197,13 +209,13 @@ describe('addTreePhoto', () => {
   it('removes the upload that lost the race for the last slot', async () => {
     const { sb, calls } = fakeSb({ rpcError: 'photo_limit' })
     await expect(addTreePhoto(sb, ROUND, TREE, ANNA, NEW)).rejects.toBeInstanceOf(PhotoLimitError)
-    expect(calls.removed).toEqual([[NEW]])
+    expect(calls.removed).toEqual([withThumbs([NEW])])
   })
 
   it('removes the upload when the round ended meanwhile', async () => {
     const { sb, calls } = fakeSb({ rpcError: 'round_finished' })
     await expect(addTreePhoto(sb, ROUND, TREE, ANNA, NEW)).rejects.toBeInstanceOf(RoundFinishedError)
-    expect(calls.removed).toEqual([[NEW]])
+    expect(calls.removed).toEqual([withThumbs([NEW])])
   })
 
   it('keeps the object on an unknown failure – the row may exist after all', async () => {
@@ -220,7 +232,7 @@ describe('deleteTreePhoto', () => {
     const { sb, db, calls } = fakeSb({ photos: photos() })
     expect(await deleteTreePhoto(sb, ROUND, 'photo-2', { participantId: ANNA })).toBe(true)
     expect(db.tree_photo.map((p) => p.id)).toEqual(['photo-1', 'photo-3'])
-    expect(calls.removed).toEqual([[photo(2).path]])
+    expect(calls.removed).toEqual([withThumbs([photo(2).path])])
   })
 
   it("leaves other guests' and the organizer's photos to them", async () => {
@@ -292,6 +304,18 @@ describe('titlePhotoUrls', () => {
   })
 })
 
+describe('titleThumbUrls', () => {
+  it("is the small version of each tree's oldest photo", async () => {
+    const { sb } = fakeSb({ photos: [photo(2), photo(1)] })
+    expect(await titleThumbUrls(sb, ROUND)).toEqual({ [TREE]: `https://x.supabase.co/sign/${thumbPath(photo(1).path)}` })
+  })
+
+  it('falls back to the photo itself where there is no small version (older photos, failed upload)', async () => {
+    const { sb } = fakeSb({ photos: [photo(1)], noThumbs: true })
+    expect(await titleThumbUrls(sb, ROUND)).toEqual({ [TREE]: `https://x.supabase.co/sign/${photo(1).path}` })
+  })
+})
+
 describe('titlePhotoPath', () => {
   it("is the tree's oldest photo, within the round, or null", async () => {
     const b = photo(4, { tree_id: TREE_B, path: `${ROUND}/${TREE_B}/${file(4)}` })
@@ -328,7 +352,7 @@ describe('deleting a tree or a guest', () => {
   it('deleteTree removes the objects of all photos of the tree', async () => {
     const { sb, calls } = fakeSb({ photos: [photo(1), photo(2, { participant_id: ANNA })] })
     await deleteTree(sb, ROUND, TREE)
-    expect(calls.removed).toEqual([[photo(1).path, photo(2).path]])
+    expect(calls.removed).toEqual([withThumbs([photo(1).path, photo(2).path])])
   })
 
   it('deleteTree keeps the objects when the round runs and the tree stays', async () => {
@@ -341,6 +365,6 @@ describe('deleting a tree or a guest', () => {
     const { sb, calls, db } = fakeSb({ photos: [photo(1), photo(2, { participant_id: ANNA }), photo(3, { participant_id: BEN })] })
     expect(await removeParticipant(sb, ROUND, ANNA)).toBe(true)
     expect(db.participant.map((p) => p.id)).toEqual([BEN])
-    expect(calls.removed).toEqual([[photo(2).path]])
+    expect(calls.removed).toEqual([withThumbs([photo(2).path])])
   })
 })

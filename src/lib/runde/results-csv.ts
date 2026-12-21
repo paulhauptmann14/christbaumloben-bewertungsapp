@@ -1,6 +1,6 @@
 import type { DrinkSummary } from './drinks'
 import { fileSlug } from './ranking-card'
-import type { Results } from './results'
+import { withoutNoise, type Results } from './results'
 import { resultsTable, type TableCell } from './results-table'
 
 const SEPARATOR = ';'
@@ -19,7 +19,7 @@ export function csvField(value: string): string {
 
 /** "4,35" – two decimals with a comma, no thousands separator; empty for no value */
 const decimal = (value: number) =>
-  value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
+  withoutNoise(value).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false })
 
 /**
  * The results as a CSV for spreadsheets (German Excel: semicolons, decimal commas, UTF-8 with BOM). One row per

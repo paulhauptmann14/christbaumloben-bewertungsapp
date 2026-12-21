@@ -23,3 +23,13 @@ export function FieldError({ errors, fieldId }: { errors?: string[]; fieldId: st
     </p>
   )
 }
+
+/** The message about the whole form (no network, round is over), above its button. */
+export function FormMessage({ message }: { message: string | undefined }) {
+  if (!message) return null
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {message}
+    </p>
+  )
+}

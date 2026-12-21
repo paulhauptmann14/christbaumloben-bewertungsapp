@@ -4,6 +4,8 @@ import { useActionState } from 'react'
 import { updateSettingsAction } from '@/app/runde/[code]/admin/actions'
 import { RequiredLegend } from '@/components/required-mark'
 import { RoundDetailsFields } from '@/components/round-details-fields'
+import { FormMessage } from '@/components/field-error'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 
 export function SettingsForm({
@@ -15,7 +17,7 @@ export function SettingsForm({
   name: string
   description: string | null
 }) {
-  const [state, action, pending] = useActionState(updateSettingsAction.bind(null, code), undefined)
+  const [state, action, pending] = useActionState(keepInput(updateSettingsAction.bind(null, code)), undefined)
 
   return (
     <div className="grid gap-8">
@@ -27,6 +29,7 @@ export function SettingsForm({
           defaultDescription={state?.values?.description ?? description ?? ''}
           errors={state?.fieldErrors ?? {}}
         />
+        <FormMessage message={state?.ok ? undefined : state?.message} />
         <div className="flex items-center gap-4">
           <Button type="submit" size="lg" variant="outline" className="h-12" disabled={pending}>
             Speichern

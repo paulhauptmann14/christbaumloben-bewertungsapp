@@ -6,6 +6,7 @@ import { ConfirmSubmit } from '@/components/admin/confirm-submit'
 import { PresetPicker } from '@/components/preset-picker'
 import { marginNote, textLink, textLinkFocus } from '@/components/styles'
 import { RATING_SYSTEM_LOCKED_HINT } from '@/lib/runde/rules'
+import { keepInput } from '@/components/keep-input'
 import { buttonVariants } from '@/components/ui/button'
 import { detectPreset, PRESETS, ratingSystemLabel, type PresetKey, type Scale } from '@/lib/runde/presets'
 import { cn } from '@/lib/utils'
@@ -25,7 +26,7 @@ function ChangeForm({
   onCancel: () => void
   onDone: () => void
 }) {
-  const [state, formAction, pending] = useActionState(applyPresetAction.bind(null, code), undefined)
+  const [state, formAction, pending] = useActionState(keepInput(applyPresetAction.bind(null, code)), undefined)
   const [selected, setSelected] = useState<PresetKey | null>(current)
   const rootRef = useRef<HTMLDivElement>(null)
   // Choosing the system that is already in place has nothing to apply

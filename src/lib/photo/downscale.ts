@@ -1,6 +1,9 @@
 /** What the guest sees when a photo can't be used (undecodable, HEIC the browser can't open, still too big). */
 export const PHOTO_READ_MESSAGE = 'Foto konnte nicht gelesen werden. Versuch es mit einem anderen Foto (JPEG oder PNG).'
 
+/** Long edge of the small version: list rows (48 px boxes) and the table view during the round (200 px wide) */
+export const THUMB_EDGE = 400
+
 /** The bucket's file_size_limit (supabase/migrations/…_photos.sql) – the result must fit. */
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
 
@@ -26,7 +29,7 @@ export function fitWithin(width: number, height: number, maxEdge: number): { wid
  * or encoded, or the result still exceeds the 5 MB bucket limit.
  */
 export async function downscale(
-  file: File,
+  file: Blob,
   maxEdge = 1600,
   quality = 0.8,
   type: 'image/jpeg' | 'image/png' = 'image/jpeg',

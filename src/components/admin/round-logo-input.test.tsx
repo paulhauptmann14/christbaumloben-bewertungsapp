@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { clearLogoAction, confirmLogoAction, createLogoUploadAction } from '@/app/runde/[code]/admin/actions'
 import { downscale, PhotoReadError } from '@/lib/photo/downscale'
@@ -86,4 +86,14 @@ it('keeps the hidden file input 1 px wide (no full-width box that pushes the pag
   const input = screen.getByLabelText('Logo (optional)')
   expect(input).toHaveClass('sr-only')
   expect(input).not.toHaveClass('w-full')
+})
+
+it('says so when there is no network, for a new logo and for removing one', async () => {
+  vi.mocked(createLogoUploadAction).mockRejectedValue(new TypeError('Failed to fetch'))
+  vi.mocked(clearLogoAction).mockRejectedValue(new TypeError('Failed to fetch'))
+  render(<RoundLogoInput code="8GXBW5" currentUrl="https://x/logo.png" />)
+  fireEvent.change(screen.getByLabelText('Logo (optional)'), { target: { files: [new File(['x'], 'l.png', { type: 'image/png' })] } })
+  expect(await screen.findByText(/konnte nicht hochgeladen werden/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Entfernen' }))
+  expect(await screen.findByText(/konnte nicht entfernt werden/)).toBeInTheDocument()
 })

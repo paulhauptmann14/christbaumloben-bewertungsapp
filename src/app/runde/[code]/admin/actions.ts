@@ -23,6 +23,7 @@ import {
   type Direction,
   treeInputSchema,
 } from '@/lib/validation'
+import { forgetLiveResults } from '@/server/live-results'
 import { PRESET_KEYS } from '@/lib/runde/presets'
 import { canAddTree, canSetWeight, TREE_ROUND_FINISHED_HINT, WEIGHT_LOCK_HINT } from '@/lib/runde/rules'
 import { addCriterion, applyPreset, deleteCriterion, moveCriterion, renameCriterion, setCriterionWeight } from '@/server/criteria'
@@ -33,7 +34,10 @@ import { clearLogo, confirmLogo, createLogoUpload } from '@/server/logo'
 import { addTree, deleteTree, moveTree, updateTree } from '@/server/trees'
 import { finishPhotoUpload, removeTreePhoto, startPhotoUpload } from '../photo-steps'
 
-const refresh = (code: string) => revalidatePath(`/runde/${code}`, 'layout')
+const refresh = (code: string) => {
+  forgetLiveResults(code)
+  revalidatePath(`/runde/${code}`, 'layout')
+}
 const INVALID: ActionState = { message: 'Ungültige Anfrage. Bitte lade die Seite neu.' }
 
 /** Silently ignore locked structure changes (round running) – the UI disables the buttons anyway. */

@@ -8,6 +8,7 @@ import { downscale } from '@/lib/photo/downscale'
 
 const LOGO_EDGE = 512
 const READ_FAILED = 'Logo konnte nicht gelesen werden. Versuch es mit einem anderen Bild (PNG oder JPEG).'
+const REMOVE_FAILED = 'Das Logo konnte nicht entfernt werden. Versuch es noch einmal.'
 const UPLOAD_FAILED = 'Das Logo konnte nicht hochgeladen werden. Versuch es noch einmal.'
 
 /**
@@ -63,6 +64,9 @@ export function RoundLogoInput({ code, currentUrl }: { code: string; currentUrl:
         return
       }
       setOverride({ url: URL.createObjectURL(blob) })
+    } catch {
+      // The request itself failed: no network
+      setError(UPLOAD_FAILED)
     } finally {
       setBusy(null)
       // Choosing the same file again must fire a change event again
@@ -75,8 +79,10 @@ export function RoundLogoInput({ code, currentUrl }: { code: string; currentUrl:
     setBusy('remove')
     try {
       const result = await clearLogoAction(code)
-      if (result?.message) setError('Das Logo konnte nicht entfernt werden. Versuch es noch einmal.')
+      if (result?.message) setError(REMOVE_FAILED)
       else setOverride({ url: null })
+    } catch {
+      setError(REMOVE_FAILED)
     } finally {
       setBusy(null)
     }

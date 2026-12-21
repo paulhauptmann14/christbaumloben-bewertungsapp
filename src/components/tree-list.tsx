@@ -1,3 +1,4 @@
+import { RingStripNav } from '@/components/ring-strip-nav'
 import { TreePhoto } from '@/components/tree-photo'
 import { TreeRing } from '@/components/tree-ring'
 import { GuardedLink } from '@/components/unsaved-guard'
@@ -65,7 +66,7 @@ export function TreeList({ items, currentPosition, savedPosition }: ListProps) {
 /** Mobile on the rating page: all trees as rings to jump between. */
 export function TreeRingStrip({ items, currentPosition, savedPosition }: ListProps) {
   return (
-    <nav aria-label="Bäume" className="-mx-4 flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4 py-1 lg:hidden">
+    <RingStripNav currentPosition={currentPosition}>
       {items.map((item) => (
         <GuardedLink
           key={item.position}
@@ -84,6 +85,6 @@ export function TreeRingStrip({ items, currentPosition, savedPosition }: ListPro
           </TreeRing>
         </GuardedLink>
       ))}
-    </nav>
+    </RingStripNav>
   )
 }

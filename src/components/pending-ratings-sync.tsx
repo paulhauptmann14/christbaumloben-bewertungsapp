@@ -45,6 +45,8 @@ export function PendingRatingsSync({
     let sent = false
     try {
       for (const item of items) {
+        // Saved again or sent by another tab since the list was read: this copy is outdated
+        if (!loadPending(code).some((p) => p.treeId === item.treeId && p.savedAt === item.savedAt)) continue
         let result: ResendResult
         try {
           result = await resendRatingAction(code, item.treeId, item.position, toFormData(item.fields))

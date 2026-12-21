@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { resendRatingAction } from '@/app/runde/[code]/actions'
 import { pendingKey, PENDING_MAX_AGE_MS, serializeQueue, type PendingRating } from '@/lib/runde/pending-ratings'
+import { dropPending } from './pending-ratings'
 import { PendingRatingsSync } from './pending-ratings-sync'
 
 const refresh = vi.fn()
@@ -127,4 +128,17 @@ it('leaves the tree of the open form to the form itself', async () => {
   queue(entry(TREE_A, 1), entry(TREE_B, 2))
   render(<PendingRatingsSync code={CODE} exceptTreeId={TREE_A} />)
   expect(await screen.findByText('Wartet auf Netz: Baum #2')).toBeInTheDocument()
+})
+
+it('does not send an older copy after the guest saved that tree again meanwhile', async () => {
+  queue(entry(TREE_A, 2), entry(TREE_B, 3))
+  let release!: (v: { status: 'sent' }) => void
+  vi.mocked(resendRatingAction).mockImplementationOnce(() => new Promise((r) => (release = r)))
+  render(<PendingRatingsSync code={CODE} />)
+  await waitFor(() => expect(resendRatingAction).toHaveBeenCalledTimes(1))
+  // Saved directly while the first one is on its way: the form drops the kept copy
+  act(() => dropPending(CODE, TREE_B))
+  await act(async () => release({ status: 'sent' }))
+  expect(await screen.findByText('Bewertung von Baum #2 gesendet.')).toBeInTheDocument()
+  expect(resendRatingAction).toHaveBeenCalledTimes(1)
 })

@@ -17,8 +17,11 @@ export type ActionState =
 /** Server action as useActionState expects it. */
 export type FormAction = (prev: ActionState, fd: FormData) => Promise<ActionState>
 
-/** Step 1 of a photo or logo upload: where the browser PUTs the file, or why not. */
-export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string } | { ok: false; message: string }
+/**
+ * Step 1 of a photo or logo upload: where the browser PUTs the file, or why not.
+ * `thumbUrl` (tree photos): the same for the small version the lists show.
+ */
+export type PhotoUpload = { ok: true; path: string; token: string; signedUrl: string; thumbUrl?: string } | { ok: false; message: string }
 
 /**
  * Answer to a rating that was kept on the phone and is sent later: stored, refused for good

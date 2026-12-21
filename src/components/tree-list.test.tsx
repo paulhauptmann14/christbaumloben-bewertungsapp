@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import type { TreeListItem } from '@/server/participant-view'
 import { TreeList, TreeRingStrip } from './tree-list'
@@ -52,4 +52,14 @@ it('shows a small photo before the name when the tree has one', () => {
 it('has no image without a photo', () => {
   const { container } = render(<TreeList items={[named]} />)
   expect(container.querySelector('img')).toBeNull()
+})
+
+it('brings the ring of the open tree into view', () => {
+  const rect = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const [left, width] = this.matches('nav') ? [0, 375] : this.matches('[aria-current=page]') ? [600, 48] : [0, 48]
+    return { left, width } as DOMRect
+  })
+  render(<TreeRingStrip items={[named, { ...named, position: 12 }]} currentPosition={12} />)
+  expect(screen.getByRole('navigation').scrollLeft).toBe(600 + 24 - 187.5)
+  rect.mockRestore()
 })

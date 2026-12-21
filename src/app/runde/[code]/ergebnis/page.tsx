@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { Download } from 'lucide-react'
 import { AdminLink } from '@/components/admin-link'
 import { RoundCode } from '@/components/round-code'
-import { AutoRefresh } from '@/components/auto-refresh'
+import { AutoRefresh, RefreshOnReturn } from '@/components/auto-refresh'
 import { BottomBar } from '@/components/bottom-bar'
 import { PageShell } from '@/components/page-shell'
 import { PendingRatingsSync } from '@/components/pending-ratings-sync'
@@ -43,7 +43,7 @@ export default async function ResultsPage({ params, searchParams }: Props) {
 
   return (
     <PageShell width="wide">
-      {round.status !== 'finished' && <AutoRefresh />}
+      {round.status === 'finished' ? <RefreshOnReturn /> : <AutoRefresh />}
       {/* Wraps on narrow phones instead of squeezing the back link into a column */}
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         {participant && round.status === 'active' ? (

@@ -3,7 +3,7 @@ import type { Sb } from '@/db/supabase'
 import type { TreeGallery } from '@/lib/photo/gallery'
 import { canDeletePhoto, hasPhotoRoom, type PhotoViewer } from '@/lib/runde/rules'
 import { countOf, raise, unwrapRequired } from './errors'
-import { PHOTO_BUCKET, removePhotosQuietly, signedPhotoUrls } from './photos'
+import { PHOTO_BUCKET, removePhotosQuietly, signedPhotoUrls, thumbPath } from './photos'
 import { PhotoLimitError } from './structure'
 
 /**
@@ -26,7 +26,7 @@ type TreePhotoRow = { id: string; tree_id: string; participant_id: string | null
 export type PhotoDeleter = { admin: true } | { participantId: string }
 
 const photoPrefix = (roundId: string, treeId: string) => `${roundId}/${treeId}/`
-/** What createPhotoUpload hands out: `<round>/<tree>/<uuid>.jpg`, nothing nested, no dots in the folders. */
+/** What createPhotoUpload hands out as a photo: `<round>/<tree>/<uuid>.jpg`, nothing nested, no dots in the folders. */
 const FILE_NAME = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.jpg$/
 
 function assertOwnPath(roundId: string, treeId: string, path: string): void {
@@ -54,7 +54,7 @@ export async function createPhotoUpload(
   sb: Sb,
   roundId: string,
   treeId: string,
-): Promise<{ path: string; token: string; signedUrl: string }> {
+): Promise<{ path: string; token: string; signedUrl: string; thumbUrl?: string }> {
   const [tree, count] = await Promise.all([
     sb.from('tree').select('id').eq('id', treeId).eq('round_id', roundId).maybeSingle(),
     countTreePhotos(sb, roundId, treeId),
@@ -63,9 +63,14 @@ export async function createPhotoUpload(
   if (!tree.data) throw new Error('Tree not found')
   if (!hasPhotoRoom(count)) throw new PhotoLimitError()
   const path = `${photoPrefix(roundId, treeId)}${randomUUID()}.jpg`
-  const { data, error } = await sb.storage.from(PHOTO_BUCKET).createSignedUploadUrl(path)
+  const bucket = sb.storage.from(PHOTO_BUCKET)
+  const [{ data, error }, thumb] = await Promise.all([
+    bucket.createSignedUploadUrl(path),
+    // The small version for the lists; a photo without one is fine
+    bucket.createSignedUploadUrl(thumbPath(path)!),
+  ])
   if (error) throw new Error(error.message)
-  return { path, token: data.token, signedUrl: data.signedUrl }
+  return { path, token: data.token, signedUrl: data.signedUrl, thumbUrl: thumb.data?.signedUrl }
 }
 
 /**
@@ -128,10 +133,32 @@ export async function treePhotoPaths(
   return rows.map((row) => row.path)
 }
 
-/** Signed URL of each tree's title photo (its oldest), by tree ID – for the places that show one photo. */
-export async function titlePhotoUrls(sb: Sb, roundId: string): Promise<Record<string, string>> {
+/** Storage path of each tree's title photo (its oldest), by tree ID. */
+async function titlePaths(sb: Sb, roundId: string): Promise<Map<string, string>> {
   const titles = new Map<string, string>()
   for (const row of await listTreePhotoRows(sb, roundId)) if (!titles.has(row.tree_id)) titles.set(row.tree_id, row.path)
+  return titles
+}
+
+/**
+ * Signed URL of the small version of each tree's title photo, by tree ID – for list rows, where 30 full photos
+ * would be 10 MB. Falls back to the photo itself (older photos have no small version).
+ */
+export async function titleThumbUrls(sb: Sb, roundId: string): Promise<Record<string, string>> {
+  const titles = await titlePaths(sb, roundId)
+  if (titles.size === 0) return {}
+  const urls = await signedPhotoUrls(sb, [...titles.values()].flatMap((path) => [thumbPath(path) ?? path, path]))
+  return Object.fromEntries(
+    [...titles].flatMap(([treeId, path]) => {
+      const url = urls[thumbPath(path) ?? path] ?? urls[path]
+      return url ? [[treeId, url]] : []
+    }),
+  )
+}
+
+/** Signed URL of each tree's title photo (its oldest), by tree ID – for the places that show one large photo. */
+export async function titlePhotoUrls(sb: Sb, roundId: string): Promise<Record<string, string>> {
+  const titles = await titlePaths(sb, roundId)
   if (titles.size === 0) return {}
   const urls = await signedPhotoUrls(sb, [...titles.values()])
   return Object.fromEntries([...titles].flatMap(([treeId, path]) => (urls[path] ? [[treeId, urls[path]]] : [])))

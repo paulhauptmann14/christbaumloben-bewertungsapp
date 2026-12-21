@@ -2,13 +2,14 @@
 
 import { useActionState, useState } from 'react'
 import { deleteRoundAction } from '@/app/runde/[code]/admin/actions'
-import { describedBy, FieldError } from '@/components/field-error'
+import { describedBy, FieldError, FormMessage } from '@/components/field-error'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 export function DeleteRound({ code }: { code: string }) {
-  const [state, action, pending] = useActionState(deleteRoundAction.bind(null, code), undefined)
+  const [state, action, pending] = useActionState(keepInput(deleteRoundAction.bind(null, code)), undefined)
   const [typed, setTyped] = useState('')
   const matches = typed.trim().toUpperCase() === code
 
@@ -45,6 +46,7 @@ export function DeleteRound({ code }: { code: string }) {
             Endgültig löschen
           </Button>
         </div>
+        <FormMessage message={state?.message} />
       </form>
     </section>
   )

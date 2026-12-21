@@ -189,7 +189,8 @@ export function parseRatingForm(fd: FormData, criteria: RatingCriterionScale[]):
     }
   }
 
-  const praise = formValue(fd, 'praise').trim()
+  // Browsers send line breaks as CRLF; the field's maxLength counts them as one character
+  const praise = formValue(fd, 'praise').replace(/\r\n?/g, '\n').trim()
   if (praise.length > LIMITS.ratingPraise) fieldErrors.praise = [`Maximal ${LIMITS.ratingPraise} Zeichen.`]
 
   const beer = parseDrinks(formValue(fd, 'beer'))

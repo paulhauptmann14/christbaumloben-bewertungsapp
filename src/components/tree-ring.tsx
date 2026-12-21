@@ -1,3 +1,7 @@
+'use client'
+
+// A client component on purpose: the page payload (and every 5-s refresh) then carries seed and state of a ring
+// instead of its outlines, which are written into the HTML once anyway.
 import { useId, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { ringPath } from '@/lib/ring-path'

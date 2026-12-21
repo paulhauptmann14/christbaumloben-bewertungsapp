@@ -132,10 +132,16 @@ export function toScale(score: number | null, scale: Scale): number | null {
   return base + ((max - base) * score) / 5
 }
 
+/**
+ * Removes floating point noise before rounding for display: an exact 4,15 can arrive as 4.1499999999999995 and
+ * would show as "4,1" beside a tied tree with "4,2".
+ */
+export const withoutNoise = (value: number) => Math.round(value * 1e9) / 1e9
+
 export function formatScore(value: number | null, scale: Scale = 'five'): string {
   if (value === null) return '–'
   const digits = SCALES[scale].decimals
-  return value.toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  return withoutNoise(value).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
 /** A 1–5 star average as the score in the round's rating system, e.g. "87" or "4,2". */

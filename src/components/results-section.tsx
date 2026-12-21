@@ -6,7 +6,8 @@ import { canSeePraise, canSeeResults } from '@/lib/runde/rules'
 import { computeStats } from '@/lib/runde/stats'
 import { getOwnTreeId } from '@/server/own-tree'
 import { listParticipantNames } from '@/server/participants'
-import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
+import { loadRoundResults } from '@/server/live-results'
+import { listTreePraise } from '@/server/results-data'
 import type { Round } from '@/server/rounds'
 import { photoGalleries } from '@/server/tree-photos'
 
@@ -31,7 +32,7 @@ export async function ResultsSection({
   }
   const finished = round.status === 'finished'
   const [{ input, results }, praise, galleries, names, ownTreeId] = await Promise.all([
-    loadResultsWithInput(getSupabase(), round.id),
+    loadRoundResults(getSupabase(), round),
     // Praise aren't loaded at all before the end
     canSeePraise(round.status) ? listTreePraise(getSupabase(), round.id) : undefined,
     // Shown only, nothing to delete here

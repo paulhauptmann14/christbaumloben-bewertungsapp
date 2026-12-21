@@ -2,12 +2,12 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { revalidatePath } from 'next/cache'
 import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/participant-session'
 import { getRound, requireRound } from '@/lib/data'
-import { rejoinRound } from '@/server/participants'
+import { joinRound, rejoinRound } from '@/server/participants'
 import { listCriteria } from '@/server/criteria'
 import { getOwnTreeId, setOwnTree } from '@/server/own-tree'
 import { saveGuestRating } from '@/server/ratings'
 import { getTreeById } from '@/server/trees'
-import { rejoinAction, resendRatingAction, saveRatingAction, setOwnTreeAction } from './actions'
+import { joinAction, rejoinAction, resendRatingAction, saveRatingAction, setOwnTreeAction } from './actions'
 
 // Like the real ones, redirect() and notFound() end the action
 vi.mock('next/navigation', () => ({
@@ -102,9 +102,9 @@ it('sends visitors without a seat back to joining', async () => {
 })
 
 it('keeps the guest calm when the host paused the round, and sends them to the results once it ended', async () => {
-  vi.mocked(requireRound).mockResolvedValue(round('setup') as never)
+  vi.mocked(getRound).mockResolvedValue(round('setup') as never)
   expect(await save()).toEqual(PAUSED)
-  vi.mocked(requireRound).mockResolvedValue(round('finished') as never)
+  vi.mocked(getRound).mockResolvedValue(round('finished') as never)
   // ?ended=1 lets the results page explain the jump
   await expect(save()).rejects.toThrow('redirect:/runde/8GXBW5/ergebnis?ended=1')
   expect(saveGuestRating).not.toHaveBeenCalled()
@@ -277,4 +277,19 @@ it('takes the own-tree mark back only from the tree it is on: an old tab leaves 
   vi.mocked(getOwnTreeId).mockResolvedValue(TREE_ID)
   await setOwnTreeAction('8GXBW5', TREE_ID, false)
   expect(setOwnTree).toHaveBeenCalledWith({}, 't1', 'p1', null)
+})
+
+it('keeps the stars on the page when the database fails before the save', async () => {
+  vi.mocked(getTreeById).mockRejectedValue(new Error('fetch failed'))
+  expect(await save()).toEqual({ message: expect.stringContaining('Speichern hat nicht geklappt') })
+  vi.mocked(getRound).mockRejectedValue(new Error('fetch failed'))
+  expect(await save()).toEqual({ message: expect.stringContaining('Speichern hat nicht geklappt') })
+  expect(await resendRatingAction('8GXBW5', TREE_ID, 1, form())).toEqual({ status: 'retry' })
+})
+
+it('does not add a second guest when someone joins again from an old tab', async () => {
+  const fd = new FormData()
+  fd.set('name', 'Anna')
+  await expect(joinAction('8GXBW5', undefined, fd)).rejects.toThrow('redirect:/runde/8GXBW5')
+  expect(joinRound).not.toHaveBeenCalled()
 })

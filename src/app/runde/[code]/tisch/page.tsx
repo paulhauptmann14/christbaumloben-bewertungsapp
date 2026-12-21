@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AutoRefresh } from '@/components/auto-refresh'
+import { AutoRefresh, RefreshOnReturn } from '@/components/auto-refresh'
 import { TableView } from '@/components/table-view'
 import { getSupabase } from '@/db/supabase'
 import { getJoinUrl } from '@/lib/base-url'
@@ -9,8 +9,8 @@ import { joinQrSvg } from '@/lib/qr'
 import { countParticipants } from '@/server/participants'
 import { countTreeOwners } from '@/server/own-tree'
 import { roundLogoUrl } from '@/server/logo'
-import { titlePhotoUrls } from '@/server/tree-photos'
-import { loadResultsWithInput } from '@/server/results-data'
+import { titlePhotoUrls, titleThumbUrls } from '@/server/tree-photos'
+import { loadRoundResults } from '@/server/live-results'
 
 export const metadata: Metadata = { title: 'Tisch-Ansicht' }
 
@@ -24,9 +24,10 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   const [qrSvg, guests, { results }, logoUrl, photos, owners] = await Promise.all([
     joinQrSvg(joinUrl),
     countParticipants(getSupabase(), round.id),
-    loadResultsWithInput(getSupabase(), round.id),
+    loadRoundResults(getSupabase(), round),
     roundLogoUrl(getSupabase(), round),
-    titlePhotoUrls(getSupabase(), round.id),
+    // Small versions beside the rings, the full photos on the podium
+    round.status === 'finished' ? titlePhotoUrls(getSupabase(), round.id) : titleThumbUrls(getSupabase(), round.id),
     // Owners don't rate their own tree, so fewer ratings make it complete
     countTreeOwners(getSupabase(), round.id),
   ])
@@ -45,7 +46,7 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   return (
     <>
       {/* Follows the evening: start, progress and the reveal appear without reloading */}
-      <AutoRefresh />
+      {round.status === 'finished' ? <RefreshOnReturn /> : <AutoRefresh />}
       <TableView
         name={round.name}
         description={round.description}

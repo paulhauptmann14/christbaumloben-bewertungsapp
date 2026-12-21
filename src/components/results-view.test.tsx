@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { Results, TreeResult } from '@/lib/runde/results'
 import type { Review } from '@/lib/runde/review'
 import { ResultsView } from './results-view'
@@ -195,6 +195,8 @@ it('offers a Steckbrief for every tree once finished, and none before', () => {
 })
 
 it('shows "Zahlen & Diagramme" only once finished', () => {
+  // jsdom has none; the charts themselves stay unloaded here
+  vi.stubGlobal('IntersectionObserver', class { observe() {} disconnect() {} })
   const stats = {
     guestTitles: [{ key: 'strictest' as const, title: 'Strengster Juror', names: ['Anna'], value: 2 }],
     treeTitles: [],

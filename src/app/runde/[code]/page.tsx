@@ -179,7 +179,7 @@ export default async function RoundPage({ params, searchParams }: Props) {
         {addIsMain && <AddTreeLink code={round.code} main />}
         {next && (
           <Link href={next.href} className={mainAction}>
-            {doneCount === 0 ? `Mit ${next.title} anfangen` : `Weiter mit ${next.title}`}
+            <span className="min-w-0 truncate">{doneCount === 0 ? `Mit ${next.title} anfangen` : `Weiter mit ${next.title}`}</span>
           </Link>
         )}
         {/* While trees are still open, the results are only a side path */}

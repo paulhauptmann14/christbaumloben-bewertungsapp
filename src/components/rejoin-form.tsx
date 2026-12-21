@@ -2,13 +2,14 @@
 
 import { useActionState, useRef } from 'react'
 import { BottomBar } from '@/components/bottom-bar'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { useRevealErrors } from '@/components/use-reveal-errors'
 import type { FormAction } from '@/lib/action-state'
 
 /** Only a button: opening the rejoin link never signs in by itself (link previews fetch it too). */
 export function RejoinForm({ action, name }: { action: FormAction; name: string }) {
-  const [state, formAction, pending] = useActionState(action, undefined)
+  const [state, formAction, pending] = useActionState(keepInput(action), undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   return (

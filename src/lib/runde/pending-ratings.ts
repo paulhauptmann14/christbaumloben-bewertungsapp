@@ -105,14 +105,13 @@ export function checkMainStars(fd: FormData, mainCriteria: { id: string; name: s
   }
 }
 
-/** fetch() rejects with a TypeError when the request never reached the server (no network). */
-export function isNetworkError(error: unknown): boolean {
-  return error instanceof TypeError
+function digestOf(error: unknown): string {
+  if (typeof error !== 'object' || error === null || !('digest' in error)) return ''
+  return typeof error.digest === 'string' ? error.digest : ''
 }
 
 /** redirect() in a server action rejects the call with this – a saved rating answers with it. */
-export function isRedirectError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null || !('digest' in error)) return false
-  const { digest } = error as { digest: unknown }
-  return typeof digest === 'string' && digest.startsWith('NEXT_REDIRECT')
-}
+export const isRedirectError = (error: unknown) => digestOf(error).startsWith('NEXT_REDIRECT')
+
+/** redirect(), notFound() …: how Next moves the page on, not a failure – always pass it on. */
+export const isNextSignal = (error: unknown) => digestOf(error).startsWith('NEXT_')

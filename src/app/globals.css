@@ -237,17 +237,17 @@
  * bottom bar (.material-bar) into a child of the moving block.
  * "backwards" fill: once arrived, opacity is free again for the swipe below.
  */
-.arrive-next > header,
+.arrive-next > :not(form, .material-bar, [aria-live]),
 .arrive-next form > :not(.material-bar) {
   animation: arrive-from-right 350ms var(--ease-fluid) backwards;
 }
-.arrive-prev > header,
+.arrive-prev > :not(form, .material-bar, [aria-live]),
 .arrive-prev form > :not(.material-bar) {
   animation: arrive-from-left 350ms var(--ease-fluid) backwards;
 }
 
 /* Swipe between trees: <TreeSwipe> sets the variables, the content follows the finger */
-.tree-swipe > header,
+.tree-swipe > :not(form, .material-bar, [aria-live]),
 .tree-swipe form > :not(.material-bar) {
   translate: var(--swipe-x, 0px) 0;
   opacity: var(--swipe-o, 1);
@@ -271,9 +271,9 @@
     animation: none !important;
   }
   /* Keep the meaning (something new arrived), drop the movement */
-  .arrive-next > header,
+  .arrive-next > :not(form, .material-bar, [aria-live]),
   .arrive-next form > :not(.material-bar),
-  .arrive-prev > header,
+  .arrive-prev > :not(form, .material-bar, [aria-live]),
   .arrive-prev form > :not(.material-bar) { animation-name: fade-in; }
   [data-slot="alert-dialog-content"] { --tw-enter-scale: 1 !important; }
 }

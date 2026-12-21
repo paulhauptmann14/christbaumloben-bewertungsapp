@@ -4,6 +4,7 @@ import { useActionState, useRef } from 'react'
 import { manageLoginAction } from '@/app/manage/actions'
 import { BottomBar } from '@/components/bottom-bar'
 import { describedBy, FieldError } from '@/components/field-error'
+import { keepInput } from '@/components/keep-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -12,7 +13,7 @@ import { ADMIN_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { LIMITS } from '@/lib/limits'
 
 export function ManageLoginForm({ defaultCode }: { defaultCode?: string }) {
-  const [state, action, pending] = useActionState(manageLoginAction, undefined)
+  const [state, action, pending] = useActionState(keepInput(manageLoginAction), undefined)
   const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   const errors = state?.fieldErrors ?? {}
