@@ -12,8 +12,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useUnsavedGuard } from '@/components/unsaved-guard'
 import { useRevealErrors } from '@/components/use-reveal-errors'
-import type { FormAction } from '@/lib/action-state'
+import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
+import { ratingFields } from '@/lib/runde/pending-ratings'
 import { KEPT_MESSAGE, withOfflineBuffer, type OfflineTarget } from './offline-rating-action'
 import { usePendingRatings } from './pending-ratings'
 import { cn } from '@/lib/utils'
@@ -54,13 +55,19 @@ export function RatingForm({
 }: RatingFormProps) {
   const guard = useUnsavedGuard()
   const main = criteria.filter((c) => !c.bonus)
-  // A new wrapper per render is fine: useActionState always calls the latest action
-  const buffered = offline ? withOfflineBuffer(action, offline, main, guard.markClean) : action
-  const [state, formAction, pending] = useActionState(buffered, undefined)
+  const formRef = useRef<HTMLFormElement>(null)
+  const onKept = (sent: FormData) => {
+    // Only what was sent is kept: anything typed while the save was stuck is still unsaved
+    const now = formRef.current ? ratingFields(new FormData(formRef.current)) : []
+    if (JSON.stringify(now) === JSON.stringify(ratingFields(sent))) guard.markClean()
+  }
+  const [state, formAction, pending] = useActionState<ActionState, FormData>(
+    (prev, fd) => (offline ? withOfflineBuffer(action, offline, main, onKept) : action)(prev, fd),
+    undefined,
+  )
   // This tree's rating waits on the phone for network – it is not on the server yet
   const keptEntry = usePendingRatings(offline?.code).find((p) => p.treeId === offline?.treeId)
   const kept = keptEntry !== undefined
-  const formRef = useRef<HTMLFormElement>(null)
   useRevealErrors(formRef, state)
   // After a failed save, put the focus on the first row that still needs stars. The scrolling is
   // done by useRevealErrors (to the same [aria-invalid] element), so no second scroll here.
@@ -79,7 +86,7 @@ export function RatingForm({
   const bonus = criteria.filter((c) => c.bonus)
 
   // Opened again while the rating still waits on the phone: show that one, not the older state from the server.
-  // Once only (the queue is known right after hydration) – later the guest's own input counts.
+  // Once only (the queue is known right after hydration), never after saving here – then the form is the newer state.
   const [adopted, setAdopted] = useState(false)
   if (keptEntry && !adopted) {
     setAdopted(true)
@@ -94,7 +101,7 @@ export function RatingForm({
   }
 
   return (
-    <form ref={formRef} action={formAction} noValidate className="mt-8 grid gap-8">
+    <form ref={formRef} action={formAction} onSubmit={() => setAdopted(true)} noValidate className="mt-8 grid gap-8">
       <div className="border-t border-border">
         {main.map((c) => (
           <StarRating

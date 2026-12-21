@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { resendRatingAction } from '@/app/runde/[code]/actions'
 import { pendingKey, PENDING_MAX_AGE_MS, serializeQueue, type PendingRating } from '@/lib/runde/pending-ratings'
+import { withOfflineBuffer } from './offline-rating-action'
 import { dropPending } from './pending-ratings'
 import { PendingRatingsSync } from './pending-ratings-sync'
 
@@ -141,4 +142,19 @@ it('does not send an older copy after the guest saved that tree again meanwhile'
   await act(async () => release({ status: 'sent' }))
   expect(await screen.findByText('Bewertung von Baum #2 gesendet.')).toBeInTheDocument()
   expect(resendRatingAction).toHaveBeenCalledTimes(1)
+})
+
+it('never sends an older copy while a new save of that tree is on its way', async () => {
+  let arrive!: () => void
+  const target = { code: CODE, treeId: TREE_A, position: 2 }
+  const saved = Object.assign(new Error('x'), { digest: 'NEXT_REDIRECT;push;/runde/8GXBW5?saved=2;303;' })
+  const save = withOfflineBuffer(() => new Promise((_, reject) => (arrive = () => reject(saved))), target, [])(undefined, new FormData())
+  save.catch(() => {})
+  queue(entry(TREE_A, 2), entry(TREE_B, 3))
+  render(<PendingRatingsSync code={CODE} />)
+  expect(await screen.findByText('Bewertung von Baum #3 gesendet.')).toBeInTheDocument()
+  expect(resendRatingAction).toHaveBeenCalledTimes(1)
+  arrive()
+  await expect(save).rejects.toBe(saved)
+  expect(stored()).toBeNull()
 })

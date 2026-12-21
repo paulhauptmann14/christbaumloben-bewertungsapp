@@ -7,7 +7,7 @@ import { marginNote } from '@/components/styles'
 import type { ResendResult } from '@/lib/action-state'
 import { toFormData } from '@/lib/runde/pending-ratings'
 import { cn } from '@/lib/utils'
-import { dropPending, loadPending, usePendingRatings } from './pending-ratings'
+import { dropPending, isSaving, loadPending, usePendingRatings } from './pending-ratings'
 
 /** Next try while ratings wait and the browser reports no 'online' event (e.g. the server was unreachable) */
 const RETRY_MS = 15_000
@@ -45,6 +45,8 @@ export function PendingRatingsSync({
     let sent = false
     try {
       for (const item of items) {
+        // A newer save of this tree is on its way; if it fails, it replaces this copy
+        if (isSaving(code, item.treeId)) continue
         // Saved again or sent by another tab since the list was read: this copy is outdated
         if (!loadPending(code).some((p) => p.treeId === item.treeId && p.savedAt === item.savedAt)) continue
         let result: ResendResult

@@ -53,7 +53,8 @@ test('Statistiken am Ende: Juror-Titel mit Namen, Diagramme, Steckbrief, CSV und
   await expect(stats.getByRole('img', { name: /^Verteilung aller Sterne/ })).toBeVisible()
   await expect(stats.getByRole('img', { name: /^Durchschnitt je Kriterium/ })).toBeVisible()
   await expect(stats.getByRole('img', { name: /^Getränke zusammen/ })).toBeVisible()
-  // The charts themselves load in the browser
+  // The charts themselves load in the browser, once they come near the screen
+  await stats.getByRole('img', { name: /^Verteilung aller Sterne/ }).scrollIntoViewIfNeeded()
   await expect(stats.locator('[data-slot="chart"]').first()).toBeVisible()
 
   // Steckbrief: a button per tree, and the image behind it is a PNG

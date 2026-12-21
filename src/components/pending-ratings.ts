@@ -52,6 +52,24 @@ export function dropPending(code: string, treeId: string, savedAt?: number) {
   if (next !== queue) writePending(code, next)
 }
 
+// Trees whose save is on its way. An older kept copy must not follow it: it would win on the server.
+const saving = new Map<string, number>()
+const savingKey = (code: string, treeId: string) => `${code}:${treeId}`
+
+/** Marks a save as on its way until `sent` settles. */
+export function trackSave(code: string, treeId: string, sent: Promise<unknown>) {
+  const key = savingKey(code, treeId)
+  saving.set(key, (saving.get(key) ?? 0) + 1)
+  const done = () => {
+    const left = (saving.get(key) ?? 1) - 1
+    if (left > 0) saving.set(key, left)
+    else saving.delete(key)
+  }
+  sent.then(done, done)
+}
+
+export const isSaving = (code: string, treeId: string) => saving.has(savingKey(code, treeId))
+
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE_EVENT, onChange)
   window.addEventListener('storage', onChange)

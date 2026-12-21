@@ -188,8 +188,8 @@ export async function moveTreeAction(code: string, treeId: string, direction: Di
 
 export async function addCriterionAction(code: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const round = await getAdminRound(code)
-  const raw = { name: formValue(fd, 'name') }
-  const parsed = criterionAddSchema.safeParse({ ...raw, bonus: formValue(fd, 'bonus') })
+  const raw = { name: formValue(fd, 'name'), bonus: formValue(fd, 'bonus') }
+  const parsed = criterionAddSchema.safeParse(raw)
   if (!parsed.success) return invalid(parsed.error, raw)
   try {
     await addCriterion(getSupabase(), round.id, parsed.data.name, parsed.data.bonus)

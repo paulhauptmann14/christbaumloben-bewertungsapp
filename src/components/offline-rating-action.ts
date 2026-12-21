@@ -1,8 +1,8 @@
 'use client'
 
 import type { ActionState, FormAction } from '@/lib/action-state'
-import { checkMainStars, isNextSignal, isRedirectError, ratingFields } from '@/lib/runde/pending-ratings'
-import { dropPending, keepPending } from './pending-ratings'
+import { checkMainStars, isNextSignal, isRedirectError, isSavedRedirect, ratingFields } from '@/lib/runde/pending-ratings'
+import { dropPending, keepPending, trackSave } from './pending-ratings'
 
 /** Where a kept rating belongs: the round and the bound arguments of the save. */
 export type OfflineTarget = { code: string; treeId: string; position: number }
@@ -21,7 +21,8 @@ export function withOfflineBuffer(
   action: FormAction,
   target: OfflineTarget,
   mainCriteria: { id: string; name: string }[],
-  onKept?: () => void,
+  /** Gets the fields that were kept – the guest may have typed on meanwhile */
+  onKept?: (kept: FormData) => void,
 ): FormAction {
   const keep = (fd: FormData, savedAt = Date.now()): ActionState => {
     // Nothing should wait for hours only to be refused as incomplete
@@ -34,13 +35,14 @@ export function withOfflineBuffer(
       savedAt,
     })
     if (!kept) return { message: NOT_KEPT }
-    onKept?.()
+    onKept?.(fd)
     return { ok: true }
   }
 
   return async (prev, fd) => {
     if (navigator.onLine === false) return keep(fd)
     const sent = action(prev, fd)
+    trackSave(target.code, target.treeId, sent)
     let timer: ReturnType<typeof setTimeout> | undefined
     const timeout = new Promise<'timeout'>((resolve) => {
       timer = setTimeout(() => resolve('timeout'), SAVE_TIMEOUT_MS)
@@ -49,9 +51,10 @@ export function withOfflineBuffer(
       const answer = await Promise.race([sent, timeout])
       if (answer !== 'timeout') return answer
       const savedAt = Date.now()
-      // It may still arrive: then this very copy needn't be sent again
+      // It may still arrive: then this very copy needn't be sent again. A refusal is left to the later sending,
+      // which tells the guest
       sent.catch((error) => {
-        if (isRedirectError(error)) dropPending(target.code, target.treeId, savedAt)
+        if (isSavedRedirect(error)) dropPending(target.code, target.treeId, savedAt)
       })
       return keep(fd, savedAt)
     } catch (error) {

@@ -269,3 +269,36 @@ it('shows a rating that still waits on the phone when the tree is opened again',
   expect(document.querySelector('input[name=schnaps]')).toHaveValue('')
   localStorage.clear()
 })
+
+it('leaves alone what the guest types while a save is stuck, and still counts it as unsaved', async () => {
+  localStorage.clear()
+  let dirty: () => boolean = () => false
+  function Probe() {
+    const guard = useUnsavedGuard()
+    dirty = guard.isDirty
+    return <button onClick={guard.markDirty}>edit</button>
+  }
+  let fail!: (error: Error) => void
+  const action = () => new Promise<ActionState>((_, reject) => (fail = reject))
+  render(
+    <UnsavedGuardProvider>
+      <Probe />
+      <RatingForm
+        action={action}
+        criteria={criteria}
+        initialValues={{ a: 2, b: 2 }}
+        initialPraise=""
+        isLast={false}
+        offline={{ code: '8GXBW5', treeId: '11111111-1111-4111-8111-111111111111', position: 1 }}
+      />
+    </UnsavedGuardProvider>,
+  )
+  await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+  await userEvent.type(screen.getByLabelText(/Dein Lob/), 'Toller Baum')
+  await userEvent.click(screen.getByText('edit'))
+  await act(async () => fail(new TypeError('Failed to fetch')))
+  expect(await screen.findByText(/Wartet auf Netz/)).toBeInTheDocument()
+  expect(screen.getByLabelText(/Dein Lob/)).toHaveValue('Toller Baum')
+  expect(dirty()).toBe(true)
+  localStorage.clear()
+})

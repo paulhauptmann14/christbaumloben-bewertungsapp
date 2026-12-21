@@ -117,3 +117,14 @@ it('locks the weights once the round is finished', () => {
   render(<CriteriaManager code="8GXBW5" criteria={criteria} locked weightLocked />)
   expect(screen.getByRole('combobox', { name: 'Gewicht von Farbe' })).toBeDisabled()
 })
+
+it('keeps the "Zusatzpunkte" tick when adding fails – otherwise the next try adds a main criterion', async () => {
+  vi.mocked(addCriterionAction).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+  setup()
+  await userEvent.type(screen.getByLabelText('Kriterium hinzufügen'), 'Duft')
+  await userEvent.click(screen.getByRole('checkbox', { name: /Als Zusatzpunkte/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Hinzufügen' }))
+  expect(await screen.findByRole('alert')).toBeInTheDocument()
+  expect(screen.getByLabelText('Kriterium hinzufügen')).toHaveValue('Duft')
+  expect(screen.getByRole('checkbox', { name: /Als Zusatzpunkte/ })).toBeChecked()
+})

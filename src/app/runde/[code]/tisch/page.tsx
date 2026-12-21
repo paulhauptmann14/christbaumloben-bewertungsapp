@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AutoRefresh, RefreshOnReturn } from '@/components/auto-refresh'
+import { AutoRefresh } from '@/components/auto-refresh'
 import { TableView } from '@/components/table-view'
 import { getSupabase } from '@/db/supabase'
 import { getJoinUrl } from '@/lib/base-url'
@@ -46,7 +46,8 @@ export default async function TablePage({ params }: { params: Promise<{ code: st
   return (
     <>
       {/* Follows the evening: start, progress and the reveal appear without reloading */}
-      {round.status === 'finished' ? <RefreshOnReturn /> : <AutoRefresh />}
+      {/* Slower at the end, but never off: the host can reopen the round, and nobody reloads the big screen */}
+      <AutoRefresh intervalMs={round.status === 'finished' ? 30_000 : 5_000} />
       <TableView
         name={round.name}
         description={round.description}

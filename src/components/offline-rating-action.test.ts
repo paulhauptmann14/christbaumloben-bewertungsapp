@@ -137,3 +137,19 @@ it('says so when the phone cannot keep it either', async () => {
   const result = await withOfflineBuffer(vi.fn(), target, criteria)(undefined, form())
   expect(result).toEqual({ message: 'Kein Netz, und dein Handy konnte die Bewertung nicht speichern. Versuch es gleich nochmal.' })
 })
+
+it('keeps the copy when the late answer was a refusal, so the guest gets to know', async () => {
+  vi.useFakeTimers()
+  try {
+    let arrive!: (error: Error) => void
+    const action = vi.fn(() => new Promise<ActionState>((_, reject) => (arrive = reject)))
+    const result = withOfflineBuffer(action, target, criteria)(undefined, form())
+    await vi.advanceTimersByTimeAsync(SAVE_TIMEOUT_MS)
+    await result
+    arrive(Object.assign(new Error('x'), { digest: 'NEXT_REDIRECT;push;/runde/8GXBW5/ergebnis?ended=1;307;' }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(stored()).toHaveLength(1)
+  } finally {
+    vi.useRealTimers()
+  }
+})

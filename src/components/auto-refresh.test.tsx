@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from '@testing-library/react'
+import { startTransition } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { AutoRefresh, RefreshOnReturn } from './auto-refresh'
 
@@ -9,7 +10,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => router }))
 let online = true
 let visibility: DocumentVisibilityState = 'visible'
 const probe = vi.fn()
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+// In steps, so React can render between two refreshes as it does in a browser
+const pass = async (ms: number) => {
+  for (let left = ms; left > 0 || left === ms; left -= 2_500) await act(() => vi.advanceTimersByTimeAsync(Math.min(left, 2_500)))
+}
 const show = (state: DocumentVisibilityState) => {
   visibility = state
   document.dispatchEvent(new Event('visibilitychange'))
@@ -84,6 +88,31 @@ it('a finished page only refreshes when someone comes back after a while (photo 
   show('hidden')
   await pass(600_000)
   show('visible')
+  await pass(0)
+  expect(router.refresh).toHaveBeenCalledTimes(1)
+})
+
+it('waits for a slow refresh instead of adding more behind it', async () => {
+  router.refresh.mockImplementation(() => startTransition(() => new Promise<void>(() => {})))
+  render(<AutoRefresh />)
+  await pass(25_000)
+  expect(router.refresh).toHaveBeenCalledTimes(1)
+  // … but not forever
+  await pass(20_000)
+  expect(router.refresh).toHaveBeenCalledTimes(2)
+  router.refresh.mockReset()
+})
+
+it('a finished page tries again once the network is back', async () => {
+  render(<RefreshOnReturn />)
+  show('hidden')
+  await pass(600_000)
+  online = false
+  show('visible')
+  await pass(0)
+  expect(router.refresh).not.toHaveBeenCalled()
+  online = true
+  window.dispatchEvent(new Event('online'))
   await pass(0)
   expect(router.refresh).toHaveBeenCalledTimes(1)
 })

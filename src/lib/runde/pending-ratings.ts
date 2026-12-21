@@ -113,5 +113,8 @@ function digestOf(error: unknown): string {
 /** redirect() in a server action rejects the call with this – a saved rating answers with it. */
 export const isRedirectError = (error: unknown) => digestOf(error).startsWith('NEXT_REDIRECT')
 
+/** The redirect to the next tree after a save – not the ones that refuse it (round over, no seat). */
+export const isSavedRedirect = (error: unknown) => isRedirectError(error) && /[?&]saved=\d/.test(digestOf(error))
+
 /** redirect(), notFound() …: how Next moves the page on, not a failure – always pass it on. */
 export const isNextSignal = (error: unknown) => digestOf(error).startsWith('NEXT_')
