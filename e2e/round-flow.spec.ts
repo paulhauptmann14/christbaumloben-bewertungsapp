@@ -123,7 +123,10 @@ test('Gäste kommen auch per RSC-Anfrage nicht an die Admin-Daten', async ({ pag
   await createRound(page, 'E2E Geheim')
 
   // Record a real client navigation by the host (RSC request with router state)
-  const captured = page.waitForRequest((r) => r.headers()['rsc'] === '1' && r.url().includes('/admin/trees'))
+  // – not one of Next's prefetches, which carry no data for anybody
+  const captured = page.waitForRequest(
+    (r) => r.headers()['rsc'] === '1' && !r.headers()['next-router-prefetch'] && r.url().includes('/admin/trees'),
+  )
   await page.getByRole('link', { name: 'Bäume', exact: true }).click()
   const request = await captured
   await page.getByLabel('Baumbesitzer', { exact: true }).fill('Geheimbaum')
