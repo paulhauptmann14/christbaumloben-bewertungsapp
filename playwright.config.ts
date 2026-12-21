@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 import { E2E_CRON_SECRET } from './e2e/constants'
 
-const PORT = 3100
+// E2E_PORT: another port when 3100 is taken by another project (its server would be reused by mistake)
+const PORT = Number(process.env.E2E_PORT ?? 3100)
 
 export default defineConfig({
   testDir: './e2e',
