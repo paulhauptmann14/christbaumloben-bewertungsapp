@@ -5,7 +5,7 @@ import Link from 'next/link'
 
 const HINT_MS = 3500
 
-export const UNSAVED_HINT = 'Speichere erst – sonst gehen deine Sterne verloren.'
+export const UNSAVED_HINT = 'Speichere erst – sonst zählen deine Sterne nicht.'
 
 type Guard = {
   /** Shows the hint (swipe) – and counts as the warning for the next tap on a link */

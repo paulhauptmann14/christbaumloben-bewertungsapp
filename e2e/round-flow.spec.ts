@@ -192,7 +192,7 @@ test('Gäste wischen zwischen den Bäumen, ungespeicherte Sterne halten sie auf'
   // Unsaved stars: the swipe springs back and asks to save first
   await guest.getByRole('radio', { name: '4 von 5 Sternen' }).first().click()
   await swipe(guest, 320, 60)
-  await expect(guest.getByText('Speichere erst – sonst gehen deine Sterne verloren.')).toBeVisible()
+  await expect(guest.getByText('Speichere erst – sonst zählen deine Sterne nicht.')).toBeVisible()
   await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
   expect(guest.url()).toMatch(new RegExp(`/runde/${code}/baum/1`))
 })

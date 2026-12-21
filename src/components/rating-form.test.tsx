@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Component, type ReactNode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -301,4 +302,105 @@ it('leaves alone what the guest types while a save is stuck, and still counts it
   expect(screen.getByLabelText(/Dein Lob/)).toHaveValue('Toller Baum')
   expect(dirty()).toBe(true)
   localStorage.clear()
+})
+
+describe('draft of an unsaved rating', () => {
+  const offline = { code: '8GXBW5', treeId: '11111111-1111-4111-8111-111111111111', position: 1 }
+  const DRAFTS = 'cb_rating_drafts'
+  const RESTORED = /Angefangene Bewertung wiederhergestellt/
+  let dirty: () => boolean = () => false
+
+  function Probe() {
+    dirty = useUnsavedGuard().isDirty
+    return null
+  }
+  const open = (props: Partial<Parameters<typeof RatingForm>[0]> = {}) =>
+    render(
+      <UnsavedGuardProvider>
+        <Probe />
+        <RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} offline={offline} {...props} />
+      </UnsavedGuardProvider>,
+    )
+  const star = (name: string, n: number) => within(screen.getByRole('radiogroup', { name })).getByRole('radio', { name: new RegExp(`^${n}`) })
+
+  beforeEach(() => localStorage.clear())
+  afterEach(() => localStorage.clear())
+
+  it('is there again after a reload, marked as not saved yet', async () => {
+    const first = open()
+    await userEvent.click(star('Geruch', 4))
+    await userEvent.type(screen.getByLabelText(/Dein Lob/), 'Toll')
+    first.unmount()
+
+    open()
+    expect(star('Geruch', 4)).toBeChecked()
+    expect(screen.getByLabelText(/Dein Lob/)).toHaveValue('Toll')
+    expect(screen.getByText(RESTORED)).toBeInTheDocument()
+    expect(dirty()).toBe(true)
+  })
+
+  it('stays out of the way when nothing was changed', () => {
+    open({ initialValues: { a: 3, b: 3 }, initialPraise: 'Alt' }).unmount()
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+    open({ initialValues: { a: 3, b: 3 } })
+    expect(screen.queryByText(RESTORED)).not.toBeInTheDocument()
+    expect(dirty()).toBe(false)
+  })
+
+  it('"Verwerfen" goes back to the saved rating', async () => {
+    const saved = { initialValues: { a: 5, b: 5 } }
+    const first = open(saved)
+    await userEvent.click(star('Geruch', 1))
+    first.unmount()
+
+    const second = open(saved)
+    expect(star('Geruch', 1)).toBeChecked()
+    await userEvent.click(screen.getByRole('button', { name: 'Verwerfen' }))
+    expect(star('Geruch', 5)).toBeChecked()
+    expect(screen.queryByText(RESTORED)).not.toBeInTheDocument()
+    expect(dirty()).toBe(false)
+    second.unmount()
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+  })
+
+  it('is gone once the rating is saved', async () => {
+    // Next moves the page on with this error; here a boundary takes its place
+    class Moved extends Component<{ children: ReactNode }> {
+      state = { moved: false }
+      static getDerivedStateFromError = () => ({ moved: true })
+      render = () => (this.state.moved ? <p>Nächster Baum</p> : this.props.children)
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const action = () => Promise.reject(Object.assign(new Error('x'), { digest: 'NEXT_REDIRECT;push;/runde/8GXBW5/baum/2?saved=1;303;' }))
+    render(
+      <Moved>
+        <RatingForm action={action} criteria={criteria} initialValues={{ a: 2, b: 2 }} initialPraise="" isLast={false} offline={offline} />
+      </Moved>,
+    )
+    await userEvent.click(star('Geruch', 4))
+    expect(localStorage.getItem(DRAFTS)).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+    expect(await screen.findByText('Nächster Baum')).toBeInTheDocument()
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+    vi.restoreAllMocks()
+  })
+
+  it('is no longer needed once the rating waits for network', async () => {
+    open({ action: () => Promise.reject(new TypeError('Failed to fetch')), initialValues: { a: 2, b: 2 } })
+    await userEvent.click(star('Geruch', 4))
+    await userEvent.click(screen.getByRole('button', { name: 'Speichern & weiter' }))
+    expect(await screen.findByText(/Wartet auf Netz/)).toBeInTheDocument()
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+    expect(dirty()).toBe(false)
+  })
+
+  it('puts later changes on top of a rating that waits for network', async () => {
+    keepPending(offline.code, { treeId: offline.treeId, position: 1, fields: [['c_a', '4'], ['c_b', '5'], ['praise', '']], savedAt: Date.now() })
+    const first = open()
+    await userEvent.click(star('Geschmack', 2))
+    first.unmount()
+    open()
+    expect(star('Geruch', 4)).toBeChecked()
+    expect(star('Geschmack', 2)).toBeChecked()
+  })
 })

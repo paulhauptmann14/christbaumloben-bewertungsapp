@@ -7,7 +7,7 @@ import { parseQueue, pendingKey, removePending, serializeQueue, upsertPending, t
 const CHANGE_EVENT = 'cb-pending-ratings'
 const EMPTY: PendingRating[] = []
 
-function storage(): Storage | null {
+export function storage(): Storage | null {
   try {
     return window.localStorage
   } catch {

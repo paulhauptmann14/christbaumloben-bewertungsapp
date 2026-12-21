@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { marginNote, textLinkFocus } from '@/components/styles'
+import { ADMIN_SESSION_DAYS } from '@/lib/auth/session-lifetimes'
 import { LIMITS } from '@/lib/limits'
 import { MIN_AWARD_RATINGS } from '@/lib/runde/awards'
 import { RETENTION_DAYS } from '@/lib/runde/retention'
@@ -138,7 +139,7 @@ export function AdminGuide({ code }: { code: string }) {
 
       <Step title="Gut zu wissen">
         <p>
-          Merk dir Code und PIN. Auf diesem Gerät bleibst du 7 Tage angemeldet. Von einem anderen Gerät kommst du über
+          Merk dir Code und PIN. Auf diesem Gerät bleibst du {ADMIN_SESSION_DAYS} Tage angemeldet. Von einem anderen Gerät kommst du über
           „Runde verwalten“ auf der Startseite oder „Für Organisator“ in der Runde wieder hinein. Nach zu vielen falschen
           PINs ist die Anmeldung kurz gesperrt.
         </p>

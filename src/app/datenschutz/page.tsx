@@ -107,6 +107,9 @@ export default function DatenschutzPage() {
       <p>
         Kann eine Bewertung mangels Netz nicht gesendet werden, bleibt sie kurz im lokalen Speicher deines
         Browsers (<code>cb_pending_ratings:…</code>), bis sie gesendet ist – höchstens 24 Stunden.
+        Was du bei einem Baum eingibst, aber noch nicht gespeichert hast, merkt sich dein Browser ebenso
+        (<code>cb_rating_drafts</code>), damit es beim Neuladen nicht verloren geht. Es wird nicht gesendet, nach dem
+        Speichern gelöscht und nach 24 Stunden nicht mehr verwendet.
       </p>
 
       <h2>Hosting und Server-Protokolle</h2>

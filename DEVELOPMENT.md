@@ -76,7 +76,7 @@ e2e/                Playwright-Tests
 
 - Gäste-Sessions: zufälliges Token im HttpOnly-Cookie, in der Datenbank nur als SHA-256-Hash
 - Admin-PIN: mit scrypt gehasht; nach 5 Fehlversuchen gesperrt – erst 10 Minuten, jede weitere Sperre doppelt so lang (höchstens 24 Stunden), zurückgesetzt nach erfolgreichem Login. Der Versuch wird vor der Prüfung unter Zeilensperre gezählt (`claim_pin_attempt`), auch parallele Anfragen bekommen also höchstens 5 Prüfungen pro Sperrfenster.
-- Admin-Cookie: HMAC-signiert, 7 Tage gültig, nur für eine Runde
+- Admin-Cookie: HMAC-signiert, 90 Tage gültig (so lange, wie eine Runde höchstens besteht), nur für eine Runde
 - Datenzugriff nur serverseitig mit dem Secret Key; alle Tabellen mit Row Level Security ohne Policies, alle SQL-Funktionen nur für `service_role` ausführbar – die öffentliche Supabase-API gibt nichts preis
 - Fotos im privaten Bucket `tree-photos` (ohne Policies auf `storage.objects`), Anzeige nur über kurzlebige signierte URLs; Upload nur über eine vom Server erzeugte signierte URL, Pfad und Größe prüft der Server vor der Bestätigung
 - Automatisches Löschen 90 Tage nach dem Erstellen (`src/lib/runde/retention.ts`), einschließlich aller Fotos der Runde

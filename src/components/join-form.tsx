@@ -33,6 +33,10 @@ export function JoinForm({ action }: { action: FormAction }) {
       />
       <FieldError fieldId="name" errors={state?.fieldErrors?.name} />
       <p className="mt-3 text-sm text-muted-foreground">Am Ende gibt es Statistiken – auch mit Namen.</p>
+      {/* Another browser or cleared cookies: joining again would make a second guest */}
+      <p className="mt-1 text-sm text-pretty text-muted-foreground">
+        Warst du schon dabei? Dann lass dir vom Organisator deinen Rückkehr-Link schicken, sonst zählst du doppelt.
+      </p>
       <div className="mt-3">
         <FormMessage message={state?.message} />
       </div>

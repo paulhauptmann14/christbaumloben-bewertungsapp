@@ -56,7 +56,7 @@ test('Ungespeicherte Sterne: erst der Hinweis, beim zweiten Tippen geht es weite
   // Ring strip on phones, tree list beside the page on laptops: either way a link to tree #2
   const toSecond = guest.getByRole('link', { name: /Sternenwald/ })
   await toSecond.click()
-  await expect(guest.getByText('Speichere erst – sonst gehen deine Sterne verloren.')).toBeVisible()
+  await expect(guest.getByText('Speichere erst – sonst zählen deine Sterne nicht.')).toBeVisible()
   await expect(guest.getByRole('heading', { name: 'Tannenglanz' })).toBeVisible()
   expect(guest.url()).toMatch(new RegExp(`/runde/${code}/baum/1`))
 
@@ -83,4 +83,25 @@ test('Gast, der mitten im Bewerten vom Ende überrascht wird, bekommt eine Erkl�
   await guest.getByRole('button', { name: 'Speichern & fertig' }).click()
   await guest.waitForURL(/\/ergebnis\?ended=1/)
   await expect(guest.getByText('Die Runde ist beendet – hier ist das Ergebnis.')).toBeVisible()
+})
+
+test('Angefangene Bewertung ist nach dem Neuladen noch da, zählt aber erst nach dem Speichern', async ({ page, newGuest }) => {
+  const code = await createRound(page, 'E2E Entwurf')
+  await addTrees(page, ['Kellerfichte', 'Gartentanne'])
+  await startRound(page)
+  const anna = await newGuest()
+  await joinAs(anna, code, 'Anna')
+  await anna.goto(`/runde/${code}/baum/1`)
+  await rateAll(anna, 4)
+  await anna.getByLabel('Dein Lob').fill('Toller Baum')
+  await anna.reload()
+  await expect(anna.getByText('Angefangene Bewertung wiederhergestellt – noch nicht gespeichert.')).toBeVisible()
+  await expect(anna.getByLabel('Dein Lob')).toHaveValue('Toller Baum')
+  await expect(anna.getByText('0 / 2 bewertet')).toBeVisible()
+
+  await anna.getByRole('button', { name: 'Speichern & weiter' }).click()
+  await expect(anna.getByText('1 / 2 bewertet')).toBeVisible()
+  await anna.goto(`/runde/${code}/baum/1`)
+  await expect(anna.getByLabel('Dein Lob')).toHaveValue('Toller Baum')
+  await expect(anna.getByText(/Angefangene Bewertung/)).toBeHidden()
 })

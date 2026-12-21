@@ -4,7 +4,7 @@ import { useActionState, useEffect, useRef, useState, type ReactNode } from 'rea
 import { BottomBar } from '@/components/bottom-bar'
 import { DrinkStepper } from '@/components/drink-stepper'
 import { StarRating } from '@/components/star-rating'
-import { textLink, textLinkFocus } from '@/components/styles'
+import { marginNote, textLink, textLinkFocus } from '@/components/styles'
 import { Button } from '@/components/ui/button'
 import { describedBy, FieldError } from '@/components/field-error'
 import { Input } from '@/components/ui/input'
@@ -14,9 +14,11 @@ import { useUnsavedGuard } from '@/components/unsaved-guard'
 import { useRevealErrors } from '@/components/use-reveal-errors'
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
-import { ratingFields } from '@/lib/runde/pending-ratings'
+import { isSavedRedirect, ratingFields } from '@/lib/runde/pending-ratings'
+import { applyDraft, sameFields, toFields, type RatingFields } from '@/lib/runde/rating-drafts'
 import { KEPT_MESSAGE, withOfflineBuffer, type OfflineTarget } from './offline-rating-action'
 import { usePendingRatings } from './pending-ratings'
+import { dropDraft, keepDraft, useStoredDraft } from './rating-drafts'
 import { cn } from '@/lib/utils'
 
 /** `bonus`: optional "Zusatzpunkte" – may stay empty */
@@ -62,7 +64,15 @@ export function RatingForm({
     if (JSON.stringify(now) === JSON.stringify(ratingFields(sent))) guard.markClean()
   }
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
-    (prev, fd) => (offline ? withOfflineBuffer(action, offline, main, onKept) : action)(prev, fd),
+    async (prev, fd) => {
+      if (!offline) return action(prev, fd)
+      try {
+        return await withOfflineBuffer(action, offline, main, onKept)(prev, fd)
+      } catch (error) {
+        if (isSavedRedirect(error)) dropDraft(offline.treeId, toFields(ratingFields(fd)))
+        throw error
+      }
+    },
     undefined,
   )
   // This tree's rating waits on the phone for network – it is not on the server yet
@@ -85,23 +95,86 @@ export function RatingForm({
   const [schnapsName, setSchnapsName] = useState(initialSchnapsName ?? '')
   const bonus = criteria.filter((c) => c.bonus)
 
-  // Opened again while the rating still waits on the phone: show that one, not the older state from the server.
-  // Once only (the queue is known right after hydration), never after saving here – then the form is the newer state.
-  const [adopted, setAdopted] = useState(false)
-  if (keptEntry && !adopted) {
-    setAdopted(true)
-    const field = new Map(keptEntry.fields)
-    const drinks = (name: string) => (field.get(name) ? Number(field.get(name)) : null)
-    setValues(Object.fromEntries(criteria.flatMap((c) => (field.get(`c_${c.id}`) ? [[c.id, Number(field.get(`c_${c.id}`))]] : []))))
-    setPraise(field.get('praise') ?? '')
+  const fields: RatingFields = {
+    ...Object.fromEntries(criteria.map((c) => [`c_${c.id}`, String(values[c.id] ?? '')])),
+    praise,
+    beer: String(beer ?? ''),
+    schnaps: String(schnaps ?? ''),
+    beerName,
+    schnapsName,
+  }
+  const fill = (next: RatingFields) => {
+    const drinks = (name: string) => (next[name] ? Number(next[name]) : null)
+    setValues(Object.fromEntries(criteria.flatMap((c) => (next[`c_${c.id}`] ? [[c.id, Number(next[`c_${c.id}`])]] : []))))
+    setPraise(next.praise ?? '')
     setBeer(drinks('beer'))
     setSchnaps(drinks('schnaps'))
-    setBeerName(field.get('beerName') ?? '')
-    setSchnapsName(field.get('schnapsName') ?? '')
+    setBeerName(next.beerName ?? '')
+    setSchnapsName(next.schnapsName ?? '')
+  }
+  const initial: RatingFields = {
+    ...Object.fromEntries(criteria.map((c) => [`c_${c.id}`, String(initialValues[c.id] ?? '')])),
+    praise: initialPraise,
+    beer: String(initialBeer ?? ''),
+    schnaps: String(initialSchnaps ?? ''),
+    beerName: initialBeerName ?? '',
+    schnapsName: initialSchnapsName ?? '',
+  }
+
+  // What counts as saved: a rating kept on the phone (also once it was sent and left the queue), else the server's
+  const [accepted, setAccepted] = useState<{ savedAt: number; fields: RatingFields } | null>(null)
+  if (keptEntry && keptEntry.savedAt !== accepted?.savedAt) {
+    setAccepted({ savedAt: keptEntry.savedAt, fields: toFields(keptEntry.fields) })
+  }
+  const base = accepted?.fields ?? initial
+
+  // Opened again: start with the rating that waits on the phone, and on top what was entered but never saved.
+  // Once only, as soon as the phone's storage can be read – after that the form is the newer state.
+  const treeId = offline?.treeId
+  const draft = useStoredDraft(treeId)
+  const [adopted, setAdopted] = useState(false)
+  const [restored, setRestored] = useState(false)
+  if (draft !== undefined && !adopted) {
+    setAdopted(true)
+    const start = keptEntry ? toFields(keptEntry.fields) : initial
+    const next = draft ? applyDraft(start, draft) : start
+    if (!sameFields(next, initial)) fill(next)
+    if (!sameFields(next, start)) setRestored(true)
+  }
+  const unsaved = !sameFields(fields, base)
+
+  // Every change goes to the phone at once: a reload gives no time for a last word
+  const fieldsKey = JSON.stringify(fields)
+  const baseKey = JSON.stringify(base)
+  const { markDirty, markClean } = guard
+  useEffect(() => {
+    if (!treeId || !adopted) return
+    if (unsaved) {
+      keepDraft(treeId, JSON.parse(fieldsKey), JSON.parse(baseKey))
+      markDirty()
+    } else {
+      dropDraft(treeId)
+      markClean()
+    }
+  }, [treeId, adopted, unsaved, fieldsKey, baseKey, markDirty, markClean])
+
+  const discard = () => {
+    fill(base)
+    setRestored(false)
+    // The button goes away: keep the focus in the form
+    formRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]')?.focus({ preventScroll: true })
   }
 
   return (
-    <form ref={formRef} action={formAction} onSubmit={() => setAdopted(true)} noValidate className="mt-8 grid gap-8">
+    <form ref={formRef} action={formAction} noValidate className="mt-8 grid gap-8">
+      {restored && unsaved && (
+        <div className={cn(marginNote, 'flex flex-wrap items-center justify-between gap-x-4')}>
+          <p>Angefangene Bewertung wiederhergestellt – noch nicht gespeichert.</p>
+          <button type="button" onClick={discard} className={cn(textLink, textLinkFocus, 'text-foreground')}>
+            Verwerfen
+          </button>
+        </div>
+      )}
       <div className="border-t border-border">
         {main.map((c) => (
           <StarRating
