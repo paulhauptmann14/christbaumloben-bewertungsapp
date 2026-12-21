@@ -180,7 +180,7 @@ export default async function TreePage({ params, searchParams }: Props) {
               initialSchnapsName={existing?.schnapsName ?? null}
               isLast={position === items.length}
               // Without network the rating waits on the phone; the sync sends it (and others) later
-              offline={{ code: round.code, treeId: tree.id, position: tree.position }}
+              offline={{ code: round.code, treeId: tree.id, position: tree.position, guest: participant.id }}
               barNotes={<PendingRatingsSync code={round.code} exceptTreeId={tree.id} noteClassName="mb-3" />}
             />
           )}

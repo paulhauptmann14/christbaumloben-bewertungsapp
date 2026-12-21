@@ -1,8 +1,19 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { DRAFTS_KEY, parseDrafts, removeDraft, sameFields, upsertDraft, type RatingDraft, type RatingFields } from '@/lib/runde/rating-drafts'
-import { storage } from './pending-ratings'
+import type { PendingRating } from '@/lib/runde/pending-ratings'
+import {
+  DRAFTS_KEY,
+  parseDrafts,
+  refusedDraft,
+  removeDraft,
+  sameFields,
+  toFields,
+  upsertDraft,
+  type RatingDraft,
+  type RatingFields,
+} from '@/lib/runde/rating-drafts'
+import { dropPending, storage, subscribe } from './pending-ratings'
 
 function write(drafts: RatingDraft[]) {
   try {
@@ -26,6 +37,28 @@ export function dropDraft(treeId: string, sent?: RatingFields) {
   const draft = drafts.find((d) => d.treeId === treeId)
   if (draft && sent && !sameFields(draft.fields, sent)) return
   write(removeDraft(drafts, treeId))
+}
+
+// Saves the server refused, so the open form knows they are not saved after all
+const refused = new Set<string>()
+const refusedKey = (treeId: string, savedAt: number) => `${treeId}:${savedAt}`
+
+/** The server refused a waiting rating: out of the queue, but the stars stay as a draft. */
+export function rejectPending(code: string, item: PendingRating) {
+  const key = item.draftKey ?? item.treeId
+  const drafts = load()
+  const edited = drafts.find((d) => d.treeId === key)
+  write(upsertDraft(drafts, refusedDraft(key, toFields(item.fields), edited, Date.now())))
+  refused.add(refusedKey(item.treeId, item.savedAt))
+  dropPending(code, item.treeId, item.savedAt)
+}
+
+export function useRefused(treeId: string | undefined, savedAt: number | undefined): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => treeId !== undefined && savedAt !== undefined && refused.has(refusedKey(treeId, savedAt)),
+    () => false,
+  )
 }
 
 const never = () => () => {}

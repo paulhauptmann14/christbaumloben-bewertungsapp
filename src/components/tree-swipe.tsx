@@ -188,11 +188,6 @@ export function TreeSwipe({
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
-      // Any star or note marks the form as unsaved
-      onClickCapture={(e) => {
-        if ((e.target as Element).closest('[role="radio"]')) guard.markDirty()
-      }}
-      onInput={guard.markDirty}
     >
       {/* Floats above the tree instead of pushing the content down while it shows */}
       <p

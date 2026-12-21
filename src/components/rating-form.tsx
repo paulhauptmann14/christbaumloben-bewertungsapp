@@ -15,10 +15,10 @@ import { useRevealErrors } from '@/components/use-reveal-errors'
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { LIMITS } from '@/lib/limits'
 import { isSavedRedirect, ratingFields } from '@/lib/runde/pending-ratings'
-import { applyDraft, sameFields, toFields, type RatingFields } from '@/lib/runde/rating-drafts'
+import { applyDraft, draftKey, sameFields, toFields, type RatingFields } from '@/lib/runde/rating-drafts'
 import { KEPT_MESSAGE, withOfflineBuffer, type OfflineTarget } from './offline-rating-action'
 import { usePendingRatings } from './pending-ratings'
-import { dropDraft, keepDraft, useStoredDraft } from './rating-drafts'
+import { dropDraft, keepDraft, useRefused, useStoredDraft } from './rating-drafts'
 import { cn } from '@/lib/utils'
 
 /** `bonus`: optional "Zusatzpunkte" – may stay empty */
@@ -58,18 +58,16 @@ export function RatingForm({
   const guard = useUnsavedGuard()
   const main = criteria.filter((c) => !c.bonus)
   const formRef = useRef<HTMLFormElement>(null)
-  const onKept = (sent: FormData) => {
-    // Only what was sent is kept: anything typed while the save was stuck is still unsaved
-    const now = formRef.current ? ratingFields(new FormData(formRef.current)) : []
-    if (JSON.stringify(now) === JSON.stringify(ratingFields(sent))) guard.markClean()
-  }
+  // This form's rating that waits (or waited) on the phone. What was typed since the save is still unsaved
+  const [accepted, setAccepted] = useState<{ savedAt: number; fields: RatingFields } | null>(null)
+  const onKept = (sent: FormData, savedAt: number) => setAccepted({ savedAt, fields: toFields(ratingFields(sent)) })
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     async (prev, fd) => {
       if (!offline) return action(prev, fd)
       try {
         return await withOfflineBuffer(action, offline, main, onKept)(prev, fd)
       } catch (error) {
-        if (isSavedRedirect(error)) dropDraft(offline.treeId, toFields(ratingFields(fd)))
+        if (isSavedRedirect(error)) dropDraft(draftKey(offline.treeId, offline.guest), toFields(ratingFields(fd)))
         throw error
       }
     },
@@ -121,17 +119,17 @@ export function RatingForm({
     schnapsName: initialSchnapsName ?? '',
   }
 
-  // What counts as saved: a rating kept on the phone (also once it was sent and left the queue), else the server's
-  const [accepted, setAccepted] = useState<{ savedAt: number; fields: RatingFields } | null>(null)
-  if (keptEntry && keptEntry.savedAt !== accepted?.savedAt) {
-    setAccepted({ savedAt: keptEntry.savedAt, fields: toFields(keptEntry.fields) })
-  }
-  const base = accepted?.fields ?? initial
+  // What counts as saved: the rating kept on the phone (also once it was sent and left the queue) unless the
+  // server refused it, else what the form was filled with. Not `initial`: news from the server are no edit.
+  const [filled, setFilled] = useState(initial)
+  const refused = useRefused(offline?.treeId, accepted?.savedAt)
+  const base = accepted && !refused ? accepted.fields : filled
+  const unsaved = !sameFields(fields, base)
 
   // Opened again: start with the rating that waits on the phone, and on top what was entered but never saved.
   // Once only, as soon as the phone's storage can be read – after that the form is the newer state.
-  const treeId = offline?.treeId
-  const draft = useStoredDraft(treeId)
+  const key = offline && draftKey(offline.treeId, offline.guest)
+  const draft = useStoredDraft(key)
   const [adopted, setAdopted] = useState(false)
   const [restored, setRestored] = useState(false)
   if (draft !== undefined && !adopted) {
@@ -140,23 +138,36 @@ export function RatingForm({
     const next = draft ? applyDraft(start, draft) : start
     if (!sameFields(next, initial)) fill(next)
     if (!sameFields(next, start)) setRestored(true)
+    if (keptEntry) setAccepted({ savedAt: keptEntry.savedAt, fields: start })
   }
-  const unsaved = !sameFields(fields, base)
 
-  // Every change goes to the phone at once: a reload gives no time for a last word
+  // The page was refreshed with news (rated on another device, drinks counted on): an untouched form follows
+  const initialKey = JSON.stringify(initial)
+  const [seenKey, setSeenKey] = useState(initialKey)
+  if (adopted && initialKey !== seenKey) {
+    setSeenKey(initialKey)
+    if (!unsaved && !keptEntry) {
+      fill(initial)
+      setFilled(initial)
+      setAccepted(null)
+    }
+  }
+
+  // The one place that knows whether leaving would lose something. Every change goes to the phone at once: a
+  // reload gives no time for a last word
   const fieldsKey = JSON.stringify(fields)
   const baseKey = JSON.stringify(base)
   const { markDirty, markClean } = guard
   useEffect(() => {
-    if (!treeId || !adopted) return
+    if (!adopted) return
     if (unsaved) {
-      keepDraft(treeId, JSON.parse(fieldsKey), JSON.parse(baseKey))
+      if (key) keepDraft(key, JSON.parse(fieldsKey), JSON.parse(baseKey))
       markDirty()
     } else {
-      dropDraft(treeId)
+      if (key) dropDraft(key)
       markClean()
     }
-  }, [treeId, adopted, unsaved, fieldsKey, baseKey, markDirty, markClean])
+  }, [key, adopted, unsaved, fieldsKey, baseKey, markDirty, markClean])
 
   const discard = () => {
     fill(base)
@@ -184,11 +195,7 @@ export function RatingForm({
             min={c.scaleMin}
             max={c.scaleMax}
             value={values[c.id] ?? null}
-            onChange={(v) => {
-              // Arrow keys don't reach the swipe's click listener
-              guard.markDirty()
-              setValues((prev) => ({ ...prev, [c.id]: v }))
-            }}
+            onChange={(v) => setValues((prev) => ({ ...prev, [c.id]: v }))}
             invalid={!!state?.fieldErrors?.[`c_${c.id}`] && values[c.id] === undefined}
           />
         ))}
@@ -210,16 +217,14 @@ export function RatingForm({
                 max={c.scaleMax}
                 value={values[c.id] ?? null}
                 clearable
-                onChange={(v) => {
-                  // Backspace/Delete don't bubble to the swipe's click listener: mark the page unsaved here
-                  guard.markDirty()
+                onChange={(v) =>
                   setValues((prev) => {
                     const next = { ...prev }
                     if (v === null) delete next[c.id]
                     else next[c.id] = v
                     return next
                   })
-                }}
+                }
               />
             ))}
           </div>
@@ -240,10 +245,7 @@ export function RatingForm({
             lessLabel="Ein Bier weniger"
             moreLabel="Ein Bier mehr"
             value={beer}
-            onChange={(v) => {
-              guard.markDirty()
-              setBeer(v)
-            }}
+            onChange={setBeer}
           />
           <DrinkStepper
             name="schnaps"
@@ -251,10 +253,7 @@ export function RatingForm({
             lessLabel="Ein Schnaps weniger"
             moreLabel="Ein Schnaps mehr"
             value={schnaps}
-            onChange={(v) => {
-              guard.markDirty()
-              setSchnaps(v)
-            }}
+            onChange={setSchnaps}
           />
         </div>
       </section>
@@ -292,10 +291,7 @@ export function RatingForm({
             name="beerName"
             type="text"
             value={beerName}
-            onChange={(e) => {
-              guard.markDirty()
-              setBeerName(e.target.value)
-            }}
+            onChange={(e) => setBeerName(e.target.value)}
             maxLength={LIMITS.drinkName}
             placeholder="z. B. Augustiner Helles"
             aria-invalid={state?.fieldErrors?.beerName ? true : undefined}
@@ -313,10 +309,7 @@ export function RatingForm({
             name="schnapsName"
             type="text"
             value={schnapsName}
-            onChange={(e) => {
-              guard.markDirty()
-              setSchnapsName(e.target.value)
-            }}
+            onChange={(e) => setSchnapsName(e.target.value)}
             maxLength={LIMITS.drinkName}
             placeholder="z. B. Williams"
             aria-invalid={state?.fieldErrors?.schnapsName ? true : undefined}

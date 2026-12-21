@@ -5,6 +5,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ActionState } from '@/lib/action-state'
 import { keepPending } from './pending-ratings'
+import { rejectPending } from './rating-drafts'
 import { RatingForm } from './rating-form'
 import { UnsavedGuardProvider, useUnsavedGuard } from './unsaved-guard'
 
@@ -402,5 +403,75 @@ describe('draft of an unsaved rating', () => {
     open()
     expect(star('Geruch', 4)).toBeChecked()
     expect(star('Geschmack', 2)).toBeChecked()
+  })
+
+  // One mounted form whose props change, as after router.refresh()
+  const form = (props: Partial<Parameters<typeof RatingForm>[0]> = {}) => (
+    <UnsavedGuardProvider>
+      <Probe />
+      <RatingForm action={failing} criteria={criteria} initialValues={{}} initialPraise="" isLast={false} offline={offline} {...props} />
+    </UnsavedGuardProvider>
+  )
+  const waiting = { treeId: offline.treeId, position: 1, fields: [['c_a', '4'], ['c_b', '5'], ['praise', '']] as [string, string][], savedAt: Date.now() }
+  const beer = () => document.querySelector('input[name=beer]')
+
+  it('an untouched form follows the server and stays clean', () => {
+    const view = render(form({ initialBeer: 1 }))
+    view.rerender(form({ initialBeer: 3 }))
+    expect(beer()).toHaveValue('3')
+    expect(dirty()).toBe(false)
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+  })
+
+  it('a changed form keeps the guest\'s input when the server has news', async () => {
+    const view = render(form({ initialBeer: 1 }))
+    await userEvent.click(star('Geruch', 4))
+    view.rerender(form({ initialBeer: 3 }))
+    expect(star('Geruch', 4)).toBeChecked()
+    expect(dirty()).toBe(true)
+  })
+
+  it('a rating kept by another tab does not turn this untouched one into a draft', () => {
+    render(form({ initialValues: { a: 1, b: 1 } }))
+    act(() => void keepPending(offline.code, waiting))
+    expect(dirty()).toBe(false)
+    expect(localStorage.getItem(DRAFTS)).toBeNull()
+  })
+
+  it('counts as unsaved again when the server refuses the waiting rating', () => {
+    keepPending(offline.code, waiting)
+    const view = render(form())
+    expect(dirty()).toBe(false)
+    act(() => rejectPending(offline.code, waiting))
+    expect(dirty()).toBe(true)
+    view.unmount()
+    render(form())
+    expect(star('Geruch', 4)).toBeChecked()
+    expect(star('Geschmack', 5)).toBeChecked()
+  })
+
+  it('brings back everything when a refused rating was edited while it waited', async () => {
+    keepPending(offline.code, waiting)
+    const view = render(form())
+    await userEvent.type(screen.getByLabelText(/Dein Lob/), 'Toll')
+    view.unmount()
+    rejectPending(offline.code, waiting)
+    render(form())
+    expect(star('Geruch', 4)).toBeChecked()
+    expect(screen.getByLabelText(/Dein Lob/)).toHaveValue('Toll')
+  })
+
+  it('is not shown to another guest on the same phone', async () => {
+    const view = render(form({ offline: { ...offline, guest: 'anna' } }))
+    await userEvent.click(star('Geruch', 4))
+    view.unmount()
+    render(form({ offline: { ...offline, guest: 'ben' } }))
+    expect(star('Geruch', 4)).not.toBeChecked()
+  })
+
+  it('tapping the star that is already chosen changes nothing', async () => {
+    render(form({ initialValues: { a: 4, b: 5 } }))
+    await userEvent.click(star('Geruch', 4))
+    expect(dirty()).toBe(false)
   })
 })

@@ -6,6 +6,7 @@
 export type RatingFields = Record<string, string>
 
 export type RatingDraft = {
+  /** The tree, with the guest in front (draftKey) – phones get passed around */
   treeId: string
   /** Everything in the form … */
   fields: RatingFields
@@ -19,6 +20,8 @@ export const DRAFT_MAX_AGE_MS = 24 * 60 * 60 * 1000
 
 /** One list for all rounds (localStorage key): tree IDs are unique, and every access clears out old drafts. */
 export const DRAFTS_KEY = 'cb_rating_drafts'
+
+export const draftKey = (treeId: string, guest?: string) => (guest ? `${guest}:${treeId}` : treeId)
 
 export const toFields = (pairs: [string, string][]): RatingFields => Object.fromEntries(pairs)
 
@@ -61,4 +64,9 @@ export function sameFields(a: RatingFields, b: RatingFields): boolean {
 export function applyDraft(start: RatingFields, draft: RatingDraft): RatingFields {
   const changed = Object.entries(draft.fields).filter(([name, value]) => plain(value) !== plain(draft.base[name]))
   return { ...start, ...Object.fromEntries(changed) }
+}
+
+/** A rating the server refused becomes a draft again, with what was changed while it waited on top. */
+export function refusedDraft(treeId: string, fields: RatingFields, edited: RatingDraft | undefined, now: number): RatingDraft {
+  return { treeId, fields: edited ? applyDraft(fields, edited) : fields, base: {}, savedAt: now }
 }

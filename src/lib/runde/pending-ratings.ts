@@ -14,6 +14,8 @@ export type PendingRating = {
   fields: [string, string][]
   /** Date.now() of the save on the phone */
   savedAt: number
+  /** Where the rating goes when the server refuses it: back to the guest's drafts */
+  draftKey?: string
 }
 
 /** Older ones are dropped on load – a rating from yesterday's cellar shouldn't arrive tonight. */
@@ -62,6 +64,7 @@ function isPendingRating(value: unknown): value is PendingRating {
     Number.isInteger(v.position) &&
     (v.position as number) > 0 &&
     Number.isFinite(v.savedAt) &&
+    (v.draftKey === undefined || typeof v.draftKey === 'string') &&
     Array.isArray(v.fields) &&
     v.fields.every(
       (f) => Array.isArray(f) && f.length === 2 && typeof f[0] === 'string' && typeof f[1] === 'string',
@@ -89,7 +92,7 @@ export function parseQueue(raw: string | null, now: number): PendingRating[] {
 }
 
 export function serializeQueue(queue: PendingRating[]): string {
-  return JSON.stringify(queue.map(({ treeId, position, fields, savedAt }) => ({ treeId, position, fields, savedAt })))
+  return JSON.stringify(queue.map(({ treeId, position, fields, savedAt, draftKey }) => ({ treeId, position, fields, savedAt, draftKey })))
 }
 
 /**

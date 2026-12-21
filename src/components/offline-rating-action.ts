@@ -2,10 +2,17 @@
 
 import type { ActionState, FormAction } from '@/lib/action-state'
 import { checkMainStars, isNextSignal, isRedirectError, isSavedRedirect, ratingFields } from '@/lib/runde/pending-ratings'
+import { draftKey } from '@/lib/runde/rating-drafts'
 import { dropPending, keepPending, trackSave } from './pending-ratings'
 
 /** Where a kept rating belongs: the round and the bound arguments of the save. */
-export type OfflineTarget = { code: string; treeId: string; position: number }
+export type OfflineTarget = {
+  code: string
+  treeId: string
+  position: number
+  /** The guest's ID: drafts on a shared phone belong to one guest */
+  guest?: string
+}
 
 export const KEPT_MESSAGE = 'Gespeichert auf deinem Handy – wird gesendet, sobald du wieder Netz hast.'
 /** After this the save stops waiting for a stalled connection and the rating stays on the phone */
@@ -22,7 +29,7 @@ export function withOfflineBuffer(
   target: OfflineTarget,
   mainCriteria: { id: string; name: string }[],
   /** Gets the fields that were kept – the guest may have typed on meanwhile */
-  onKept?: (kept: FormData) => void,
+  onKept?: (kept: FormData, savedAt: number) => void,
 ): FormAction {
   const keep = (fd: FormData, savedAt = Date.now()): ActionState => {
     // Nothing should wait for hours only to be refused as incomplete
@@ -33,9 +40,10 @@ export function withOfflineBuffer(
       position: target.position,
       fields: ratingFields(fd),
       savedAt,
+      draftKey: draftKey(target.treeId, target.guest),
     })
     if (!kept) return { message: NOT_KEPT }
-    onKept?.(fd)
+    onKept?.(fd, savedAt)
     return { ok: true }
   }
 

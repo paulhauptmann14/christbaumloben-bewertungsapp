@@ -70,7 +70,7 @@ export function trackSave(code: string, treeId: string, sent: Promise<unknown>) 
 
 export const isSaving = (code: string, treeId: string) => saving.has(savingKey(code, treeId))
 
-function subscribe(onChange: () => void) {
+export function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE_EVENT, onChange)
   window.addEventListener('storage', onChange)
   return () => {

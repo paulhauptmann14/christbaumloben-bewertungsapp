@@ -7,6 +7,7 @@ import { marginNote } from '@/components/styles'
 import type { ResendResult } from '@/lib/action-state'
 import { toFormData } from '@/lib/runde/pending-ratings'
 import { cn } from '@/lib/utils'
+import { rejectPending } from './rating-drafts'
 import { dropPending, isSaving, loadPending, usePendingRatings } from './pending-ratings'
 
 /** Next try while ratings wait and the browser reports no 'online' event (e.g. the server was unreachable) */
@@ -58,7 +59,8 @@ export function PendingRatingsSync({
         }
         if (result.status === 'retry') continue
         // Only this very save: a newer one of the same tree may have come in meanwhile
-        dropPending(code, item.treeId, item.savedAt)
+        if (result.status === 'sent') dropPending(code, item.treeId, item.savedAt)
+        else rejectPending(code, item)
         const key = `${item.treeId}:${item.savedAt}`
         if (result.status === 'sent') {
           sent = true

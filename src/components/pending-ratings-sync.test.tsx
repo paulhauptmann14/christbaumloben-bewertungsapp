@@ -158,3 +158,12 @@ it('never sends an older copy while a new save of that tree is on its way', asyn
   await expect(save).rejects.toBe(saved)
   expect(stored()).toBeNull()
 })
+
+it('keeps a refused rating as a draft, so the guest need not enter it again', async () => {
+  vi.mocked(resendRatingAction).mockResolvedValue({ status: 'rejected', message: 'Der Baum hat jetzt eine andere Nummer.' })
+  queue({ ...entry(TREE_A, 2), draftKey: `anna:${TREE_A}` })
+  render(<PendingRatingsSync code={CODE} />)
+  expect(await screen.findByText(/konnte nicht gespeichert werden/)).toBeInTheDocument()
+  expect(stored()).toBeNull()
+  expect(JSON.parse(localStorage.getItem('cb_rating_drafts')!)).toMatchObject([{ treeId: `anna:${TREE_A}`, fields: { c_c1: '4' } }])
+})

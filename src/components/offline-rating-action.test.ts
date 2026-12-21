@@ -52,7 +52,7 @@ it('keeps the rating on the phone when the browser is offline, without calling t
         ['praise', 'Schön'],
         ['beer', '2'],
       ],
-      savedAt: expect.any(Number),
+      draftKey: target.treeId, savedAt: expect.any(Number),
     },
   ])
 })
