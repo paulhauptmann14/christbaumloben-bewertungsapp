@@ -130,6 +130,20 @@ export default async function TreePage({ params, searchParams }: Props) {
             </div>
           </header>
 
+          {/* Where the button was, above the photos: the answer to the tap has to be in view */}
+          {isOwn && (
+            <section aria-labelledby="own-tree-heading" className={cn(marginNote, 'mt-5')}>
+              <h2 id="own-tree-heading" className="text-base font-medium text-foreground">
+                Das ist dein Baum
+              </h2>
+              <p className="mt-0.5 text-pretty">
+                Den bewerten die anderen. Für dich zählt er als besucht.
+                {existing && ' Deine Sterne von vorhin zählen nicht mit.'}
+              </p>
+              <OwnTreeToggle action={setOwnTreeAction.bind(null, round.code, tree.id)} own className="-mb-2" />
+            </section>
+          )}
+
           <TreePhotoGallery
             treeName={title}
             gallery={gallery}
@@ -143,27 +157,15 @@ export default async function TreePage({ params, searchParams }: Props) {
           />
 
           {isOwn ? (
-            <>
-              <section aria-labelledby="own-tree-heading" className="mt-8 border-t border-border pt-6">
-                <h2 id="own-tree-heading" className="font-display text-xl font-medium">
-                  Das ist dein Baum
-                </h2>
-                <p className="mt-1 text-pretty text-muted-foreground">
-                  Den bewerten die anderen. Für dich zählt er als besucht.
-                  {existing && ' Deine Sterne von vorhin zählen nicht mit.'}
-                </p>
-                <OwnTreeToggle action={setOwnTreeAction.bind(null, round.code, tree.id)} own className="mt-1" />
-              </section>
-              <BottomBar>
-                <PendingRatingsSync code={round.code} noteClassName="mb-3" />
-                <Link
-                  href={nextOpen?.href ?? `/runde/${round.code}`}
-                  className={cn(buttonVariants({ size: 'main' }), 'lg:px-8')}
-                >
-                  {nextOpen ? `Weiter mit ${nextOpen.title}` : 'Alle Bäume ansehen'}
-                </Link>
-              </BottomBar>
-            </>
+            <BottomBar>
+              <PendingRatingsSync code={round.code} noteClassName="mb-3" />
+              <Link
+                href={nextOpen?.href ?? `/runde/${round.code}`}
+                className={cn(buttonVariants({ size: 'main' }), 'lg:px-8')}
+              >
+                {nextOpen ? `Weiter mit ${nextOpen.title}` : 'Alle Bäume ansehen'}
+              </Link>
+            </BottomBar>
           ) : (
             <RatingForm
               key={tree.id}

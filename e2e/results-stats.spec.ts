@@ -65,7 +65,7 @@ test('Statistiken am Ende: Juror-Titel mit Namen, Diagramme, Steckbrief, CSV und
   // Organizer: CSV download with a header row and a row per tree
   await page.goto(`/runde/${code}/admin/results`)
   const downloading = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'Als Tabelle herunterladen' }).click()
+  await page.getByRole('link', { name: 'CSV-Tabelle' }).click()
   const download = await downloading
   expect(download.suggestedFilename()).toBe('e2e-statistik-ergebnis.csv')
   const csv = (await readFile((await download.path())!, 'utf8')).replace(/^\uFEFF/, '').split('\r\n')

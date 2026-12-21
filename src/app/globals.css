@@ -295,3 +295,23 @@
     --gold-ink: #000;
   }
 }
+
+/*
+ * Certificates (Verwaltung › Ergebnisse › Urkunden) are paper: light in every theme, and the one thing printed
+ * in colour – in the palette of this device. The page margins are fixed so a certificate never needs two pages.
+ */
+.certificate {
+  --card: #fff;
+  --foreground: #000;
+  --muted-foreground: #444;
+  --fir: #be1623;
+  --gold: #d9a02b;
+  --gold-ink: #7a5410;
+  print-color-adjust: exact;
+  page: certificate;
+}
+:root[data-palette="green"] .certificate { --fir: #24493a; }
+@page certificate {
+  size: A4 portrait;
+  margin: 12mm;
+}

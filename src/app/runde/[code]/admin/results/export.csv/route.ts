@@ -5,7 +5,7 @@ import { resultsCsv, resultsCsvFilename } from '@/lib/runde/results-csv'
 import { loadResultsWithInput } from '@/server/results-data'
 
 /**
- * "Als Tabelle herunterladen": the results as CSV for the organizer, in every status (live figures while the
+ * "CSV-Tabelle": the results as CSV for the organizer, in every status (live figures while the
  * round runs). Checks admin access itself – route handlers don't run the admin layout. No guest names.
  */
 export async function GET(_request: Request, { params }: { params: Promise<{ code: string }> }) {

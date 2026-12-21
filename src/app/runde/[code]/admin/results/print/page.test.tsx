@@ -5,13 +5,13 @@ import { getAdminRound } from '@/lib/data'
 import type { ResultsInput } from '@/lib/runde/results'
 import { computeResults } from '@/lib/runde/results'
 import { listParticipantNames } from '@/server/participants'
-import { loadResultsWithInput } from '@/server/results-data'
+import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
 import PrintPage from './page'
 
 vi.mock('@/db/supabase', () => ({ getSupabase: () => ({}) }))
 vi.mock('@/lib/data', () => ({ getAdminRound: vi.fn() }))
 vi.mock('@/server/participants', () => ({ listParticipantNames: vi.fn() }))
-vi.mock('@/server/results-data', () => ({ loadResultsWithInput: vi.fn() }))
+vi.mock('@/server/results-data', () => ({ loadResultsWithInput: vi.fn(), listTreePraise: vi.fn() }))
 
 const input: ResultsInput = {
   trees: [
@@ -32,6 +32,7 @@ const open = async () => render(await PrintPage({ params: Promise.resolve({ code
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(loadResultsWithInput).mockResolvedValue({ input, results: computeResults(input) })
+  vi.mocked(listTreePraise).mockResolvedValue({ b: ['Ein Traum'] })
   vi.mocked(listParticipantNames).mockResolvedValue({ p1: 'Anna', p2: 'Ben' })
 })
 
@@ -50,6 +51,7 @@ it('adds the statistics only once the round is finished', async () => {
   vi.mocked(getAdminRound).mockResolvedValue(round('active') as never)
   const { unmount } = await open()
   expect(listParticipantNames).not.toHaveBeenCalled()
+  expect(listTreePraise).not.toHaveBeenCalled()
   expect(screen.queryByRole('region', { name: 'Zahlen' })).not.toBeInTheDocument()
   unmount()
 
@@ -58,4 +60,5 @@ it('adds the statistics only once the round is finished', async () => {
   const stats = screen.getByRole('region', { name: 'Zahlen' })
   expect(stats).toHaveTextContent('Strengster Juror: Anna')
   expect(stats).toHaveTextContent('Verteilung aller Sterne')
+  expect(screen.getByRole('region', { name: 'Lob' })).toHaveTextContent('#2 Omas Baum„Ein Traum“')
 })

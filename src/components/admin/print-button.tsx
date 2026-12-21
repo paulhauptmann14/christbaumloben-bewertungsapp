@@ -3,7 +3,7 @@
 import { Printer } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
-/** Opens the browser's print dialog – where "Als PDF sichern" is one of the printers. */
+/** "Drucken" is also the way to a PDF. Opens the browser's print dialog – where "Als PDF sichern" is one of the printers. */
 export function PrintButton() {
   return (
     <Button type="button" size="lg" className="h-12 gap-2 print:hidden" onClick={() => window.print()}>

@@ -10,7 +10,7 @@ import { STATUS_LABELS } from '@/lib/runde/rules'
 import { computeStats } from '@/lib/runde/stats'
 import { chartSummaries, titleDetail } from '@/lib/runde/stats-text'
 import { listParticipantNames } from '@/server/participants'
-import { loadResultsWithInput } from '@/server/results-data'
+import { listTreePraise, loadResultsWithInput } from '@/server/results-data'
 
 export const metadata: Metadata = { title: 'Druckansicht · Verwaltung' }
 
@@ -26,16 +26,20 @@ export default async function AdminResultsPrintPage({ params }: { params: Promis
   const round = await getAdminRound(code)
   const finished = round.status === 'finished'
   const sb = getSupabase()
-  const [{ input, results }, names] = await Promise.all([
+  const [{ input, results }, names, praise] = await Promise.all([
     loadResultsWithInput(sb, round.id),
     // Statistics (with the title holders' names) only once finished, like on the results page
     finished ? listParticipantNames(sb, round.id) : undefined,
+    finished ? listTreePraise(sb, round.id) : undefined,
   ])
   const main = results.criteria.filter((c) => !c.bonus)
   const awards = computeAwards(results)
   const drinks = computeDrinks(input, null)
   const drinksOf = new Map((drinks?.trees ?? []).map((t) => [t.position, t]))
   const stats = names ? computeStats(input, results, names) : null
+  const praised = [...results.trees]
+    .sort((a, b) => a.position - b.position)
+    .flatMap((t) => (praise?.[t.treeId]?.length ? [{ ...t, praise: praise[t.treeId] }] : []))
   const nameOf = new Map(results.trees.map((t) => [t.treeId, `#${t.position} ${t.name}`]))
 
   return (
@@ -113,6 +117,30 @@ export default async function AdminResultsPrintPage({ params }: { params: Promis
               <li key={a.criterionId}>
                 <span className="font-medium">{a.title}:</span> {a.treeIds.map((id) => nameOf.get(id)).join(' und ')} (Ø{' '}
                 {formatScore(a.average)})
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {praised.length > 0 && (
+        <section aria-labelledby="print-praise">
+          <h3 id="print-praise" className="font-display text-xl font-medium">
+            Lob
+          </h3>
+          <ul className="mt-2 grid grid-cols-1 gap-3 text-sm">
+            {praised.map((t) => (
+              <li key={t.treeId} className="break-inside-avoid">
+                <p className="font-medium">
+                  #{t.position} {t.name}
+                </p>
+                <ul>
+                  {t.praise.map((line, i) => (
+                    <li key={i} className="whitespace-pre-line break-words">
+                      „{line}“
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>

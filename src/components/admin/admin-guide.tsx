@@ -127,8 +127,12 @@ export function AdminGuide({ code }: { code: string }) {
         </p>
         <p>
           Dazu kommen „Zahlen &amp; Diagramme“ mit Titeln wie „Strengster Juror“ (mit Namen, darauf werden Gäste beim
-          Beitreten hingewiesen) und für jeden Baum ein Steckbrief mit Titelfoto zum Teilen. Unter Ergebnisse lädst du
-          alles als Tabelle herunter oder öffnest eine Druckansicht – auch schon während der Runde.
+          Beitreten hingewiesen) und für jeden Baum ein Steckbrief mit Titelfoto zum Teilen. 
+        </p>
+        <p>
+          Zum Mitnehmen gibt es unter {tab('/results', 'Ergebnisse')} Urkunden für die ersten drei Plätze und die
+          Sonderpreise, eine Excel-Datei mit Rangliste, Lob und Zahlen, alle Fotos als ZIP und eine Druckansicht, die du
+          auch als PDF sichern kannst. Tabelle und Druckansicht gehen schon während der Runde.
         </p>
       </Step>
 

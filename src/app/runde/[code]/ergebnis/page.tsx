@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Download } from 'lucide-react'
 import { AdminLink } from '@/components/admin-link'
 import { RoundCode } from '@/components/round-code'
 import { AutoRefresh } from '@/components/auto-refresh'
@@ -12,7 +13,7 @@ import { ResultImageLinks } from '@/components/result-image-links'
 import { ResultsSection } from '@/components/results-section'
 import { ShareResultsImage } from '@/components/share-results-image'
 import { StatusPill } from '@/components/status-pill'
-import { backLink, marginNote } from '@/components/styles'
+import { backLink, marginNote, textLink, textLinkFocus } from '@/components/styles'
 import { isAdmin } from '@/lib/auth/admin-session'
 import { getCurrentParticipant } from '@/lib/auth/participant-session'
 import { requireRound } from '@/lib/data'
@@ -77,6 +78,12 @@ export default async function ResultsPage({ params, searchParams }: Props) {
           </BottomBar>
           {/* Several images: their links stay out of the bar – below the title on phones, under the button from lg */}
           <ResultImageLinks code={round.code} imageCount={imageCount} className="mt-4 lg:mt-2" />
+          {admin && (
+            <Link href={`/runde/${round.code}/admin/results`} className={cn(textLink, textLinkFocus, 'mt-2 gap-2 text-sm')}>
+              <Download className="size-4" aria-hidden />
+              Urkunden, Excel und Fotos
+            </Link>
+          )}
         </>
       )}
       {/* Live results off: nothing is loaded, so nothing can leak – the page keeps polling and flips at the end */}
