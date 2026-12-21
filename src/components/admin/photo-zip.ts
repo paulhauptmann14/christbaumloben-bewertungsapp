@@ -18,13 +18,20 @@ export async function zipPhotos(
   const files: Record<string, Uint8Array> = {}
   let done = 0
   let next = 0
+  let failed = false
   const worker = async () => {
-    while (next < photos.length) {
+    while (!failed && next < photos.length) {
       const { name, url } = photos[next++]
-      const res = await fetcher(url)
-      if (!res.ok) throw new Error(`Photo request failed with ${res.status}`)
-      files[name] = new Uint8Array(await res.arrayBuffer())
-      onProgress(++done)
+      try {
+        const res = await fetcher(url)
+        if (!res.ok) throw new Error(`Photo request failed with ${res.status}`)
+        files[name] = new Uint8Array(await res.arrayBuffer())
+      } catch (error) {
+        // The others stop too: no progress may arrive after the caller has shown the error
+        failed = true
+        throw error
+      }
+      if (!failed) onProgress(++done)
     }
   }
   await Promise.all(Array.from({ length: PARALLEL }, worker))

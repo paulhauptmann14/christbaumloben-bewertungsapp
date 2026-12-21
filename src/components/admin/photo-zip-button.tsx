@@ -8,13 +8,24 @@ import { textLink, textLinkFocus } from '@/components/styles'
 import { cn } from '@/lib/utils'
 
 /** Downloads all photos of the round as one ZIP, packed in the browser. */
-export function PhotoZipButton({ photos, filename }: { photos: ZipPhoto[]; filename: string }) {
+export function PhotoZipButton({
+  photos,
+  total,
+  filename,
+}: {
+  photos: ZipPhoto[]
+  /** Photos in the round – more than `photos` when a URL could not be signed */
+  total: number
+  filename: string
+}) {
   const [done, setDone] = useState<number | null>(null)
   const [failed, setFailed] = useState(false)
   const loading = done !== null
 
   async function handleClick() {
     if (loading) return
+    // Never an archive that silently lacks a photo
+    if (photos.length < total) return setFailed(true)
     setFailed(false)
     setDone(0)
     try {

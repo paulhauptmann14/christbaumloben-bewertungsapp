@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { expect, it, vi } from 'vitest'
 import { OwnTreeToggle } from './own-tree-toggle'
 import { UnsavedGuardProvider, useUnsavedGuard } from './unsaved-guard'
@@ -47,4 +48,20 @@ it('warns once before unsaved stars would be lost', async () => {
   expect(action).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: 'Das ist mein Baum' }))
   expect(action).toHaveBeenCalledWith(true)
+})
+
+it('hands the keyboard focus to its counterpart, which stands in another place of the page', async () => {
+  const Page = () => {
+    const [own, setOwn] = useState(false)
+    const action = async (next: boolean) => {
+      setOwn(next)
+      return undefined
+    }
+    return own ? <section><OwnTreeToggle action={action} own /></section> : <OwnTreeToggle action={action} own={false} />
+  }
+  render(<Page />)
+  await userEvent.click(screen.getByRole('button', { name: 'Das ist mein Baum' }))
+  expect(await screen.findByRole('button', { name: 'Doch nicht mein Baum' })).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: 'Doch nicht mein Baum' }))
+  expect(await screen.findByRole('button', { name: 'Das ist mein Baum' })).toHaveFocus()
 })

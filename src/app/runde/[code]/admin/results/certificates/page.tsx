@@ -33,7 +33,7 @@ function CertificateSheet({ certificate: c, round, logoUrl }: { certificate: Cer
       <RoundLogo url={logoUrl} alt="" size="lg" className="mb-6 object-center" />
       <p className="font-display text-6xl font-medium tracking-tight text-fir">Urkunde</p>
       <p className="mt-3 text-lg break-words text-muted-foreground">{round.name}</p>
-      <div className="my-auto grid justify-items-center py-6">
+      <div className="my-auto grid w-full grid-cols-1 justify-items-center py-6">
         {c.rank !== null && (
           <TreeRing seed={c.position} size={260} className="mb-8">
             <span className="font-display text-9xl font-medium">{c.rank}</span>

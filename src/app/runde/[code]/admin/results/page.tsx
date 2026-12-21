@@ -27,6 +27,7 @@ export default async function AdminResultsPage({ params }: { params: Promise<{ c
         code={round.code}
         finished={round.status === 'finished'}
         photos={photos}
+        photoCount={Object.values(galleries).reduce((sum, g) => sum + g.count, 0)}
         photosFilename={photosZipFilename(round.name)}
       />
       <ResultsSection round={round} isAdmin />

@@ -22,11 +22,14 @@ export function ResultsExports({
   code,
   finished,
   photos,
+  photoCount,
   photosFilename,
 }: {
   code: string
   finished: boolean
   photos: ZipPhoto[]
+  /** All photos of the round, including any whose URL is missing in `photos` */
+  photoCount: number
   photosFilename: string
 }) {
   const base = `/runde/${code}/admin/results`
@@ -57,9 +60,9 @@ export function ResultsExports({
             Druckansicht
           </Link>
         </Export>
-        {photos.length > 0 && (
-          <Export hint={photos.length === 1 ? 'Ein Foto, als ZIP.' : `${photos.length} Fotos in einer ZIP-Datei, nach Baum benannt.`}>
-            <PhotoZipButton photos={photos} filename={photosFilename} />
+        {photoCount > 0 && (
+          <Export hint={photoCount === 1 ? 'Ein Foto, als ZIP.' : `${photoCount} Fotos in einer ZIP-Datei, nach Baum benannt.`}>
+            <PhotoZipButton photos={photos} total={photoCount} filename={photosFilename} />
           </Export>
         )}
         <Export hint="Die Rangliste für andere Programme.">

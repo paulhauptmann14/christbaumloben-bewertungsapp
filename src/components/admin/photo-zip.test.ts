@@ -17,3 +17,16 @@ it('fails as a whole when a photo is missing: no archive that silently lacks one
   const fetcher = vi.fn(async () => new Response(null, { status: 400 }))
   await expect(zipPhotos([{ name: 'a.jpg', url: 'a' }], () => {}, fetcher)).rejects.toThrow()
 })
+
+it('stops at the first missing photo: no more requests, no late progress', async () => {
+  const photos = Array.from({ length: 12 }, (_, i) => ({ name: `${i}.jpg`, url: String(i) }))
+  const fetcher = vi.fn(async (url: string) => {
+    if (url !== '0') await new Promise((resolve) => setTimeout(resolve, 5))
+    return new Response(new Uint8Array([1]), { status: url === '0' ? 400 : 200 })
+  })
+  const onProgress = vi.fn()
+  await expect(zipPhotos(photos, onProgress, fetcher)).rejects.toThrow()
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(onProgress).not.toHaveBeenCalled()
+  expect(fetcher).toHaveBeenCalledTimes(4)
+})

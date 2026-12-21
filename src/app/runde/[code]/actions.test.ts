@@ -4,9 +4,10 @@ import { getCurrentParticipant, setParticipantCookie } from '@/lib/auth/particip
 import { getRound, requireRound } from '@/lib/data'
 import { rejoinRound } from '@/server/participants'
 import { listCriteria } from '@/server/criteria'
+import { getOwnTreeId, setOwnTree } from '@/server/own-tree'
 import { saveGuestRating } from '@/server/ratings'
 import { getTreeById } from '@/server/trees'
-import { rejoinAction, resendRatingAction, saveRatingAction } from './actions'
+import { rejoinAction, resendRatingAction, saveRatingAction, setOwnTreeAction } from './actions'
 
 // Like the real ones, redirect() and notFound() end the action
 vi.mock('next/navigation', () => ({
@@ -25,6 +26,7 @@ vi.mock('@/lib/auth/admin-session', () => ({ isAdmin: vi.fn() }))
 vi.mock('@/server/criteria', () => ({ listCriteria: vi.fn(async () => [{ id: 'c1', name: 'Geschmack', scaleMin: 1, scaleMax: 5 }]) }))
 vi.mock('@/lib/env', () => ({ getSessionSecret: () => 'secret' }))
 vi.mock('@/server/participants', () => ({ joinRound: vi.fn(), rejoinRound: vi.fn() }))
+vi.mock('@/server/own-tree', () => ({ getOwnTreeId: vi.fn(), setOwnTree: vi.fn() }))
 vi.mock('@/server/ratings', () => ({ saveGuestRating: vi.fn() }))
 vi.mock('@/server/trees', () => ({ getTreeById: vi.fn() }))
 
@@ -263,4 +265,16 @@ it('keeps a kept rating for later while the round is paused or the database fail
   expect(await resend()).toEqual({ status: 'retry' })
   error.mockRestore()
   expect(revalidatePath).not.toHaveBeenCalled()
+})
+
+it('takes the own-tree mark back only from the tree it is on: an old tab leaves it on the new one', async () => {
+  vi.mocked(setOwnTree).mockResolvedValue({ ok: true })
+  vi.mocked(getOwnTreeId).mockResolvedValue('22222222-2222-4222-8222-222222222222')
+  expect(await setOwnTreeAction('8GXBW5', TREE_ID, false)).toBeUndefined()
+  expect(setOwnTree).not.toHaveBeenCalled()
+  expect(revalidatePath).toHaveBeenCalled()
+
+  vi.mocked(getOwnTreeId).mockResolvedValue(TREE_ID)
+  await setOwnTreeAction('8GXBW5', TREE_ID, false)
+  expect(setOwnTree).toHaveBeenCalledWith({}, 't1', 'p1', null)
 })

@@ -13,7 +13,7 @@ import { getSessionSecret } from '@/lib/env'
 import { canJoin, canRate } from '@/lib/runde/rules'
 import { formValue, idSchema, invalid, joinSchema, parseRatingForm, positionSchema } from '@/lib/validation'
 import { listCriteria } from '@/server/criteria'
-import { setOwnTree } from '@/server/own-tree'
+import { getOwnTreeId, setOwnTree } from '@/server/own-tree'
 import { joinRound, rejoinRound } from '@/server/participants'
 import { saveGuestRating, type GuestRatingResult } from '@/server/ratings'
 import type { Round } from '@/server/rounds'
@@ -235,7 +235,10 @@ export async function setOwnTreeAction(code: string, treeId: unknown, own: unkno
   if (!participant) return { message: 'Du bist in dieser Runde nicht mehr angemeldet.' }
   const id = idSchema.safeParse(treeId)
   if (!id.success || typeof own !== 'boolean') return { message: TREE_GONE }
-  const result = await setOwnTree(getSupabase(), round.id, participant.id, own ? id.data : null)
+  const sb = getSupabase()
+  // An old tab: the mark is on another tree by now and stays there
+  if (!own && (await getOwnTreeId(sb, round.id, participant.id)) !== id.data) return refresh(round.code)
+  const result = await setOwnTree(sb, round.id, participant.id, own ? id.data : null)
   if (!result.ok) return { message: OWN_TREE_REFUSED[result.reason] }
   refresh(round.code)
 }
