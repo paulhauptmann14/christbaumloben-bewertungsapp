@@ -59,3 +59,26 @@ test('„Zurück in Vorbereitung“ fragt nach und Beenden nennt offene Gäste',
   await page.getByRole('alertdialog').getByRole('button', { name: 'Zurück in Vorbereitung' }).click()
   await expect(page.getByRole('button', { name: 'Runde starten' })).toBeVisible()
 })
+
+test('Abmelden beendet die Verwaltung auf diesem Gerät, die PIN öffnet sie wieder', async ({ page }) => {
+  const code = await createRound(page, 'E2E Abmelden')
+  await page.getByRole('link', { name: 'Allgemein', exact: true }).click()
+  await page.getByRole('button', { name: 'Von diesem Gerät abmelden' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Abmelden' }).click()
+
+  await page.waitForURL(/\/manage\?code=/)
+  await expect(page.getByText('Du bist auf diesem Gerät abgemeldet.')).toBeVisible()
+  await expect(page.getByLabel('Code', { exact: true })).toHaveValue(code)
+
+  // Neither the browser's back button nor the address leads back in
+  await page.goBack()
+  await expect(page.getByLabel('PIN')).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Verwaltung' })).toHaveCount(0)
+  await page.goto(`/runde/${code}/admin/trees`)
+  await page.waitForURL(/\/manage\?code=/)
+
+  await page.getByLabel('PIN').fill('1234')
+  await page.getByRole('button', { name: 'Weiter' }).click()
+  await page.waitForURL(new RegExp(`/runde/${code}/admin$`))
+  await expect(page.getByRole('navigation', { name: 'Verwaltung' })).toBeVisible()
+})

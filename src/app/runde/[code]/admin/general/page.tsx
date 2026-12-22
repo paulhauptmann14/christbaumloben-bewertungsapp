@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { DeleteRound } from '@/components/admin/delete-round'
 import { LiveResultsSwitch } from '@/components/admin/live-results-switch'
 import { RoundLogoInput } from '@/components/admin/round-logo-input'
+import { SignOut } from '@/components/admin/sign-out'
 import { SettingsForm } from '@/components/admin/settings-form'
 import { HostStatusControl } from '@/components/admin/host-status-control'
 import { marginNote } from '@/components/styles'
@@ -27,6 +28,7 @@ export default async function GeneralPage({ params }: { params: Promise<{ code: 
       />
       <LiveResultsSwitch code={round.code} enabled={round.liveResults} />
       <RoundLogoInput code={round.code} currentUrl={logoUrl} />
+      <SignOut code={round.code} />
       <div className="grid gap-3">
         <p className={marginNote}>
           Wird am {formatDate(deletionDate(round.createdAt))} automatisch gelöscht – {RETENTION_DAYS} Tage nach dem

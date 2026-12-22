@@ -51,7 +51,7 @@ export function ManageLoginForm({ defaultCode }: { defaultCode?: string }) {
         <FieldError fieldId="pin" errors={errors.pin} />
         <p id="pin-hint" className="mt-1.5 text-sm text-muted-foreground">
           PIN vergessen? Sie lässt sich nicht zurücksetzen. Auf dem Gerät, auf dem du die Runde erstellt hast,
-          bleibst du {ADMIN_SESSION_DAYS} Tage ohne PIN angemeldet.
+          bleibst du {ADMIN_SESSION_DAYS} Tage ohne PIN angemeldet, solange du dich nicht abmeldest.
         </p>
       </div>
       {state?.message && (

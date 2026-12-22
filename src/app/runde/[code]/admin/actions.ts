@@ -284,6 +284,13 @@ export async function lockRejoinLinkAction(code: string, participantId: unknown)
 }
 
 /** Deleting requires typing the code – so it can't happen by accident. */
+/** Ends the admin sign-in on this device only. Whoever also joined as a guest stays in the round. */
+export async function signOutAction(code: string): Promise<ActionState> {
+  const round = await getAdminRound(code)
+  await clearAdminCookie(round.code)
+  redirect(`/manage?code=${round.code}&signedout=1`)
+}
+
 export async function deleteRoundAction(code: string, _prev: ActionState, fd: FormData): Promise<ActionState> {
   const round = await getAdminRound(code)
   const confirm = formValue(fd, 'confirm')

@@ -141,7 +141,8 @@ export function AdminGuide({ code }: { code: string }) {
         <p>
           Merk dir Code und PIN. Auf diesem Gerät bleibst du {ADMIN_SESSION_DAYS} Tage angemeldet. Von einem anderen Gerät kommst du über
           „Runde verwalten“ auf der Startseite oder „Für Organisator“ in der Runde wieder hinein. Nach zu vielen falschen
-          PINs ist die Anmeldung kurz gesperrt.
+          PINs ist die Anmeldung kurz gesperrt. Auf einem fremden Gerät meldest du dich unter
+          Allgemein wieder ab.
         </p>
         <p className={marginNote}>
           Die Runde wird {RETENTION_DAYS} Tage nach dem Erstellen automatisch gelöscht – mit Bäumen, Fotos, Logo, Gästen

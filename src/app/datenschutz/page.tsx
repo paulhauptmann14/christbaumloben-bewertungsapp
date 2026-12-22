@@ -80,7 +80,7 @@ export default function DatenschutzPage() {
         <li>Der Organisator kann die Runde, einzelne Gäste oder Fotos jederzeit vorher löschen, du deine eigenen Fotos.</li>
         <li>
           Die Anmeldung auf deinem Gerät läuft für Gäste nach {GUEST_SESSION_DAYS} Tagen ab, für die Verwaltung nach{' '}
-          {ADMIN_SESSION_DAYS} Tagen.
+          {ADMIN_SESSION_DAYS} Tagen. Aus der Verwaltung kannst du dich auch vorher abmelden.
         </li>
       </ul>
 
