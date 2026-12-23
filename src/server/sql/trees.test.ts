@@ -1,5 +1,6 @@
 import type { PGlite } from '@electric-sql/pglite'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { TREE_SPECIES } from '@/lib/runde/species'
 import { createSqlDb } from '@/test/sql-db'
 import { addTree, makeRound, scalar, setStatus, treePositions } from './helpers'
 
@@ -21,6 +22,12 @@ describe('add_tree', () => {
     expect(b.position).toBe(2)
     const row = await scalar<Record<string, unknown>>(db, `select to_jsonb(tree) from tree where id = $1`, [b.id])
     expect(row).toMatchObject({ name: 'B', species: 'nordmann', height_cm: 250, description: 'Nur Strohsterne', photo_path: 'p/q.jpg' })
+  })
+
+  it('accepts every species the form offers', async () => {
+    const { id } = await makeRound(db)
+    for (const species of TREE_SPECIES) await addTree(db, id, species, { species })
+    expect(await scalar<string[]>(db, `select array_agg(species::text order by position) from tree where round_id = $1`, [id])).toEqual([...TREE_SPECIES])
   })
 
   it('works while setup and active, and refuses new trees once finished', async () => {

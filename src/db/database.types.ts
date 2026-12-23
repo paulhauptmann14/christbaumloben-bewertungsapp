@@ -515,6 +515,7 @@ export type Database = {
         | "nobilis"
         | "kiefer"
         | "douglasie"
+        | "birke"
         | "kuenstlich"
         | "andere"
     }
@@ -535,6 +536,7 @@ export const Constants = {
         "nobilis",
         "kiefer",
         "douglasie",
+        "birke",
         "kuenstlich",
         "andere",
       ],

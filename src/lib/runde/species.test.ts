@@ -9,6 +9,7 @@ it('labels every species', () => {
     'nobilis',
     'kiefer',
     'douglasie',
+    'birke',
     'kuenstlich',
     'andere',
   ])
@@ -19,6 +20,7 @@ it('labels every species', () => {
     'Nobilistanne',
     'Kiefer',
     'Douglasie',
+    'Birke',
     'Künstlich',
     'Andere',
   ])

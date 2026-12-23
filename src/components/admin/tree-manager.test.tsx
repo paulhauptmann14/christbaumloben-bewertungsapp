@@ -97,7 +97,7 @@ it('offers all species in a select and a numeric height, prefilled when editing'
   const add = screen.getByRole('button', { name: 'Baum hinzufügen' }).closest('form')!
   const select = within(add).getByLabelText('Baumart') as HTMLSelectElement
   expect([...select.options].map((o) => o.textContent)).toEqual([
-    'Keine Angabe', 'Nordmanntanne', 'Fichte', 'Blaufichte', 'Nobilistanne', 'Kiefer', 'Douglasie', 'Künstlich', 'Andere',
+    'Keine Angabe', 'Nordmanntanne', 'Fichte', 'Blaufichte', 'Nobilistanne', 'Kiefer', 'Douglasie', 'Birke', 'Künstlich', 'Andere',
   ])
   expect(select).not.toBeRequired()
   expect(within(add).getByLabelText('Höhe in cm')).not.toBeRequired()

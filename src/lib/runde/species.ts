@@ -5,6 +5,7 @@ export const TREE_SPECIES = [
   'nobilis',
   'kiefer',
   'douglasie',
+  'birke',
   'kuenstlich',
   'andere',
 ] as const
@@ -17,6 +18,7 @@ export const SPECIES_LABELS: Record<TreeSpecies, string> = {
   nobilis: 'Nobilistanne',
   kiefer: 'Kiefer',
   douglasie: 'Douglasie',
+  birke: 'Birke',
   kuenstlich: 'Künstlich',
   andere: 'Andere',
 }
