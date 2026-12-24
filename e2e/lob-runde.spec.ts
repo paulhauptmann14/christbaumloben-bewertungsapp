@@ -60,6 +60,15 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   await expect(winnerPhoto).toBeVisible()
   await expect.poll(() => winnerPhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
 
+  // A tap shows the photo uncropped on the whole screen; Escape (Android: back) closes it
+  await podium.getByRole('button', { name: 'Nordmann am Brunnen vergrößern' }).click()
+  const lightbox = anna.getByRole('dialog', { name: 'Foto von Nordmann am Brunnen' })
+  await expect(lightbox).toBeVisible()
+  await expect.poll(() => lightbox.getByRole('img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  expect(await lightbox.boundingBox()).toMatchObject({ x: 0, y: 0, width: anna.viewportSize()!.width })
+  await anna.keyboard.press('Escape')
+  await expect(lightbox).toHaveCount(0)
+
   const awards = anna.getByRole('region', { name: 'Sonderpreise' })
   await expect(awards.getByText('Dichtestes Nadelkleid')).toBeVisible()
   await expect(awards.getByText('Nordmann am Brunnen').first()).toBeVisible()

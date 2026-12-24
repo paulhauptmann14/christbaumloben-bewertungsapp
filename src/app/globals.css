@@ -266,6 +266,11 @@
 }
 .live-dot { animation: live-pulse 2s ease-in-out infinite; }
 
+/* The page behind an enlarged photo stays where it is */
+html:has(dialog.photo-lightbox[open]) {
+  overflow: hidden;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ring-draw, .ring-soak, .ring-soak .ring-fill, .reveal-up, .live-dot, .star-pop {
     animation: none !important;
