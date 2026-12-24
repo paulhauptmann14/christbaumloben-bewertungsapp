@@ -63,7 +63,7 @@ export function AdminGuide({ code }: { code: string }) {
         </p>
         <p>
           Pro Baum gibt es bis zu {LIMITS.treePhotos} Fotos, deine und die der Gäste zusammen. Das erste ist das
-          Titelfoto in Listen und in der Tisch-Ansicht. Beim Bewerten und auf dem Podest öffnet ein Tipp das Foto groß.
+          Titelfoto in Listen und in der Tisch-Ansicht. Beim Bewerten und im Ergebnis öffnet ein Tipp das Foto groß.
           Über ✎ bei einem Baum siehst du alle seine Fotos, fügst weitere hinzu oder löschst jedes davon.
         </p>
       </Step>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { iconButtonClass } from '@/components/ui/button'
 import { photoAlt, type StripPhoto } from '@/lib/photo/gallery'
@@ -11,6 +11,24 @@ const controlClass = cn(
   iconButtonClass,
   'rounded-full text-white hover:bg-white/15 hover:text-white focus-visible:ring-white/70 dark:hover:bg-white/15',
 )
+
+/** Opening and closing <PhotoLightbox>: `openAt(i)` handles the click on photo i, `lightbox` is rendered beside it. */
+export function usePhotoLightbox(photos: readonly StripPhoto[], treeName: string) {
+  const [open, setOpen] = useState<{ at: number; tapped: boolean } | null>(null)
+
+  function onClose() {
+    // The browser hands focus back to where it was: right for keyboards, but after a tap Safari picks the
+    // scroll area and frames it
+    if (open?.tapped && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    setOpen(null)
+  }
+
+  return {
+    // Pressed with a key, a click has no detail
+    openAt: (at: number) => (e: MouseEvent) => setOpen({ at, tapped: e.detail > 0 }),
+    lightbox: open && <PhotoLightbox photos={photos} treeName={treeName} start={open.at} onClose={onClose} />,
+  }
+}
 
 /**
  * A tree's photos uncropped on the whole screen, starting at the tapped one. A native <dialog>: it brings the focus

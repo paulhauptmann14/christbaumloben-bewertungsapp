@@ -1,5 +1,6 @@
 import { DrinksSummary } from '@/components/drinks-summary'
 import { PhotoStrip } from '@/components/photo-strip'
+import { PhotoThumb } from '@/components/photo-thumb'
 import { TreeRing } from '@/components/tree-ring'
 import { ResultsReview } from '@/components/results-review'
 import { ResultsStats } from '@/components/results-stats'
@@ -165,6 +166,7 @@ export function ResultsView({
   praise,
   review,
   photos,
+  thumbs,
   drinks,
   stats,
   treeCardCode,
@@ -174,8 +176,10 @@ export function ResultsView({
   scale: Scale
   praise?: Record<string, string[]>
   review?: Review | null
-  /** Photos by tree ID, oldest (title photo) first; shown on the podium */
+  /** Photos by tree ID, oldest (title photo) first: wide on the podium, small in the rows after it */
   photos?: Record<string, readonly StripPhoto[]>
+  /** Small version of the title photo by tree ID, for the rows after the podium */
+  thumbs?: Record<string, string>
   /** Drink statistics; only shown once the round is finished */
   drinks?: DrinkSummary | null
   /** "Zahlen & Diagramme" (with guest names); only passed on the finished results page */
@@ -264,9 +268,16 @@ export function ResultsView({
                   </>
                 )}
               </span>
-              <TreeRing seed={tree.position} state={tree.score === null ? 'open' : 'done'} size={44}>
-                <span className="font-display text-sm font-medium">{tree.position}</span>
-              </TreeRing>
+              {photos?.[tree.treeId]?.length ? (
+                <PhotoThumb photos={photos[tree.treeId]} thumbUrl={thumbs?.[tree.treeId]} treeName={tree.name} />
+              ) : (
+                // As wide as a photo, so the names line up
+                <div className="flex w-16 shrink-0 justify-center">
+                  <TreeRing seed={tree.position} state={tree.score === null ? 'open' : 'done'} size={44}>
+                    <span className="font-display text-sm font-medium">{tree.position}</span>
+                  </TreeRing>
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <TreeIdentity tree={tree} revealed={revealed} delayMs={1100 + i * 80} breakdown={bonusBreakdown(results, tree)} />
                 {shareCard(tree)}

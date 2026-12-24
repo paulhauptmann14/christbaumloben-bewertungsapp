@@ -1,8 +1,8 @@
 'use client'
 
-import { useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Maximize2 } from 'lucide-react'
-import { PhotoLightbox } from '@/components/photo-lightbox'
+import { usePhotoLightbox } from '@/components/photo-lightbox'
 import { TreePhoto } from '@/components/tree-photo'
 import { photoAlt, type StripPhoto } from '@/lib/photo/gallery'
 import { cn } from '@/lib/utils'
@@ -26,16 +26,9 @@ export function PhotoStrip<P extends StripPhoto>({
   overlay?: (photo: P, index: number) => ReactNode
   className?: string
 }) {
-  const [open, setOpen] = useState<{ at: number; tapped: boolean } | null>(null)
+  const { openAt, lightbox } = usePhotoLightbox(photos, treeName)
   if (photos.length === 0) return null
   const several = photos.length > 1
-
-  function onClose() {
-    // The browser hands focus back to where it was: right for keyboards, but after a tap Safari picks the
-    // scroll area and frames it
-    if (open?.tapped && document.activeElement instanceof HTMLElement) document.activeElement.blur()
-    setOpen(null)
-  }
 
   return (
     <>
@@ -57,8 +50,7 @@ export function PhotoStrip<P extends StripPhoto>({
               <button
                 type="button"
                 aria-label={`${photoAlt(treeName, i)} vergrößern`}
-                // Pressed with a key, a click has no detail
-                onClick={(e) => setOpen({ at: i, tapped: e.detail > 0 })}
+                onClick={openAt(i)}
                 className="absolute inset-0 cursor-zoom-in rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset"
               >
                 <span className="absolute right-2 bottom-2 grid size-7 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur-sm">
@@ -70,7 +62,7 @@ export function PhotoStrip<P extends StripPhoto>({
           ))}
         </ul>
       </div>
-      {open && <PhotoLightbox photos={photos} treeName={treeName} start={open.at} onClose={onClose} />}
+      {lightbox}
     </>
   )
 }

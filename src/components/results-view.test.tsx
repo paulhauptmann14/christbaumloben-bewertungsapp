@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { Results, TreeResult } from '@/lib/runde/results'
 import type { Review } from '@/lib/runde/review'
@@ -211,4 +211,35 @@ it('shows "Zahlen & Diagramme" only once finished', () => {
   unmount()
   render(<ResultsView results={results([tree(1, 4, 1)])} status="finished" scale="five" stats={stats} />)
   expect(screen.getByRole('region', { name: 'Zahlen & Diagramme' })).toHaveTextContent('Anna')
+})
+
+it('shows the photo of every tree after the podium, and a tap opens all of its photos', async () => {
+  // jsdom has neither modal dialogs nor layout
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute('open', '')
+  }
+  Element.prototype.scrollTo = vi.fn() as unknown as typeof Element.prototype.scrollTo
+  const photo = (id: string) => ({ id, url: `https://x.supabase.co/sign/${id}.jpg` })
+  const trees = [tree(1, 5, 1), tree(2, 4.5, 2), tree(3, 4, 3), tree(4, 3.5, 4), tree(5, 3, 5), tree(6, null, null)]
+  render(
+    <ResultsView
+      results={results(trees)}
+      status="finished"
+      scale="five"
+      photos={{ w4: [photo('4a'), photo('4b')], w6: [photo('6a')] }}
+      thumbs={{ w4: 'https://x.supabase.co/sign/4a-thumb.jpg' }}
+    />,
+  )
+  const rows = within(screen.getByRole('list', { name: 'Weitere Plätze' })).getAllByRole('listitem')
+  // The small version where there is one, the photo itself otherwise
+  expect(rows[0].querySelector('img')).toHaveAttribute('src', 'https://x.supabase.co/sign/4a-thumb.jpg')
+  expect(rows[2].querySelector('img')).toHaveAttribute('src', 'https://x.supabase.co/sign/6a.jpg')
+  expect(within(rows[2]).getByRole('button', { name: 'Baum 6 vergrößern' })).toBeInTheDocument()
+  // No photo: the ring with the tree number stays
+  expect(within(rows[1]).queryByRole('button', { name: /vergrößern/ })).toBeNull()
+  expect(within(rows[1]).getByText('5', { selector: 'span' })).toBeInTheDocument()
+
+  fireEvent.click(within(rows[0]).getByRole('button', { name: '2 Fotos von Baum 4 vergrößern' }))
+  const dialog = screen.getByRole('dialog', { name: 'Fotos von Baum 4' })
+  expect(within(dialog).getAllByRole('img').map((img) => img.getAttribute('src'))).toEqual([photo('4a').url, photo('4b').url])
 })
