@@ -36,6 +36,11 @@ test('Statistiken am Ende: Juror-Titel mit Namen, Diagramme, Steckbrief, CSV und
   await joinAs(ben, code, 'Ben')
   await rateTrees(ben, [2, 1])
 
+  // Cleo is closest to what the others give
+  const cleo = await newGuest()
+  await joinAs(cleo, code, 'Cleo')
+  await rateTrees(cleo, [4, 4])
+
   // Finish
   await page.getByRole('link', { name: 'Allgemein', exact: true }).click()
   await page.getByRole('button', { name: 'Runde beenden', exact: true }).click()
@@ -49,6 +54,8 @@ test('Statistiken am Ende: Juror-Titel mit Namen, Diagramme, Steckbrief, CSV und
   const titles = stats.getByRole('list', { name: 'Titel des Abends' })
   await expect(titles.getByRole('listitem').filter({ hasText: 'Strengster Juror' })).toContainText('Ben')
   await expect(titles.getByRole('listitem').filter({ hasText: 'Großzügigster Juror' })).toContainText('Anna')
+  await expect(titles.getByRole('listitem').filter({ hasText: 'Treffsicherster Juror' })).toContainText('Cleo')
+  await expect(titles.getByRole('listitem').filter({ hasText: 'Eigenwilligster Juror' })).toContainText('Ben')
   await expect(titles.getByRole('listitem').filter({ hasText: 'Durstigster Gast' })).toContainText('Anna')
   await expect(stats.getByRole('img', { name: /^Verteilung aller Sterne/ })).toBeVisible()
   await expect(stats.getByRole('img', { name: /^Durchschnitt je Kriterium/ })).toBeVisible()
@@ -71,7 +78,7 @@ test('Statistiken am Ende: Juror-Titel mit Namen, Diagramme, Steckbrief, CSV und
   expect(download.suggestedFilename()).toBe('e2e-statistik-ergebnis.csv')
   const csv = (await readFile((await download.path())!, 'utf8')).replace(/^\uFEFF/, '').split('\r\n')
   expect(csv[0]).toMatch(/^Platz;Baum #;Baumbesitzer;Note;Zusatz;Bewertungen;Ø /)
-  expect(csv.find((row) => row.includes(';Familie Huber;'))).toMatch(/^\d;1;Familie Huber;\d,\d\d;;2;/)
+  expect(csv.find((row) => row.includes(';Familie Huber;'))).toMatch(/^\d;1;Familie Huber;\d,\d\d;;3;/)
   expect(csv.join('\n')).not.toContain('Anna')
 
   // Print view: whole ranking, the statistics as text, and the print button

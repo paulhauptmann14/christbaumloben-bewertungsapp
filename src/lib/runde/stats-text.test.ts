@@ -32,6 +32,8 @@ it('has no drinks summary without a timeline', () => {
 
 it('writes the detail line of each title', () => {
   expect(titleDetail({ key: 'strictest', title: '', names: [], value: 2.46 })).toBe('Ø 2,5 Sterne')
+  expect(titleDetail({ key: 'accurate', title: '', names: [], value: 0.31 })).toBe('Ø 0,3 Sterne Abstand zu den anderen')
+  expect(titleDetail({ key: 'contrary', title: '', names: [], value: 1.52 })).toBe('Ø 1,5 Sterne Abstand zu den anderen')
   expect(titleDetail({ key: 'thirstiest', title: '', names: [], value: 1 })).toBe('1 Getränk')
   expect(titleDetail({ key: 'thirstiest', title: '', names: [], value: 7 })).toBe('7 Getränke')
   expect(titleDetail({ key: 'discussed', title: '', trees: [], value: 4 })).toBe('Noten 4,0 auseinander')

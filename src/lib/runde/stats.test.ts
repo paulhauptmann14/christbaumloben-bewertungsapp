@@ -90,6 +90,55 @@ describe('computeStats – juror titles', () => {
   })
 })
 
+describe('computeStats – how close jurors are to the others', () => {
+  it('compares each rating with the mean of the others, bonus left out', () => {
+    const s = stats([
+      // Anna's bonus stars must not move her
+      r('anna', 'a', 3, 0, { values: { c1: 3, c2: 3, x: 5 } }),
+      r('ben', 'a', 4),
+      r('cleo', 'a', 1),
+      r('anna', 'b', 4),
+      r('ben', 'b', 4),
+      r('cleo', 'b', 1),
+    ])
+    // Tree a: Anna |3 − 2,5| = 0,5, Ben |4 − 2| = 2, Cleo |1 − 3,5| = 2,5
+    // Tree b: Anna |4 − 2,5| = 1,5, Ben |4 − 2,5| = 1,5, Cleo |1 − 4| = 3
+    expect(title(s, 'accurate')).toEqual({ key: 'accurate', title: 'Treffsicherster Juror', names: ['Anna'], value: 1 })
+    expect(title(s, 'contrary')).toEqual({ key: 'contrary', title: 'Eigenwilligster Juror', names: ['Cleo'], value: 2.75 })
+  })
+
+  it('counts being too high and too low alike, they never cancel out', () => {
+    const s = stats([
+      r('anna', 'a', 5),
+      r('anna', 'b', 1),
+      ...['ben', 'cleo', 'dora'].flatMap((id) => [r(id, 'a', 3), r(id, 'b', 3)]),
+    ])
+    expect(title(s, 'contrary')).toMatchObject({ names: ['Anna'], value: 2 })
+    expect(title(s, 'accurate')?.names).toEqual(['Ben', 'Cleo', 'Dora'])
+  })
+
+  it('needs two trees that at least two others rated as well', () => {
+    const s = stats([
+      ...['anna', 'ben', 'cleo'].flatMap((id, i) => [r(id, 'a', 2 + i), r(id, 'b', 3)]),
+      // Dora is far off on tree a, but only Anna rated tree c besides her
+      r('dora', 'a', 5),
+      r('dora', 'c', 5),
+      r('anna', 'c', 1),
+    ])
+    expect(title(s, 'contrary')?.names).not.toContain('Dora')
+    // Two guests are always equally far from each other: nobody to compare with
+    const two = stats([r('anna', 'a', 1), r('anna', 'b', 2), r('ben', 'a', 5), r('ben', 'b', 4)])
+    expect(title(two, 'accurate')).toBeUndefined()
+    expect(title(two, 'contrary')).toBeUndefined()
+  })
+
+  it('has no such titles when all are equally close', () => {
+    const s = stats(['anna', 'ben', 'cleo'].flatMap((id) => [r(id, 'a', 3), r(id, 'b', 4)]))
+    expect(title(s, 'accurate')).toBeUndefined()
+    expect(title(s, 'contrary')).toBeUndefined()
+  })
+})
+
 describe('computeStats – thirstiest guest', () => {
   it('adds each guest’s highest beer and schnaps count (the counts are cumulative)', () => {
     const s = stats([

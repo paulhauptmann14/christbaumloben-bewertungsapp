@@ -1,17 +1,20 @@
 import { completePersonScores, type Results, type ResultsInput } from './results'
 
-/** A guest needs this many complete ratings to compete for "Strengster" / "Großzügigster Juror". */
+/** A guest needs this many complete ratings to compete for a juror title. */
 export const MIN_JUROR_RATINGS = 2
+/** How close a rating is to "the others" only counts where at least this many others rated the tree. */
+export const MIN_OTHER_RATINGS = 2
 /** A tree needs this many complete ratings to have a spread of scores. */
 export const MIN_SPREAD_RATINGS = 2
 const EPSILON = 1e-9
 
-export type GuestTitleKey = 'strictest' | 'generous' | 'thirstiest'
+export type GuestTitleKey = 'strictest' | 'generous' | 'accurate' | 'contrary' | 'thirstiest'
 export type TreeTitleKey = 'discussed' | 'unanimous'
 
 /**
  * A title with guest names (the owner allows names here – only for these titles, never per-guest values).
- * `value`: strictest/generous = the guest's mean (1–5, bonus left out), thirstiest = drinks in total.
+ * `value`: strictest/generous = the guest's mean (1–5, bonus left out), accurate/contrary = mean distance to the
+ * others' mean per tree (bonus left out), thirstiest = drinks in total.
  */
 export type GuestTitle = { key: GuestTitleKey; title: string; names: string[]; value: number }
 /** A title for trees, without any guest. `value`: spread of the scores. */
@@ -35,6 +38,8 @@ export type Stats = {
 export const GUEST_TITLES: Record<GuestTitleKey, string> = {
   strictest: 'Strengster Juror',
   generous: 'Großzügigster Juror',
+  accurate: 'Treffsicherster Juror',
+  contrary: 'Eigenwilligster Juror',
   thirstiest: 'Durstigster Gast',
 }
 export const TREE_TITLES: Record<TreeTitleKey, string> = {
@@ -52,6 +57,12 @@ function extremes<T extends { value: number }>(entries: T[], pick: 'min' | 'max'
   const values = entries.map((e) => e.value)
   const best = pick === 'min' ? Math.min(...values) : Math.max(...values)
   return entries.filter((e) => Math.abs(e.value - best) < EPSILON)
+}
+
+/** Two opposite titles only make sense between at least two entries that aren't all equal. */
+function differ(entries: { value: number }[]): boolean {
+  const values = entries.map((e) => e.value)
+  return values.length >= 2 && Math.max(...values) - Math.min(...values) > EPSILON
 }
 
 /**
@@ -75,10 +86,22 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
     const own = complete.filter((c) => c.participantId === id)
     return own.length >= MIN_JUROR_RATINGS ? [{ id, value: mean(own.map((c) => c.base)) }] : []
   })
-  const jurorsDiffer =
-    jurors.length >= 2 && Math.max(...jurors.map((j) => j.value)) - Math.min(...jurors.map((j) => j.value)) > EPSILON
-  const juror = jurorsDiffer
+  const strictness = differ(jurors)
     ? [...guestTitle('strictest', extremes(jurors, 'min')), ...guestTitle('generous', extremes(jurors, 'max'))]
+    : []
+
+  // How far each juror is from the others: per tree the distance to the mean of everyone else, then averaged.
+  // Distances, not differences – being too high on one tree doesn't make up for being too low on the next
+  const distances = guestIds.flatMap((id) => {
+    const own = complete.flatMap((c) => {
+      if (c.participantId !== id) return []
+      const others = complete.filter((o) => o.treeId === c.treeId && o.participantId !== id)
+      return others.length >= MIN_OTHER_RATINGS ? [Math.abs(c.base - mean(others.map((o) => o.base)))] : []
+    })
+    return own.length >= MIN_JUROR_RATINGS ? [{ id, value: mean(own) }] : []
+  })
+  const closeness = differ(distances)
+    ? [...guestTitle('accurate', extremes(distances, 'min')), ...guestTitle('contrary', extremes(distances, 'max'))]
     : []
 
   // Thirstiest: each guest's highest beer + highest schnaps count (they are cumulative)
@@ -106,9 +129,7 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
     const scores = complete.filter((c) => c.treeId === t.id).map((c) => c.score)
     return scores.length >= MIN_SPREAD_RATINGS ? [{ id: t.id, value: Math.max(...scores) - Math.min(...scores) }] : []
   })
-  const spreadsDiffer =
-    spreads.length >= 2 && Math.max(...spreads.map((s) => s.value)) - Math.min(...spreads.map((s) => s.value)) > EPSILON
-  const spread = spreadsDiffer
+  const spread = differ(spreads)
     ? [...treeTitle('discussed', extremes(spreads, 'max')), ...treeTitle('unanimous', extremes(spreads, 'min'))]
     : []
 
@@ -129,7 +150,7 @@ export function computeStats(input: ResultsInput, results: Results, names: Recor
   })
 
   return {
-    guestTitles: [...juror, ...guestTitle('thirstiest', thirstiest)],
+    guestTitles: [...strictness, ...closeness, ...guestTitle('thirstiest', thirstiest)],
     treeTitles: spread,
     ratingCount: complete.length,
     starDistribution,
