@@ -40,7 +40,7 @@ export function ResultsExports({
       </h2>
       <ul className="mt-3 grid grid-cols-1 border-t border-border sm:grid-cols-2 sm:gap-x-12">
         {finished && (
-          <Export hint="Für Platz 1 bis 3 und die Sonderpreise, je Baum eine Seite A4.">
+          <Export hint="Mit Foto, für Platz 1 bis 3 und die Sonderpreise, je Baum eine Seite A4.">
             <Link href={`${base}/certificates`} className={link}>
               <Award className="size-4" aria-hidden />
               Urkunden

@@ -78,6 +78,14 @@ test('Lob-Runde: Bäume mit Foto, zwei Gäste bewerten, Podest mit Sonderpreis u
   await expect(praise.getByText('„Der Schmuck passt perfekt.“')).toBeVisible()
   await expect(praise.getByText('Anna')).toHaveCount(0)
 
+  // The certificate of the winner carries the photo, uncropped and loaded before anyone prints it
+  await page.goto(`/runde/${code}/admin/results/certificates`)
+  const certificate = page.getByRole('listitem', { name: '1. Platz: Nordmann am Brunnen' })
+  const certificatePhoto = certificate.getByRole('img', { name: 'Baum von Nordmann am Brunnen' })
+  await expect.poll(() => certificatePhoto.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  await expect(page.getByRole('listitem', { name: '2. Platz: Blaufichte vom Hof' }).getByRole('img')).toHaveCount(0)
+  await page.goto(`/runde/${code}/admin`)
+
   // Delete the round (code typed as confirmation); it is gone afterwards
   await page.getByRole('link', { name: 'Allgemein', exact: true }).click()
   await page.getByLabel(/Zur Bestätigung den Code/).fill(code)

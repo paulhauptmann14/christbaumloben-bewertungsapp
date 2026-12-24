@@ -14,6 +14,7 @@ import type { Scale } from '@/lib/runde/presets'
 import { cn } from '@/lib/utils'
 import { roundLogoUrl } from '@/server/logo'
 import { loadResults } from '@/server/results-data'
+import { titlePhotoUrls } from '@/server/tree-photos'
 
 export const metadata: Metadata = { title: 'Urkunden · Verwaltung' }
 
@@ -21,20 +22,52 @@ export const metadata: Metadata = { title: 'Urkunden · Verwaltung' }
 const nameSize = (name: string) => (name.length > 36 ? 'text-3xl' : name.length > 20 ? 'text-4xl' : 'text-5xl')
 
 /**
- * One A4 page: the wreath of the app with the place in it, the tree's owner, and a line to sign. Always light
- * (paper), in the club colour of this device.
+ * One A4 page: the tree's title photo with the wreath of the app as a seal on its lower edge (the place in it),
+ * the tree's owner, and a line to sign. Without a photo the wreath stands alone, larger. Always light (paper), in
+ * the club colour of this device. The photo is uncropped and takes the height that is left, so long names and
+ * several awards still fit on the page. Printed, its height follows from the width: Safari scales millimetres on
+ * paper, and a fixed height ran over onto a second page.
  */
-function CertificateSheet({ certificate: c, round, logoUrl }: { certificate: Certificate; round: { name: string; createdAt: Date; scale: Scale }; logoUrl: string | null }) {
+function CertificateSheet({
+  certificate: c,
+  round,
+  logoUrl,
+  photoUrl,
+}: {
+  certificate: Certificate
+  round: { name: string; createdAt: Date; scale: Scale }
+  logoUrl: string | null
+  photoUrl: string | undefined
+}) {
   return (
     <li
       aria-label={`${c.headline}: ${c.name}`}
-      className="certificate flex aspect-[210/297] w-[186mm] flex-col items-center overflow-hidden rounded-lg border-[3px] border-fir bg-card px-12 py-12 text-center text-foreground print:aspect-auto print:h-[268mm] print:w-full print:break-after-page print:rounded-none print:last:break-after-auto"
+      className="certificate flex aspect-[210/297] w-[186mm] flex-col items-center overflow-hidden rounded-lg border-[3px] border-fir bg-card px-12 py-12 text-center text-foreground print:aspect-[186/267] print:w-full print:break-inside-avoid print:break-after-page print:rounded-none print:last:break-after-auto"
     >
-      <RoundLogo url={logoUrl} alt="" size="lg" className="mb-6 object-center" />
-      <p className="font-display text-6xl font-medium tracking-tight text-fir">Urkunde</p>
-      <p className="mt-3 text-lg break-words text-muted-foreground">{round.name}</p>
-      <div className="my-auto grid w-full grid-cols-1 justify-items-center py-6">
-        {c.rank !== null && (
+      <RoundLogo url={logoUrl} alt="" size="lg" className={cn('object-center', photoUrl ? 'mb-3 lg:h-20 lg:w-40' : 'mb-6')} />
+      <p className={cn('font-display font-medium tracking-tight text-fir', photoUrl ? 'text-5xl' : 'text-6xl')}>Urkunde</p>
+      <p className={cn('text-lg break-words text-muted-foreground', photoUrl ? 'mt-1' : 'mt-3')}>{round.name}</p>
+      {photoUrl && (
+        <div className="relative mt-4 flex min-h-0 w-full flex-1 items-end justify-center">
+          {/* Not lazy: photos further down would be missing on paper */}
+          {/* eslint-disable-next-line @next/next/no-img-element -- signed private URLs, see <TreePhoto> */}
+          <img
+            src={photoUrl}
+            alt={`Baum von ${c.name}`}
+            className="max-h-full max-w-full rounded-xl border-[3px] border-fir object-contain"
+          />
+          {/* Placed on the photo, not pulled up with a negative margin: printing lays that out differently */}
+          {c.rank !== null && (
+            <div className="absolute -bottom-11 left-1/2 -translate-x-1/2 rounded-full bg-card">
+              <TreeRing seed={c.position} size={124}>
+                <span className="font-display text-6xl font-medium">{c.rank}</span>
+              </TreeRing>
+            </div>
+          )}
+        </div>
+      )}
+      <div className={cn('flex w-full shrink-0 flex-col items-center', photoUrl ? (c.rank !== null ? 'pt-14 pb-6' : 'pt-6 pb-6') : 'my-auto py-6')}>
+        {c.rank !== null && !photoUrl && (
           <TreeRing seed={c.position} size={260} className="mb-8">
             <span className="font-display text-9xl font-medium">{c.rank}</span>
           </TreeRing>
@@ -63,7 +96,11 @@ export default async function CertificatesPage({ params }: { params: Promise<{ c
   // Places can still change – nothing to hand out before the end
   if (round.status !== 'finished') redirect(`/runde/${round.code}/admin/results`)
   const sb = getSupabase()
-  const [results, logoUrl] = await Promise.all([loadResults(sb, round.id), roundLogoUrl(sb, round)])
+  const [results, logoUrl, photos] = await Promise.all([
+    loadResults(sb, round.id),
+    roundLogoUrl(sb, round),
+    titlePhotoUrls(sb, round.id),
+  ])
   const certificates = computeCertificates(results)
 
   return (
@@ -88,7 +125,7 @@ export default async function CertificatesPage({ params }: { params: Promise<{ c
       {/* The sheets keep their paper size and shrink as a whole on small screens */}
       <ol className="grid gap-8 [zoom:0.46] sm:[zoom:0.75] lg:[zoom:1] print:block print:[zoom:1]">
         {certificates.map((c) => (
-          <CertificateSheet key={c.treeId} certificate={c} round={round} logoUrl={logoUrl} />
+          <CertificateSheet key={c.treeId} certificate={c} round={round} logoUrl={logoUrl} photoUrl={photos[c.treeId]} />
         ))}
       </ol>
     </article>
